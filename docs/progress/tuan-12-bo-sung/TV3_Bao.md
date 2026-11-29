@@ -96,3 +96,9 @@ TV3 thao tác, TV4 bấm giờ và ghi biên bản `docs/test-report-failure`. M
     - Đã bổ sung quyền `cognito-idp:ListUsers` vào `worker_cognito_admin_policy`, `staging-readiness.md` F2, và `UC8 deploy.md` mục 3 (phục vụ `ListUsersCommand` khi đồng bộ tài khoản).
     - Đã gộp `origin/dev` sau PR #149, giải quyết conflict ở 3 file (`staging-readiness.md`, `app_runner.tf`, `sqs_worker.tf`), giữ cấu hình worker notification của `dev`.
     - Đã canh thẳng hàng cột theo `terraform fmt` cho các biến môi trường App Runner và cập nhật mô tả PR với tên bucket đầy đủ có suffix ngẫu nhiên `-${random_string.suffix.result}`.
+- **29/11/2026**:
+  - Cả hai PR #150 (`infra/idp-hardening`) và #151 (`infra/profile-files`) đã được Trưởng nhóm Dương review và merge vào `dev`.
+  - Hoàn thành nhiệm vụ N8 và mở PR `infra/idp-mfa`:
+    - Cấu hình luồng xác thực `browser-conditional-otp` trong `keycloak/realm-hr.json` với chính sách chuẩn TOTP (6 số, 30 giây, HmacSHA1).
+    - Thiết lập Conditional OTP theo vai trò (`conditional-user-role`): bắt buộc đăng ký và nhập mã TOTP đối với role `hr` và `admin` (AC-8.5.1, AC-8.5.2, NFR-5.4, FR-8.5). Nhân viên thông thường (`employee`) không bị hỏi mã OTP trừ khi tự kích hoạt (AC-8.5.3).
+    - Cập nhật tài liệu kiểm thử và hướng dẫn vận hành trong `docs/features/UC8-authentication/deploy.md`.

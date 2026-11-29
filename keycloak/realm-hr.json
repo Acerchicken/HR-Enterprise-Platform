@@ -15,6 +15,11 @@
   "maxFailureWaitSeconds": 900,
   "maxDeltaTimeSeconds": 900,
   "resetPasswordAllowed": true,
+  "browserFlow": "browser-conditional-otp",
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
   "smtpServer": {
     "host": "mailpit",
     "port": "1025",
@@ -176,6 +181,148 @@
           "view-users",
           "view-realm"
         ]
+      }
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "id": "browser-conditional-otp-flow",
+      "alias": "browser-conditional-otp",
+      "description": "Browser flow with conditional OTP for HR and ADMIN (N8, NFR-5.4, FR-8.5)",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "auth-identity-provider-redirector",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "ALTERNATIVE",
+          "priority": 30,
+          "flowAlias": "browser-conditional-otp-forms",
+          "userSetupAllowed": false,
+          "autheticatorFlow": true
+        }
+      ]
+    },
+    {
+      "id": "browser-conditional-otp-forms-flow",
+      "alias": "browser-conditional-otp-forms",
+      "description": "Username, password and conditional OTP enforcement",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "flowAlias": "conditional-otp-hr",
+          "userSetupAllowed": false,
+          "autheticatorFlow": true
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 30,
+          "flowAlias": "conditional-otp-admin",
+          "userSetupAllowed": false,
+          "autheticatorFlow": true
+        }
+      ]
+    },
+    {
+      "id": "conditional-otp-hr-flow",
+      "alias": "conditional-otp-hr",
+      "description": "Conditional OTP evaluation for HR role",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false,
+          "authenticatorConfig": "conditional-role-hr-config"
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        }
+      ]
+    },
+    {
+      "id": "conditional-otp-admin-flow",
+      "alias": "conditional-otp-admin",
+      "description": "Conditional OTP evaluation for ADMIN role",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false,
+          "authenticatorConfig": "conditional-role-admin-config"
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "id": "conditional-role-hr-config",
+      "alias": "conditional-role-hr-config",
+      "config": {
+        "condUserRole": "hr",
+        "negate": "false"
+      }
+    },
+    {
+      "id": "conditional-role-admin-config",
+      "alias": "conditional-role-admin-config",
+      "config": {
+        "condUserRole": "admin",
+        "negate": "false"
       }
     }
   ]
