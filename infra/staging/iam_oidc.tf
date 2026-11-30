@@ -113,6 +113,8 @@ resource "aws_iam_policy" "github_actions_deploy_policy" {
           aws_ecs_cluster.staging.arn,
           "${aws_ecs_cluster.staging.arn}/*",
           "arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:service/${aws_ecs_cluster.staging.name}/*",
+          "arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:task/*",
+          "arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:task/${aws_ecs_cluster.staging.name}/*",
           aws_ecs_task_definition.worker.arn,
           "arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:task-definition/${var.project_name}-${var.environment}-*"
         ]
