@@ -43,16 +43,32 @@
   "roles": {
     "realm": [
       {
+        "name": "mfa-required",
+        "description": "Bắt buộc xác thực đa yếu tố TOTP"
+      },
+      {
         "name": "employee",
         "description": "Nhân viên"
       },
       {
         "name": "hr",
-        "description": "Nhân sự"
+        "description": "Nhân sự",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "mfa-required"
+          ]
+        }
       },
       {
         "name": "admin",
-        "description": "Quản trị hệ thống"
+        "description": "Quản trị hệ thống",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "mfa-required"
+          ]
+        }
       }
     ]
   },
@@ -239,24 +255,16 @@
           "authenticatorFlow": true,
           "requirement": "CONDITIONAL",
           "priority": 20,
-          "flowAlias": "conditional-otp-hr",
-          "userSetupAllowed": false,
-          "autheticatorFlow": true
-        },
-        {
-          "authenticatorFlow": true,
-          "requirement": "CONDITIONAL",
-          "priority": 30,
-          "flowAlias": "conditional-otp-admin",
+          "flowAlias": "conditional-otp-subflow",
           "userSetupAllowed": false,
           "autheticatorFlow": true
         }
       ]
     },
     {
-      "id": "conditional-otp-hr-flow",
-      "alias": "conditional-otp-hr",
-      "description": "Conditional OTP evaluation for HR role",
+      "id": "conditional-otp-subflow-flow",
+      "alias": "conditional-otp-subflow",
+      "description": "Conditional OTP evaluation for users with mfa-required composite role or user-configured OTP",
       "providerId": "basic-flow",
       "topLevel": false,
       "builtIn": false,
@@ -264,44 +272,25 @@
         {
           "authenticator": "conditional-user-role",
           "authenticatorFlow": false,
-          "requirement": "REQUIRED",
+          "requirement": "ALTERNATIVE",
           "priority": 10,
           "userSetupAllowed": false,
           "autheticatorFlow": false,
-          "authenticatorConfig": "conditional-role-hr-config"
+          "authenticatorConfig": "conditional-role-mfa-required-config"
         },
         {
-          "authenticator": "auth-otp-form",
+          "authenticator": "conditional-user-configured",
           "authenticatorFlow": false,
-          "requirement": "REQUIRED",
+          "requirement": "ALTERNATIVE",
           "priority": 20,
           "userSetupAllowed": false,
           "autheticatorFlow": false
-        }
-      ]
-    },
-    {
-      "id": "conditional-otp-admin-flow",
-      "alias": "conditional-otp-admin",
-      "description": "Conditional OTP evaluation for ADMIN role",
-      "providerId": "basic-flow",
-      "topLevel": false,
-      "builtIn": false,
-      "authenticationExecutions": [
-        {
-          "authenticator": "conditional-user-role",
-          "authenticatorFlow": false,
-          "requirement": "REQUIRED",
-          "priority": 10,
-          "userSetupAllowed": false,
-          "autheticatorFlow": false,
-          "authenticatorConfig": "conditional-role-admin-config"
         },
         {
           "authenticator": "auth-otp-form",
           "authenticatorFlow": false,
           "requirement": "REQUIRED",
-          "priority": 20,
+          "priority": 30,
           "userSetupAllowed": false,
           "autheticatorFlow": false
         }
@@ -310,18 +299,10 @@
   ],
   "authenticatorConfig": [
     {
-      "id": "conditional-role-hr-config",
-      "alias": "conditional-role-hr-config",
+      "id": "conditional-role-mfa-required-config",
+      "alias": "conditional-role-mfa-required-config",
       "config": {
-        "condUserRole": "hr",
-        "negate": "false"
-      }
-    },
-    {
-      "id": "conditional-role-admin-config",
-      "alias": "conditional-role-admin-config",
-      "config": {
-        "condUserRole": "admin",
+        "condUserRole": "mfa-required",
         "negate": "false"
       }
     }

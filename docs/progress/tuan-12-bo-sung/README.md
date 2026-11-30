@@ -107,6 +107,7 @@ Người làm cập nhật cột này khi mở PR, khi merge.
 | N1 | Chưa mở PR | – |
 | N4 | #121 Request changes chưa sửa | #121 |
 | N7a | ✅ Đã merge (26/11, trễ từ 24/11) | [#153](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/153) |
+| N8 | Đã cấu hình luồng Conditional OTP cho Keycloak (composite role `mfa-required`), tài liệu AC-8.5.x | [#163](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/163) |
 | N10 | ✅ Đã merge (26/11) | [#154](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/154) |
 | N11 | ✅ Đã merge (26/11) | [#155](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/155) |
-| N5b, N6, N7b, N8, N13 | Chưa tới hạn | – |
+| N5b, N6, N7b, N13 | Chưa tới hạn | – |
