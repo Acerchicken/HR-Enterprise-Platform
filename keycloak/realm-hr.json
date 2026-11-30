@@ -218,7 +218,7 @@
           "autheticatorFlow": false
         },
         {
-          "authenticator": "auth-identity-provider-redirector",
+          "authenticator": "identity-provider-redirector",
           "authenticatorFlow": false,
           "requirement": "ALTERNATIVE",
           "priority": 20,
@@ -255,16 +255,24 @@
           "authenticatorFlow": true,
           "requirement": "CONDITIONAL",
           "priority": 20,
-          "flowAlias": "conditional-otp-subflow",
+          "flowAlias": "otp-by-role",
+          "userSetupAllowed": false,
+          "autheticatorFlow": true
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 30,
+          "flowAlias": "otp-self-enrolled",
           "userSetupAllowed": false,
           "autheticatorFlow": true
         }
       ]
     },
     {
-      "id": "conditional-otp-subflow-flow",
-      "alias": "conditional-otp-subflow",
-      "description": "Conditional OTP evaluation for users with mfa-required composite role or user-configured OTP",
+      "id": "otp-by-role-flow",
+      "alias": "otp-by-role",
+      "description": "Enforce TOTP for users with mfa-required composite role",
       "providerId": "basic-flow",
       "topLevel": false,
       "builtIn": false,
@@ -272,16 +280,43 @@
         {
           "authenticator": "conditional-user-role",
           "authenticatorFlow": false,
-          "requirement": "ALTERNATIVE",
+          "requirement": "REQUIRED",
           "priority": 10,
           "userSetupAllowed": false,
           "autheticatorFlow": false,
           "authenticatorConfig": "conditional-role-mfa-required-config"
         },
         {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        }
+      ]
+    },
+    {
+      "id": "otp-self-enrolled-flow",
+      "alias": "otp-self-enrolled",
+      "description": "Enforce TOTP for employees who self-configured TOTP (excluding mfa-required)",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false,
+          "authenticatorConfig": "conditional-role-mfa-required-negate-config"
+        },
+        {
           "authenticator": "conditional-user-configured",
           "authenticatorFlow": false,
-          "requirement": "ALTERNATIVE",
+          "requirement": "REQUIRED",
           "priority": 20,
           "userSetupAllowed": false,
           "autheticatorFlow": false
@@ -304,6 +339,14 @@
       "config": {
         "condUserRole": "mfa-required",
         "negate": "false"
+      }
+    },
+    {
+      "id": "conditional-role-mfa-required-negate-config",
+      "alias": "conditional-role-mfa-required-negate-config",
+      "config": {
+        "condUserRole": "mfa-required",
+        "negate": "true"
       }
     }
   ]
