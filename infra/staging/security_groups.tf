@@ -1,8 +1,43 @@
-# Security Group for App Runner VPC Connector
-resource "aws_security_group" "apprunner_connector" {
-  name        = "${var.project_name}-${var.environment}-apprunner-connector-sg"
-  description = "Security group for App Runner VPC Connector egress"
+# Security Group for Application Load Balancer (ALB) - Public Ingress
+resource "aws_security_group" "alb" {
+  name        = "${var.project_name}-${var.environment}-alb-sg"
+  description = "Security group for public ALB forwarding to API ECS tasks"
   vpc_id      = aws_vpc.main.id
+
+  ingress {
+    description = "Allow inbound HTTP from anywhere"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    description = "Allow outbound to API ECS tasks in VPC"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = [var.vpc_cidr]
+  }
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-alb-sg"
+  }
+}
+
+# Security Group for ECS Fargate API Service (Private Subnets)
+resource "aws_security_group" "api" {
+  name        = "${var.project_name}-${var.environment}-api-sg"
+  description = "Security group for ECS Fargate API Service"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    description     = "Allow inbound HTTP from ALB on port 3000"
+    from_port       = 3000
+    to_port         = 3000
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
+  }
 
   egress {
     description = "Allow all outbound traffic to VPC and NAT instance"
@@ -13,7 +48,7 @@ resource "aws_security_group" "apprunner_connector" {
   }
 
   tags = {
-    Name = "${var.project_name}-${var.environment}-apprunner-connector-sg"
+    Name = "${var.project_name}-${var.environment}-api-sg"
   }
 }
 
@@ -43,11 +78,11 @@ resource "aws_security_group" "rds" {
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description     = "PostgreSQL from App Runner VPC Connector"
+    description     = "PostgreSQL from ECS Fargate API Service"
     from_port       = 5432
     to_port         = 5432
     protocol        = "tcp"
-    security_groups = [aws_security_group.apprunner_connector.id]
+    security_groups = [aws_security_group.api.id]
   }
 
   ingress {

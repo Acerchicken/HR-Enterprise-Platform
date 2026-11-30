@@ -52,10 +52,15 @@ output "ecr_api_repository_url" {
   value       = aws_ecr_repository.api.repository_url
 }
 
-# App Runner API Output
+# Backend API Output (Application Load Balancer per L7 contingency)
 output "app_runner_service_url" {
-  description = "Public URL of the backend REST API on AWS App Runner"
-  value       = "https://${aws_apprunner_service.api.service_url}"
+  description = "Public URL of the backend REST API (ALB DNS)"
+  value       = "http://${aws_lb.api.dns_name}"
+}
+
+output "alb_dns_name" {
+  description = "DNS name of the Application Load Balancer"
+  value       = aws_lb.api.dns_name
 }
 
 # Frontend Web & CDN Outputs

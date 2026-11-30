@@ -81,14 +81,13 @@ resource "aws_iam_policy" "github_actions_deploy_policy" {
         Resource = "*"
       },
       {
-        Sid    = "AppRunnerDeploy"
+        Sid    = "APIECSDeploy"
         Effect = "Allow"
         Action = [
-          "apprunner:DescribeService",
-          "apprunner:UpdateService",
-          "apprunner:StartDeployment"
+          "ecs:DescribeServices",
+          "ecs:UpdateService"
         ]
-        Resource = aws_apprunner_service.api.arn
+        Resource = aws_ecs_service.api.id
       },
       {
         Sid    = "EC2NetworkDiscovery"

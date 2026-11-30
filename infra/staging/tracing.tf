@@ -32,7 +32,7 @@ locals {
 
   # Biến OTel cho container ứng dụng trong task ECS, theo tên service hiện trên bản đồ X-Ray.
   otel_ecs_env = {
-    for k, svc in { worker = "hr-worker", notification = "hr-notification", assistant = "hr-assistant" } : k => (
+    for k, svc in { api = "hr-api", worker = "hr-worker", notification = "hr-notification", assistant = "hr-assistant" } : k => (
       var.xray_tracing_enabled ? [
         { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = "http://127.0.0.1:4318" },
         { name = "OTEL_SERVICE_NAME", value = svc }
@@ -43,6 +43,7 @@ locals {
   # Container phụ ADOT, log chung log group của task với tiền tố "adot".
   adot_sidecar = {
     for k, group in {
+      api          = aws_cloudwatch_log_group.api.name
       worker       = aws_cloudwatch_log_group.worker.name
       notification = aws_cloudwatch_log_group.notification.name
       assistant    = aws_cloudwatch_log_group.assistant.name
@@ -66,31 +67,12 @@ locals {
       ] : []
     )
   }
-
-  # Biến OTel cho API trên App Runner (collector của App Runner chỉ nhận gRPC).
-  otel_apprunner_env = var.xray_tracing_enabled ? {
-    OTEL_EXPORTER_OTLP_ENDPOINT = "http://localhost:4317"
-    OTEL_EXPORTER_OTLP_PROTOCOL = "grpc"
-    OTEL_SERVICE_NAME           = "hr-api"
-  } : {}
-}
-
-resource "aws_apprunner_observability_configuration" "xray" {
-  observability_configuration_name = "${var.project_name}-${var.environment}-xray"
-
-  trace_configuration {
-    vendor = "AWSXRAY"
-  }
-
-  tags = {
-    Name = "${var.project_name}-${var.environment}-xray"
-  }
 }
 
 # Quyền gửi segment và đọc luật lấy mẫu X-Ray cho role chạy API và các task.
 resource "aws_iam_role_policy_attachment" "xray_write" {
   for_each = var.xray_tracing_enabled ? {
-    api          = aws_iam_role.apprunner_instance_role.name
+    api          = aws_iam_role.api_task_role.name
     worker       = aws_iam_role.worker_task_role.name
     notification = aws_iam_role.notification_task_role.name
     assistant    = aws_iam_role.assistant_task_role.name
