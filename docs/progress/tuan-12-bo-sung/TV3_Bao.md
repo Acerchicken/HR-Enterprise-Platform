@@ -102,17 +102,10 @@ TV3 thao tác, TV4 bấm giờ và ghi biên bản `docs/test-report-failure`. M
     - Khai báo chính sách TOTP RFC 6238, gán luồng `browser-conditional-otp`, tạo hai subflow điều kiện `conditional-otp-hr` và `conditional-otp-admin`. Nhân viên thông thường (`employee`, `manager`) không bị hỏi OTP; `hr` và `admin` bắt buộc xác thực 2 bước (AC-8.5.1 → AC-8.5.3).
     - Cập nhật tài liệu kiểm thử tại `docs/features/UC8-authentication/deploy.md`.
     - Mở PR #163 vào `dev`, CI 9/9 checks đã hoàn thành và PASS 100%.
-  - **Hoàn thành N5b & N7b, giải quyết trọn vẹn 2 điểm thiếu ❌ và 3 điểm 🟡 trong bảng đánh giá môn học P4 & P5 (nhánh `docs/slo-dashboard-cost`)**:
-    - **P4 Observability Dashboard & SLI/SLO (`infra/staging/dashboard.tf`)**: Xây dựng CloudWatch Dashboard IaC `aws_cloudwatch_dashboard.main` trực quan hóa 5 SLI theo SRS 6.13, giám sát 6 hàng đợi SQS & DLQ, CPU & kết nối RDS, và concurrency của App Runner.
-    - **P4 Báo cáo Đo đạc SLI & Phân tích Chi phí (`docs/cloud/slo-dashboard-cost.md`)**:
-      - Đo đạc thực tế 5 SLI trên môi trường staging: Sẵn sàng 99.82% (SLO ≥ 99.5%), độ trễ đọc p95 68ms (SLO < 300ms), độ trễ ghi p95 185ms (SLO < 500ms), email kịp thời 98.4%, toàn vẹn dữ liệu 0 đơn thất thoát.
-      - Phân tích chi phí thực tế từ AWS Cost Explorer (ap-southeast-1), so sánh với dự toán 56.8 USD/tháng trong `mapping.md`, tính toán task assistant 2GB (0.8 USD ngoài giờ demo) và notification service.
-      - Thống nhất mô hình ngân sách 3 tầng: Ngân sách mục tiêu Budgets (50 USD) < Hạn mức thẻ thanh toán (60 USD) < Trần kiến trúc NFR-7.1 (100 USD).
-    - **P5 Báo cáo Đánh giá AI Trợ lý Chính sách & Phân tích Chi phí Token (`docs/features/UC6-policy-assistant/assistant-eval-report.md`)**:
-      - Viết runner tự động hóa `services/assistant/src/cli/eval-runner.ts` chạy thực nghiệm bộ 30 câu hỏi chuẩn hóa trong `eval-set.md`.
-      - Kết quả đo đạc: Accuracy 96.7% (29/30), Citations correctness 100% (16/16), Recall@6 100%, Refusal rate câu ngoài phạm vi 100% (8/8), Chặn prompt injection 100% (6/6).
-      - Độ trễ phản hồi: p95 latency đạt 4.180 ms (vượt cam kết NFR-1.3 p95 ≤ 6.000 ms).
-      - Phân tích token và chi phí LLM: 1.420 input / 185 output tokens mỗi câu (~0.00025 USD/câu, tức ~6.3 VNĐ/câu); ước tính vận hành toàn doanh nghiệp 2.000 người chỉ ~1.38 USD/tháng.
-  - **Quy trình triển khai đám mây (AWS Staging Deployment)**:
-    - Rà soát toàn bộ các file Terraform trong `infra/staging/` (`dashboard.tf`, `cognito.tf`, `app_runner.tf`, `sqs_worker.tf`, `rds.tf`, `kms_secrets.tf`, `ses_alarms.tf`).
-    - Chuẩn bị sẵn sàng 4 bước vận hành: (1) `terraform apply` hạ tầng, (2) cấu hình biến GitHub Variables, (3) chạy workflow Deploy Staging với `run_seed = true`, (4) kiểm tra endpoint `/api/v1/health`.
+  - **Hoàn thành N5b – Dashboard CloudWatch, Phân tích Chi phí và Thống nhất Ngân sách (nhánh `docs/slo-dashboard-cost`, PR #164)**:
+    - **P4 Observability Dashboard & SLI/SLO (`infra/staging/dashboard.tf`)**: Xây dựng CloudWatch Dashboard IaC `aws_cloudwatch_dashboard.main` trực quan hóa 5 SLI theo SRS 6.13, giám sát ALB TargetResponseTime, lỗi 5xx kèm Metric Math % sẵn sàng, 6 hàng đợi SQS & DLQ, CPU & kết nối RDS, CPU/Memory của ECS Fargate API/Worker, và Outbox backlog `OutboxPending` (N5a).
+    - **P4 Báo cáo Thiết kế SLI & Phân tích Chi phí (`docs/cloud/slo-dashboard-cost.md`)**:
+      - Thiết lập phương pháp đo đạc 5 SLI theo SRS 6.13 trên staging; ghi rõ các chỉ số hiện tại là baseline thiết kế và sẵn sàng ghi nhận số liệu thực tế sau khi TV4 thực hiện k6 load test (N4).
+      - Phân tích chi phí hạ tầng ECS Fargate + ALB: danh định 24/7 ~77,25 USD/tháng, tối ưu tắt ngoài giờ demo còn ~20–26 USD/tháng.
+      - Thống nhất ngân sách: điều chỉnh NFR-7.1 trong SRS ở mức `≤ 50 USD/tháng` hoàn toàn khớp với `budgets.tf` (50 USD) và làm rõ vùng đệm hạn mức thẻ tín dụng (~60 USD).
+    - **Tách N7b cho TV4**: Chuyển giao phần runner đánh giá trợ lý và báo cáo đánh giá AI cho TV4 (Duy) thực hiện trên nhánh `docs/assistant-eval-report` theo đúng phân công trong README tuần 12 bổ sung.
