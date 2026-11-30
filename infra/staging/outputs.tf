@@ -52,10 +52,20 @@ output "ecr_api_repository_url" {
   value       = aws_ecr_repository.api.repository_url
 }
 
-# Backend API Output (Application Load Balancer per L7 contingency)
+# Backend API Output (Routed through CloudFront HTTPS to ALB + ECS Fargate per L7 contingency)
+output "api_url" {
+  description = "Secure HTTPS URL of the backend REST API via CloudFront"
+  value       = "https://${aws_cloudfront_distribution.web.domain_name}/api/v1"
+}
+
+output "api_service_name" {
+  description = "Name of the ECS API Fargate service"
+  value       = aws_ecs_service.api.name
+}
+
 output "app_runner_service_url" {
-  description = "Public URL of the backend REST API (ALB DNS)"
-  value       = "http://${aws_lb.api.dns_name}"
+  description = "Deprecated alias for api_url (HTTPS via CloudFront)"
+  value       = "https://${aws_cloudfront_distribution.web.domain_name}/api/v1"
 }
 
 output "alb_dns_name" {

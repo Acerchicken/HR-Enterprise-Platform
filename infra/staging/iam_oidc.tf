@@ -75,14 +75,6 @@ resource "aws_iam_policy" "github_actions_deploy_policy" {
         ]
       },
       {
-        Sid    = "AppRunnerList"
-        Effect = "Allow"
-        Action = [
-          "apprunner:ListServices"
-        ]
-        Resource = "*"
-      },
-      {
         Sid    = "APIECSDeploy"
         Effect = "Allow"
         Action = [

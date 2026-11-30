@@ -214,7 +214,7 @@ resource "aws_ecs_task_definition" "api" {
         { name = "DB_NAME", value = var.db_name },
         { name = "DB_USER", value = var.db_username },
         { name = "DB_SSL", value = "require" },
-        { name = "TRUST_PROXY", value = "1" },
+        { name = "TRUST_PROXY", value = "2" },
         { name = "AWS_REGION", value = var.aws_region },
         { name = "AUTH_MODE", value = "oidc" },
         { name = "OIDC_ISSUER", value = "https://cognito-idp.${var.aws_region}.amazonaws.com/${aws_cognito_user_pool.main.id}" },
@@ -266,11 +266,12 @@ resource "aws_ecs_task_definition" "api" {
 
 # ECS Fargate Service for Backend API
 resource "aws_ecs_service" "api" {
-  name            = "${var.project_name}-${var.environment}-api"
-  cluster         = aws_ecs_cluster.staging.id
-  task_definition = aws_ecs_task_definition.api.arn
-  desired_count   = var.apprunner_min_instances
-  launch_type     = "FARGATE"
+  name                              = "${var.project_name}-${var.environment}-api"
+  cluster                           = aws_ecs_cluster.staging.id
+  task_definition                   = aws_ecs_task_definition.api.arn
+  desired_count                     = var.api_min_tasks
+  launch_type                       = "FARGATE"
+  health_check_grace_period_seconds = 60
 
   network_configuration {
     subnets          = aws_subnet.private[*].id
@@ -296,8 +297,8 @@ resource "aws_ecs_service" "api" {
 
 # Auto Scaling for API ECS Service (ADR-06, NFR-3.2)
 resource "aws_appautoscaling_target" "api" {
-  max_capacity       = 5
-  min_capacity       = var.apprunner_min_instances
+  max_capacity       = var.api_max_tasks
+  min_capacity       = var.api_min_tasks
   resource_id        = "service/${aws_ecs_cluster.staging.name}/${aws_ecs_service.api.name}"
   scalable_dimension = "ecs:service:DesiredCount"
   service_namespace  = "ecs"

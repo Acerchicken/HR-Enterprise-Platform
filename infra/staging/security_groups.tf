@@ -1,15 +1,20 @@
-# Security Group for Application Load Balancer (ALB) - Public Ingress
+# Managed prefix list for CloudFront origin-facing IPs
+data "aws_ec2_managed_prefix_list" "cloudfront" {
+  name = "com.amazonaws.global.cloudfront.origin-facing"
+}
+
+# Security Group for Application Load Balancer (ALB) - CloudFront Ingress
 resource "aws_security_group" "alb" {
   name        = "${var.project_name}-${var.environment}-alb-sg"
   description = "Security group for public ALB forwarding to API ECS tasks"
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description = "Allow inbound HTTP from anywhere"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "Allow inbound HTTP from CloudFront edge locations"
+    from_port       = 80
+    to_port         = 80
+    protocol        = "tcp"
+    prefix_list_ids = [data.aws_ec2_managed_prefix_list.cloudfront.id]
   }
 
   egress {
