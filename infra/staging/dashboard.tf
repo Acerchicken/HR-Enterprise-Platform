@@ -219,20 +219,23 @@ resource "aws_cloudwatch_dashboard" "main" {
         width  = 12
         height = 6
         properties = {
-          title  = "Outbox Pending Backlog (Custom Metric HRHelper)"
+          title  = "Outbox Pending Backlog & Age (Custom Metric HRHelper)"
           region = var.aws_region
           period = 60
           stat   = "Maximum"
           view   = "timeSeries"
           metrics = [
-            ["HRHelper", "OutboxPending", "Service", "worker", { label = "Pending Outbox Events", color = "#ff7f0e" }]
+            ["HRHelper", "OutboxPending", "Service", "api", { label = "Pending Outbox Events", color = "#ff7f0e" }],
+            [".", "OutboxOldestAgeSeconds", ".", ".", { label = "Oldest Event Age (s)", yAxis = "right", color = "#d62728" }]
           ]
           yAxis = {
-            left = { min = 0 }
+            left  = { min = 0 },
+            right = { min = 0 }
           }
           annotations = {
             horizontal = [
-              { label = "Outbox Congestion Warning (> 50)", value = 50, color = "#d62728" }
+              { label = "Outbox Congestion (> 50 events)", value = 50, color = "#ff7f0e" },
+              { label = "Age SLA Alarm (> 900s, NFR-8.3)", value = 900, yAxis = "right", color = "#d62728" }
             ]
           }
         }

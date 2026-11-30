@@ -81,7 +81,7 @@ variable "api_max_tasks" {
 }
 
 variable "apprunner_min_instances" {
-  description = "Deprecated alias for api_min_tasks"
+  description = "Deprecated alias for api_min_tasks (sẽ loại bỏ sau buổi bảo vệ đồ án)"
   type        = number
   default     = 1
 }

@@ -57,31 +57,41 @@ Bảng dự toán chi phí ước tính tại region **ap-southeast-1 (Singapore
 
 | Dịch vụ AWS | Cấu hình & Thông số sử dụng | Chi phí dự kiến / tháng (24/7) | Ghi chú tối ưu |
 |---|---|---|---|
-| **Application Load Balancer** (ALB) | 1 ALB đặt tại 2 Public Subnet, cân bằng tải HTTP cho ECS API | **$16.20** | Cố định ~$0.0225/giờ + LCU; chỉ nhận lưu lượng từ CloudFront edge IPs |
-| **Amazon ECS Fargate** (API Service) | 1 Task 0.25 vCPU, 0.5 GB RAM chạy trong Private Subnet (scale 1–5) | **$9.05** | Tối ưu: scale về `desired_count = 0` ngoài giờ demo/bảo vệ |
-| **Amazon ECS Fargate** (Worker Service) | 1 Task 0.25 vCPU, 0.5 GB RAM chạy trong Private Subnet (outbox + email) | **$9.05** | Polling SQS xử lý sự kiện bất đồng bộ |
-| **Amazon ECS Fargate** (Notification Service) | 1 Task 0.25 vCPU, 0.5 GB RAM chạy trong Private Subnet | **$9.05** | Xử lý gửi email qua SES và lưu vết `processed_event` |
-| **Amazon ECS Fargate** (Assistant Service) | 1 Task 0.5 vCPU, 2 GB RAM (RAG nội bộ all-MiniLM-L6-v2) | **$0.00** *(chế độ chờ)* | **`desired_count = 0`** (tiết kiệm hoàn toàn $22.50/tháng; chỉ bật khi demo) |
-| **AWS Public IPv4** (cho ECS Tasks) | 0 IPv4 public (Toàn bộ task đặt trong Private Subnet) | **$0.00** | Tiết kiệm $3.65/task/tháng so với phương án đặt ở Public Subnet |
-| **NAT Egress** (Single-AZ) | NAT Instance `t4g.nano` trong Public Subnet (có swap 1GB, gp3 8 GB + 1 public IPv4) | **$8.30** | Thay NAT Gateway (~$32.40). Tắt ngoài giờ demo để không tính tiền |
-| **Amazon RDS for PostgreSQL** | Instance `db.t4g.micro`, 20 GB gp3, backup tự động lưu 7 ngày | **$18.00** | CSDL quan hệ chính; nằm trong Free Tier 12 tháng nếu dùng tài khoản mới |
+| **Application Load Balancer (ALB)** | 1 ALB đặt tại 2 Public Subnet, cân bằng tải HTTP cho ECS API | **$16.20** | Cố định ~$0.0225/giờ + LCU; chỉ nhận lưu lượng từ CloudFront edge IPs |
+| **AWS Public IPv4 (cho ALB)** | 2 Public IPv4 tự cấp bởi AWS cho 2 Public Subnet của ALB ($0.005/h) | **$7.30** | Chi phí cố định do AWS tính phí Public IPv4 từ 02/2024 |
+| **Amazon ECS Fargate (API Service)** | 1 Task 0.5 vCPU (512 CPU), 1.0 GB RAM trong Private Subnet (khớp `api.tf`) | **$18.02** | Tối ưu: scale về `desired_count = 0` ngoài giờ demo/bảo vệ |
+| **Amazon ECS Fargate (Worker Service)** | 1 Task 0.25 vCPU, 0.5 GB RAM chạy trong Private Subnet (outbox + email) | **$9.05** | Polling SQS xử lý sự kiện bất đồng bộ |
+| **Amazon ECS Fargate (Notification Service)** | 1 Task 0.25 vCPU, 0.5 GB RAM chạy trong Private Subnet | **$9.05** | Xử lý gửi email qua SES và lưu vết `processed_event` |
+| **Amazon ECS Fargate (Assistant Service)** | 1 Task 0.5 vCPU, 2 GB RAM (RAG nội bộ all-MiniLM-L6-v2) | **$0.00** *(chế độ chờ)* | **`desired_count = 0`** (tiết kiệm hoàn toàn $22.50/tháng; chỉ bật khi demo) |
+| **AWS Public IPv4 (cho ECS Tasks)** | 0 IPv4 public (Toàn bộ task đặt trong Private Subnet) | **$0.00** | Tiết kiệm $3.65/task/tháng so với phương án đặt ở Public Subnet |
+| **NAT Egress (Single-AZ)** | NAT Instance `t4g.nano` trong Public Subnet (có swap 1GB, gp3 8 GB + 1 public IPv4) | **$8.30** | Thay NAT Gateway (~$32.40). Tắt ngoài giờ demo để không tính tiền |
+| **Amazon RDS for PostgreSQL** | Instance `db.t4g.micro`, 20 GB gp3, backup tự động lưu 7 ngày | **$18.00** | Compute ~$15.70/tháng + storage gp3 ~$2.30/tháng |
 | **Amazon Cognito User Pool** | Quản lý định danh OIDC cho ~1,200 active users, TOTP MFA | **$0.00** | Miễn phí trong gói Always Free cho tối đa 50,000 MAU |
-| **Amazon S3** (Docs, Profile files & Web SPA) | 3 Buckets (Docs, Profile, Web), mã hóa KMS | **$0.50** | Miễn phí 5 GB trong 12 tháng đầu |
+| **Amazon S3 (Docs, Profile files & Web SPA)** | 3 Buckets (Docs, Profile, Web), mã hóa KMS | **$0.50** | Miễn phí 5 GB trong 12 tháng đầu |
 | **Amazon CloudFront** | CDN phân phối Web SPA & reverse proxy `/api/*` về ALB | **$0.00** | Miễn phí trong gói Always Free 1 TB/tháng của AWS |
 | **Amazon SQS** | 3 Queues chính + 3 DLQ tương ứng (outbox, identity, assistant) | **$0.00** | Miễn phí trong gói Always Free 1,000,000 requests/tháng |
 | **Amazon CloudWatch** | Logs ingestion + 5 CloudWatch Alarms + 1 Dashboard SLI | **$3.50** | 5 GB log đầu tiên được miễn phí; Dashboard $3.00/tháng |
 | **AWS Secrets Manager & KMS** | 4 secrets (DB, app, assistant, demo) + 1 KMS Customer Managed Key | **$2.60** | $0.40/secret/tháng + $1.00/KMS key |
 | **Chi phí truyền dữ liệu (Data Transfer)** | Data Transfer Out ra ngoài Internet (~10 GB) | **$1.00** | – |
-| **TỔNG CỘNG DỰ TOÁN (NẾU CHẠY 24/7)** | | **~$77.25 / tháng** | **VƯỢT ngưỡng Budgets 50 USD và hạn mức thẻ 60 USD nếu bật 24/7 liên tục!** |
-| **TỔNG CHI PHÍ THỰC TẾ (CÓ TỐI ƯU DỪNG NGOÀI GIỜ)** | Tắt NAT, dừng RDS và scale ECS về 0 ngoài các buổi kiểm thử/demo (~100h) | **~$18.50 – $26.00 / tháng** | **HOÀN TOÀN AN TOÀN**, nằm sâu dưới ngưỡng Budgets $50 và hạn mức thẻ $60 |
+| **TỔNG CỘNG DỰ TOÁN (NẾU CHẠY 24/7)** | | **~$93.52 / tháng** | **VƯỢT ngưỡng Budgets 50 USD và hạn mức thẻ 60 USD nếu bật 24/7 liên tục!** |
+| **TỔNG CHI PHÍ THỰC TẾ (CÓ TỐI ƯU DỪNG NGOÀI GIỜ)** | Chi phí cố định không thể tắt (~$32.40) + Chi phí hoạt động ~40–80h demo (~$3.35–$6.70) | **~$35.75 – $39.10 / tháng** | **HOÀN TOÀN AN TOÀN**, nằm dưới ngưỡng Budgets $50 và hạn mức thẻ $60 |
 
 > [!WARNING]
 > **Giải trình chênh lệch dự toán & Chiến lược kiểm soát chi phí thực tế:**
-> - Nếu để toàn bộ tài nguyên chạy 24/7 không quản lý, chi phí sẽ chạm mốc **~77.25 USD/tháng**, vượt ngưỡng ngân sách AWS Budgets (**50 USD**) và hạn mức thẻ Debit (**~60 USD**).
-> - Do đó, nhóm áp dụng **nguyên tắc vận hành tiết kiệm nghiêm ngặt**:
->   1. **Task Assistant (2 GB RAM):** Luôn duy trì `desired_count = 0` (tiết kiệm ngay ~$22.50/tháng). Chỉ bật trước buổi demo 10 phút qua lệnh AWS CLI / ECS Console.
->   2. **Dừng tài nguyên ngoài giờ:** Tắt NAT Instance (`aws ec2 stop-instances`), tạm dừng RDS (`aws rds stop-db-instance`) và scale ECS API/Worker về 0 (`desired_count = 0`) ngoài các đợt load test và demo.
->   3. Nhờ đó, tổng thời gian hoạt động thực tế chỉ khoảng 80–120 giờ/tháng, đưa tổng chi phí hóa đơn thực tế xuống chỉ còn **~$18.50 – $26.00/tháng**, đảm bảo an toàn tài chính tuyệt đối.
+> - Nếu để toàn bộ tài nguyên chạy 24/7 không quản lý, chi phí danh định sẽ chạm mốc **~93.52 USD/tháng**, vượt ngưỡng ngân sách AWS Budgets (**50 USD**) và hạn mức thẻ Debit (**~60 USD**).
+> - Nhóm phân tích chi phí thành 2 nhóm rõ ràng:
+>   1. **Nhóm chi phí cố định vẫn duy trì khi tắt dịch vụ (~$32.40/tháng):**
+>      - ALB ($16.20) và 2 Public IPv4 của ALB ($7.30) (giữ nguyên để tránh mất cấu hình DNS và CloudFront target).
+>      - Dung lượng lưu trữ ổ đĩa RDS gp3 20 GB ($2.30/tháng) ngay cả khi DB stopped.
+>      - 4 Secrets trong Secrets Manager và 1 KMS Key ($2.60/tháng).
+>      - CloudWatch Dashboard và lưu trữ log ($3.50/tháng), S3 static assets ($0.50/tháng).
+>   2. **Nhóm chi phí biến đổi được tối ưu triệt để bằng quy trình tắt ngoài giờ:**
+>      - **Task Assistant (2 GB RAM):** Luôn duy trì `desired_count = 0` (tiết kiệm hoàn toàn ~$22.50/tháng danh định).
+>      - **Tắt NAT Instance ngoài giờ:** Dừng EC2 NAT instance (`aws ec2 stop-instances`) giúp tiết kiệm toàn bộ phí compute và phí public IPv4 nhàn rỗi.
+>      - **Tạm dừng RDS PostgreSQL ngoài giờ:** Sử dụng `aws rds stop-db-instance` giúp tiết kiệm toàn bộ phí compute ~$15.70/tháng.
+>      - **Scale ECS Tasks về 0 ngoài giờ:** Scale `hr-platform-staging-api`, `worker`, `notification` về `desired_count = 0` giúp tiết kiệm ~$36.12/tháng compute.
+>   3. Nhờ chỉ bật chạy các tài nguyên tính toán trong các đợt kiểm thử tải và demo (~40–80 giờ trong tháng), chi phí phần biến đổi chỉ tốn thêm **~$3.35 – $6.70 USD**, đưa tổng hóa đơn thực tế dự kiến xuống mức **~$35.75 – $39.10/tháng**, đảm bảo hoàn toàn nằm trong ngân sách 50 USD và hạn mức thẻ 60 USD (~1.500.000 VNĐ).
+>   4. Sau khi hệ thống vận hành một vài ngày, số liệu đo đạc thực tế từ AWS Cost Explorer theo ngày sẽ được đính kèm trực tiếp vào báo cáo.
 
 ---
 

@@ -408,7 +408,7 @@ jobs:
 
           for i in $(seq 1 $MAX_ATTEMPTS); do
             echo "Attempt $i/$MAX_ATTEMPTS: Probing ${HEALTH_ENDPOINT}..."
-            HTTP_STATUS=$(curl -s -k -o /tmp/health_out.json -w "%{http_code}" "${HEALTH_ENDPOINT}" || echo "000")
+            HTTP_STATUS=$(curl -s -o /tmp/health_out.json -w "%{http_code}" "${HEALTH_ENDPOINT}" || echo "000")
             if [ "$HTTP_STATUS" -eq 200 ]; then
               echo "Health check verification passed with HTTP 200 OK!"
               cat /tmp/health_out.json

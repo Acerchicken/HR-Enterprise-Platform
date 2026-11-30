@@ -25,10 +25,16 @@ resource "aws_iam_role" "github_actions_deploy" {
         Action = "sts:AssumeRoleWithWebIdentity"
         Condition = {
           StringEquals = {
-            "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+            "token.actions.githubusercontent.com:aud"              = "sts.amazonaws.com"
+            "token.actions.githubusercontent.com:repository_owner" = "Acerchicken"
           }
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = "repo:*HR-Enterprise-Platform*:*"
+            "token.actions.githubusercontent.com:sub" = [
+              "repo:Acerchicken/HR-Enterprise-Platform:ref:refs/heads/dev",
+              "repo:Acerchicken/HR-Enterprise-Platform:ref:refs/heads/main",
+              "repo:Acerchicken/HR-Enterprise-Platform:ref:refs/heads/infra/*",
+              "repo:Acerchicken/HR-Enterprise-Platform:environment:staging"
+            ]
           }
         }
       }
@@ -75,15 +81,6 @@ resource "aws_iam_policy" "github_actions_deploy_policy" {
         ]
       },
       {
-        Sid    = "APIECSDeploy"
-        Effect = "Allow"
-        Action = [
-          "ecs:DescribeServices",
-          "ecs:UpdateService"
-        ]
-        Resource = aws_ecs_service.api.id
-      },
-      {
         Sid    = "EC2NetworkDiscovery"
         Effect = "Allow"
         Action = [
@@ -105,7 +102,6 @@ resource "aws_iam_policy" "github_actions_deploy_policy" {
           aws_ecs_cluster.staging.arn,
           "${aws_ecs_cluster.staging.arn}/*",
           "arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:service/${aws_ecs_cluster.staging.name}/*",
-          "arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:task/*",
           "arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:task/${aws_ecs_cluster.staging.name}/*",
           aws_ecs_task_definition.worker.arn,
           "arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:task-definition/${var.project_name}-${var.environment}-*"

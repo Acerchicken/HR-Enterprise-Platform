@@ -64,7 +64,7 @@ output "api_service_name" {
 }
 
 output "app_runner_service_url" {
-  description = "Deprecated alias for api_url (HTTPS via CloudFront)"
+  description = "Deprecated alias for api_url (sẽ loại bỏ sau buổi bảo vệ đồ án)"
   value       = "https://${aws_cloudfront_distribution.web.domain_name}/api/v1"
 }
 
