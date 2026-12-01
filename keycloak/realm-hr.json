@@ -129,7 +129,13 @@
       ],
       "realmRoles": [
         "employee"
-      ]
+      ],
+      "clientRoles": {
+        "account": [
+          "manage-account",
+          "view-profile"
+        ]
+      }
     },
     {
       "username": "manager",
@@ -147,7 +153,13 @@
       ],
       "realmRoles": [
         "employee"
-      ]
+      ],
+      "clientRoles": {
+        "account": [
+          "manage-account",
+          "view-profile"
+        ]
+      }
     },
     {
       "username": "hr",
@@ -166,7 +178,13 @@
       "realmRoles": [
         "employee",
         "hr"
-      ]
+      ],
+      "clientRoles": {
+        "account": [
+          "manage-account",
+          "view-profile"
+        ]
+      }
     },
     {
       "username": "admin",
@@ -185,7 +203,13 @@
       "realmRoles": [
         "employee",
         "admin"
-      ]
+      ],
+      "clientRoles": {
+        "account": [
+          "manage-account",
+          "view-profile"
+        ]
+      }
     },
     {
       "username": "service-account-hr-api-admin",
