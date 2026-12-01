@@ -451,7 +451,7 @@ Căn cứ tham khảo: OWASP ASVS 4.0 (mức 2) và NIST SP 800-63B cho phần m
 
 | Mã | Yêu cầu | Ngưỡng | Kiểm chứng | Trạng thái |
 |---|---|---|---|---|
-| NFR-7.1 | Chi phí staging | ≤ 50 USD/tháng (khớp Budgets 50 USD; danh định 24/7 ~77,25 USD, thực tế ~20–26 USD nhờ tắt ngoài giờ; hạn mức thẻ ~60 USD) | Hóa đơn AWS Cost Explorer | Đã cấu hình budgets.tf (50 USD) và áp dụng quy trình tắt ngoài giờ |
+| NFR-7.1 | Chi phí staging | < 100 USD/tháng (ước tính hiện tại khoảng 56,8 USD, ADR-12) | Hóa đơn AWS | Kế hoạch tuần 12 |
 | NFR-7.2 | Cảnh báo chi phí | AWS Budgets báo khi tới 80% và 100% ngân sách | Review cấu hình | Kế hoạch tuần 12 |
 | NFR-7.3 | Tắt tài nguyên khi không dùng | Môi trường staging tắt ngoài giờ demo | Review lịch chạy | Kế hoạch tuần 12 |
 

@@ -2,7 +2,7 @@
 
 > **Mã công việc:** N5b (Tuần 12 bổ sung – TV3 Bảo).  
 > **Đáp ứng tiêu chí môn học:** P4 – Production Engineering (Observability dashboard, SLI/SLO, Capacity & cost analysis).  
-> **Căn cứ tài liệu:** [SRS mục 6.13, 6.14](../requirements/SRS.md#613-mục-tiêu-dịch-vụ-sli-slo-sla), [ADR-12](../architecture/adr/ADR-12-cloud-provider.md), [ADR-19](../architecture/adr/ADR-19-api-compute-ecs-alb.md), [mapping.md](mapping.md#3-bảng-ước-tính-chi-phí-hàng-tháng-staging-ecs-fargate--alb), [budgets.tf](../../infra/staging/budgets.tf). *(Lưu ý: `dashboard.tf` được quản lý thống nhất trong PR #165).*
+> **Căn cứ tài liệu:** [SRS mục 6.13, 6.14](../requirements/SRS.md#613-mục-tiêu-dịch-vụ-sli-slo-sla), [ADR-12](../architecture/adr/ADR-12-cloud-provider.md), [ADR-19](../architecture/adr/ADR-19-api-compute-ecs-alb.md), [mapping.md](mapping.md#3-dự-toán-chi-phí-hàng-tháng-monthly-cost-breakdown), [budgets.tf](../../infra/staging/budgets.tf). *(Lưu ý: `dashboard.tf` được quản lý thống nhất trong PR #165).*
 
 ---
 
@@ -55,7 +55,7 @@ Dưới đây là bảng đối chiếu giữa mục tiêu SLO cam kết và ph�
 
 ## 3. Phân tích Năng lực và Chi phí (Capacity & Cost Analysis)
 
-Bảng chi tiết dự toán chi phí hàng tháng được duy trì tập trung tại tài liệu kiến trúc **[mapping.md mục 3](mapping.md#3-bảng-ước-tính-chi-phí-hàng-tháng-staging-ecs-fargate--alb)** như nguồn chân lý duy nhất (Single Source of Truth) để tránh sai lệch số liệu.
+Bảng chi tiết dự toán chi phí hàng tháng được duy trì tập trung tại tài liệu kiến trúc **[mapping.md mục 3](mapping.md#3-dự-toán-chi-phí-hàng-tháng-monthly-cost-breakdown)** như nguồn chân lý duy nhất (Single Source of Truth) để tránh sai lệch số liệu.
 
 ### 3.1 Tóm tắt đối soát chi phí (Cost Summary)
 
@@ -64,21 +64,26 @@ Căn cứ kiến trúc ECS Fargate + ALB ([ADR-19](../architecture/adr/ADR-19-ap
 - **Chi phí danh định (nếu bật 24/7 toàn bộ):** **~93.52 USD/tháng** (vượt ngưỡng Budgets 50 USD và hạn mức thẻ 60 USD).
 - **Chi phí cố định không thể tắt (Base cost):** **~$32.40 USD/tháng**, bao gồm:
   - Application Load Balancer ($16.20) và 2 Public IPv4 cho ALB ($7.30).
-  - Dung lượng lưu trữ RDS gp3 20 GB ($2.30/tháng).
+  - Dung lượng lưu trữ RDS gp3 20 GB ($2.30/tháng). *(Lưu ý: AWS RDS sẽ **tự động khởi động lại sau tối đa 7 ngày bị stop**; nếu ngưng dài ngày cần dừng lại định kỳ hoặc chạy `terraform destroy` sau bảo vệ để tránh phát sinh phí compute ngoài dự toán).*
   - AWS Secrets Manager (4 secrets) và 1 KMS Key ($2.60/tháng).
   - CloudWatch Dashboard và Logs ($3.50/tháng), S3 assets ($0.50/tháng).
 - **Chi phí biến đổi (Compute & NAT) khi tối ưu theo giờ demo (~40–80 giờ test):** **~$3.35 – $6.70 USD**.
 - **Tổng chi phí thực tế dự kiến:** **~$35.75 – $39.10 USD/tháng** (~900.000 – 1.000.000 VNĐ).
 
 > [!TIP]
-> Chi tiết bảng phân tích từng dòng dịch vụ, chi phí vCPU/RAM, biểu phí Public IPv4 và quy trình tắt/bật ngoài giờ xem tại **[mapping.md mục 3](mapping.md#3-bảng-ước-tính-chi-phí-hàng-tháng-staging-ecs-fargate--alb)**. Sau vài ngày chạy thực tế trên staging, số liệu hóa đơn từ AWS Cost Explorer theo ngày sẽ được đính kèm vào báo cáo.
+> Chi tiết bảng phân tích từng dòng dịch vụ, chi phí vCPU/RAM, biểu phí Public IPv4 và quy trình tắt/bật ngoài giờ xem tại **[mapping.md mục 3](mapping.md#3-dự-toán-chi-phí-hàng-tháng-monthly-cost-breakdown)**.
+>
+> **Số liệu AWS Cost Explorer ghi nhận ban đầu (30/11 – 01/12/2026, giai đoạn apply & verify):**
+> - **30/11/2026:** `$1.94 USD` (ECS `$0.69`, RDS `$0.34`, ALB `$0.33`, VPC IPv4 `$0.18`, X-Ray `$0.08`, EC2 NAT `$0.09`, Secrets/KMS `$0.05`, Tax `$0.18`).
+> - **01/12/2026 (tính đến 15:20 UTC):** `$1.77 USD` (Route 53 hosted zone `$0.50`, ECS `$0.49`, RDS `$0.23`, ALB `$0.20`, VPC IPv4 `$0.12`, EC2/Secrets/KMS `$0.08`, Tax `$0.15`).
+> - Bảng thống kê nhiều ngày sẽ tiếp tục được bổ sung sau khi chạy theo lịch bật/tắt ngoài giờ.
 
 ### 3.2 Thống nhất và Giải trình Ngân sách (Budget Reconciliation)
 - **NFR-7.1 trong SRS**: Mức trần kiểm soát chi phí thực tế thống nhất **`≤ 50 USD/tháng`**, khớp hoàn toàn với cấu hình cảnh báo 3 ngưỡng (25 USD, 40 USD, 50 USD) trong AWS Budgets ([infra/staging/budgets.tf](../../infra/staging/budgets.tf)).
 - **Hạn mức thẻ thanh toán (~60 USD ~ 1.500.000 VNĐ)**: Cao hơn ngân sách 50 USD nhằm tạo vùng đệm an toàn 20% cho thuế VAT dịch vụ xuyên biên giới (10%) và biến động tỷ giá USD/VND.
 - **Biện pháp bảo vệ**:
   1. Task AI Assistant (2 GB RAM) luôn duy trì `desired_count = 0` khi không demo, tiết kiệm ngay ~$22.50/tháng.
-  2. Dừng EC2 NAT instance và RDS ban đêm / cuối tuần giúp chi phí thực tế duy trì ở mức an toàn ~$35.75 – $39.10/tháng.
+  2. Dừng EC2 NAT instance và RDS ban đêm / cuối tuần (nhớ dừng lại RDS trước mốc tự bật lại 7 ngày của AWS) giúp chi phí thực tế duy trì ở mức an toàn ~$35.75 – $39.10/tháng.
   3. Cảnh báo tự động gửi email tới nhóm trưởng khi vượt 50%, 80%, và 100% ngân sách 50 USD.
 
 ---
