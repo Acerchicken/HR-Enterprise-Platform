@@ -103,13 +103,8 @@ Người làm cập nhật cột này khi mở PR, khi merge.
 
 | Mã | Trạng thái | PR |
 |---|---|---|
-| N2, N3, N5a, F4, N9, N12, `fix/auth-email-verified` | Đã merge vào `dev` | #140, #141, #142, #144, #145, #146, #148, #149, #150, #151, #152 |
-| N1 | Đã apply staging thành công trên AWS (ECS Fargate + ALB, ADR-19), Deploy Staging xanh, API health 200 OK | [#165](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/165) |
-| N4 | #121 Request changes chưa sửa | #121 |
-| Mã | Trạng thái | PR |
-|---|---|---|
-| N2, N3, N5a, F4, N9, N12, `fix/auth-email-verified` | Đã merge vào `dev` | #140, #141, #142, #144, #145, #146, #148, #149, #150, #151, #152 |
-| N1 | Đã apply staging thành công trên AWS (ECS Fargate + ALB, ADR-19), Deploy Staging xanh, API health 200 OK | [#165](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/165) |
+| N2, N3, N5a, F4, N9, N12, `fix/auth-email-verified` | Đã merge vào `dev` | #140, #141, #142, #143, #144, #145, #146, #148, #149, #152 |
+| N1 | Đã apply staging thành công trên AWS (ECS Fargate + ALB, ADR-19), Deploy Staging xanh, API health 200 OK | #150, #151, [#165](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/165) |
 | N4 | #121 Request changes chưa sửa | #121 |
 | N7a | ✅ Đã merge (26/11, trễ từ 24/11) | [#153](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/153) |
 | N8 | Đã cấu hình Conditional OTP Keycloak, đang hoàn thiện theo review | [#163](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/163) |

@@ -136,36 +136,36 @@ Pipeline CI/CD `.github/workflows/deploy-staging.yml` hiện **chỉ chạy tay*
 1. Build image backend, gắn tag theo commit SHA (`${{ github.sha }}`) và `latest`.
 2. Push image lên ECR `hr-api`.
 3. Chạy database migration một lần bằng task ECS Fargate (`npx typeorm migration:run -d dist/database/data-source.js`).
-4. Cập nhật App Runner API và ECS Worker trỏ sang image SHA mới.
+4. Cập nhật ECS Fargate API, Worker và Notification trỏ sang image SHA mới, chờ `aws ecs wait services-stable`.
 5. Build Web SPA với các biến môi trường của staging, đồng bộ file lên S3 và tạo invalidation trên CloudFront.
-6. Kiểm tra probe `GET /api/v1/health` để đảm bảo hệ thống phản hồi HTTP 200 OK.
+6. Kiểm tra probe `GET /api/v1/health` qua CloudFront HTTPS để đảm bảo hệ thống phản hồi HTTP 200 OK.
 
 ### 5.2. Khôi phục phiên bản trước (Rollback)
 Khi phiên bản mới gặp sự cố:
 1. Xác định commit SHA hoạt động ổn định trước đó (ví dụ: `abc1234`).
 2. Vào GitHub Actions -> chọn workflow **Deploy Staging** -> bấm **Run workflow**, nhập tham số `IMAGE_TAG = abc1234`.
-3. Pipeline sẽ trỏ lại App Runner và ECS sang image SHA cũ mà không cần build lại.
+3. Pipeline sẽ trỏ lại ECS API, Worker và Notification sang image SHA cũ mà không cần build lại.
 4. Nếu có migration lỗi, chạy ECS task revert: `npx typeorm migration:revert -d dist/database/data-source.js`.
 
 ### 5.3. Quy trình tắt tạm thời Staging (Tiết kiệm ngân sách)
-Khi không có lịch demo hoặc ngoài giờ làm việc, thực hiện các thao tác sau để giảm chi phí về mức tối thiểu:
-1. **Tạm dừng ECS Worker:**
+Khi không có lịch demo hoặc ngoài giờ làm việc, thực hiện các thao tác sau để giảm chi phí về mức tối thiểu (chi phí cố định vẫn duy trì ~$32.40/tháng gồm ALB, 2 IPv4 ALB, storage RDS, Secrets/KMS, Dashboard; xem chi tiết tại `docs/cloud/mapping.md` mục 3):
+1. **Tạm dừng toàn bộ ECS Services (API, Worker, Notification; Assistant mặc định đã là 0):**
    ```bash
+   aws ecs update-service --cluster hr-platform-staging-cluster --service hr-platform-staging-api --desired-count 0
    aws ecs update-service --cluster hr-platform-staging-cluster --service hr-platform-staging-worker --desired-count 0
    aws ecs update-service --cluster hr-platform-staging-cluster --service hr-platform-staging-notification --desired-count 0
    ```
-   Event chờ trong SQS (giữ 4 ngày), bật lại thì gửi bù.
-2. **Tạm dừng App Runner API:**
-   Vào App Runner Console hoặc dùng AWS CLI bấm **Pause Service**.
-3. **Tạm dừng RDS PostgreSQL:**
+   Event chờ trong SQS (giữ 4 ngày), bật lại thì gửi bù. Nhờ `lifecycle { ignore_changes = [desired_count] }` trên API service, `terraform apply` sẽ không ghi đè lại `desired_count`.
+2. **Tạm dừng RDS PostgreSQL:**
    ```bash
    aws rds stop-db-instance --db-instance-identifier hr-platform-staging-db
    ```
-4. **Tạm dừng NAT instance** (sau khi đã dừng API và worker; public IP tự cấp được giải phóng nên không tính phí IPv4 khi dừng):
+   > **Lưu ý quan trọng:** AWS RDS chỉ giữ trạng thái `stopped` tối đa **7 ngày liên tục**, sau đó AWS sẽ **tự động khởi động lại DB instance**. Nếu không dùng quá 7 ngày, cần stop lại định kỳ (hoặc `terraform destroy` sau bảo vệ) để tránh phát sinh phí compute ngoài dự toán.
+3. **Tạm dừng NAT instance** (sau khi đã dừng API và worker; public IP tự cấp được giải phóng nên không tính phí IPv4 khi dừng):
    ```bash
    aws ec2 stop-instances --instance-ids $(terraform output -raw nat_instance_id)
    ```
-5. **Xóa toàn bộ hạ tầng (khi hoàn thành môn học):**
+4. **Xóa toàn bộ hạ tầng (khi hoàn thành môn học):**
    ```bash
    cd infra/staging
    terraform destroy
@@ -212,23 +212,22 @@ Căn cứ quyết định của Nhóm trưởng (10/11/2026), hạ tầng AWS St
 
 ### 7.2. Dự toán chi phí và lịch trình bật/tắt (2 tuần: Tuần 12 & 13)
 
-- **Dự toán tổng 2 tuần:** Dựa trên chi phí 24/7 (~$77.25 USD/tháng với ALB + ECS Fargate, ADR-19), khi chạy 2 tuần (14 ngày), chi phí danh định là **~$38.60 USD**.
-- **Chiến lược tiết kiệm tối đa:** Tắt NAT instance, scale các ECS tasks (API, worker, notification, assistant) về 0 và dừng RDS ngoài giờ demo/kiểm thử để chi phí thực tế xuống dưới **$15–20 USD**, đảm bảo cách xa hạn mức thẻ thanh toán (1.500.000 VNĐ ~ 60 USD).
+- **Dự toán tổng:** Xem chi tiết tại `docs/cloud/mapping.md` mục 3: chạy 24/7 danh định là **~$93.52 USD/tháng**; với quy trình tắt ngoài giờ demo (chi phí cố định ~$32.40 + biến đổi ~40–80h demo ~$3.35–$6.70), tổng dự toán cả tháng là **~$35.75 – $39.10 USD/tháng** (nằm dưới AWS Budgets 50 USD và hạn mức thẻ ~60 USD).
 - **Lịch trình bật/tắt cụ thể:**
   - *Giờ bật (Active hours):* 08:30 – 18:00 các ngày kiểm thử và buổi báo cáo/bảo vệ đồ án.
   - *Quy trình tắt cuối ngày (18:00):* Thực hiện tuần tự theo mục 5.3:
     1. Dừng các ECS services: `aws ecs update-service --cluster hr-platform-staging-cluster --service hr-platform-staging-api --desired-count 0`, tương tự cho worker, notification, assistant.
-    2. Stop RDS PostgreSQL (`aws rds stop-db-instance --db-instance-identifier hr-platform-staging-postgres`).
+    2. Stop RDS PostgreSQL (`aws rds stop-db-instance --db-instance-identifier hr-platform-staging-db`). *(Lưu ý: RDS sẽ tự bật lại sau 7 ngày bị stop).*
     3. Stop NAT instance (`aws ec2 stop-instances --instance-ids <nat_instance_id>`).
-  - *Quy trình bật lại đầu ngày:* Khởi động theo thứ tự: NAT instance -> RDS instance (chờ available) -> Scale ECS services lại (`desired-count = 1` cho API và worker).
+  - *Quy trình bật lại đầu ngày:* Khởi động theo thứ tự: NAT instance -> RDS instance (chờ available) -> Scale ECS services lại (`desired-count = 1` cho API, worker và notification).
 
 ### 7.3. Kịch bản diễn tập Rollback (Tuần 12)
 
-Nhóm sẽ thực hiện một lượt diễn tập rollback có kiểm soát trong Tuần 12 mà không cần tạo commit lỗi hay dùng nhánh test (vì GitHub OIDC deploy role chỉ tin cậy nhánh `dev`):
+Nhóm sẽ thực hiện một lượt diễn tập rollback có kiểm soát trong Tuần 12 mà không cần tạo commit lỗi hay dùng nhánh test:
 1. Nhóm deploy một commit mới trên nhánh `dev` qua workflow Deploy Staging như bình thường và kiểm tra hệ thống hoạt động ổn định với version mới.
 2. Để diễn tập rollback: TV3 vào GitHub Actions -> chọn workflow **Deploy Staging** -> bấm **Run workflow** (kích hoạt thủ công `workflow_dispatch`), nhập tham số `IMAGE_TAG` là commit SHA của bản build trước đó.
-3. Pipeline sẽ trỏ lại App Runner API và ECS Worker sang image SHA cũ mà không cần build lại image.
-4. Đo thời gian App Runner và ECS Worker cập nhật xong, TV4 kiểm tra lại endpoint `/health` và giao diện web để xác nhận hệ thống đã khôi phục về trạng thái ổn định trong vòng < 5 phút.
+3. Pipeline sẽ trỏ lại ECS API, Worker và Notification sang image SHA cũ mà không cần build lại image.
+4. Đo thời gian ECS API và Worker cập nhật xong (`services-stable`), TV4 kiểm tra lại endpoint `/health` và giao diện web để xác nhận hệ thống đã khôi phục về trạng thái ổn định trong vòng < 5 phút.
 
 ### 7.4. Kế hoạch dọn dẹp hoàn toàn sau Tuần 13 (Teardown)
 

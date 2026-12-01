@@ -451,7 +451,7 @@ Căn cứ tham khảo: OWASP ASVS 4.0 (mức 2) và NIST SP 800-63B cho phần m
 
 | Mã | Yêu cầu | Ngưỡng | Kiểm chứng | Trạng thái |
 |---|---|---|---|---|
-| NFR-7.1 | Chi phí staging | ≤ 50 USD/tháng (khớp hạn mức AWS Budgets 50 USD; trần thẻ thanh toán 60 USD / 1.500.000 VNĐ bảo đảm an toàn tài chính, tắt tài nguyên ngoài giờ demo theo ADR-12, ADR-19) | Hóa đơn AWS / AWS Budgets | Đạt (Thực tế ~$18.5–26 USD nhờ tắt ngoài giờ demo) |
+| NFR-7.1 | Chi phí staging | ≤ 50 USD/tháng (khớp hạn mức AWS Budgets 50 USD; trần thẻ thanh toán 60 USD / 1.500.000 VNĐ bảo đảm an toàn tài chính, tắt tài nguyên ngoài giờ demo theo ADR-12, ADR-19) | Hóa đơn AWS / AWS Budgets | Đang theo dõi; dự toán 35,75–39,10 USD/tháng khi tắt ngoài giờ (`mapping.md` mục 3) |
 | NFR-7.2 | Cảnh báo chi phí | AWS Budgets báo khi tới 80% và 100% ngân sách | Review cấu hình | Kế hoạch tuần 12 |
 | NFR-7.3 | Tắt tài nguyên khi không dùng | Môi trường staging tắt ngoài giờ demo | Review lịch chạy | Kế hoạch tuần 12 |
 
