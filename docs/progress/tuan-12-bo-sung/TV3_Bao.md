@@ -102,8 +102,11 @@ TV3 thao tác, TV4 bấm giờ và ghi biên bản `docs/test-report-failure`. M
     - Cấu hình luồng xác thực `browser-conditional-otp` trong `keycloak/realm-hr.json` với chính sách chuẩn TOTP (6 số, 30 giây, HmacSHA1).
     - Thiết lập Conditional OTP theo vai trò (`conditional-user-role`): bắt buộc đăng ký và nhập mã TOTP đối với role `hr` và `admin` (AC-8.5.1, AC-8.5.2, NFR-5.4, FR-8.5). Nhân viên thông thường (`employee`) không bị hỏi mã OTP trừ khi tự kích hoạt (AC-8.5.3).
     - Cập nhật tài liệu kiểm thử và hướng dẫn vận hành trong `docs/features/UC8-authentication/deploy.md`.
-- **30/11/2026**:
+- **30/11 – 01/12/2026**:
   - Cập nhật PR #163 theo góp ý review của Trưởng nhóm Dương:
-    - Hợp nhất cấu hình Conditional OTP thành 1 subflow duy nhất (`conditional-otp-subflow`) sử dụng composite role `mfa-required` chứa `hr` và `admin`. Nhờ đó người dùng có đồng thời cả 2 vai trò `hr` và `admin` chỉ phải nhập mã TOTP đúng 1 lần, không bị lặp lại 2 lần.
-    - Bổ sung execution `conditional-user-configured` trong subflow với requirement `ALTERNATIVE`, cho phép nhân viên tự kích hoạt TOTP trong Keycloak Account Console vẫn được yêu cầu nhập mã khi đăng nhập (khớp AC-8.5.3).
-    - Cập nhật tài liệu docs-as-code: `docs/features/UC8-authentication/requirements.md` (AC-8.5.1 → AC-8.5.4), `test.md`, `docs/requirements/SRS.md` (FR-8.5), và bảng trạng thái trong `docs/progress/tuan-12-bo-sung/README.md`.
+    - Tách cấu hình Conditional OTP thành **2 subflow `CONDITIONAL` loại trừ nhau** trong `browser-conditional-otp-forms` (dùng composite role `mfa-required` cho `hr` và `admin`):
+      1. `otp-by-role`: `conditional-user-role` (`mfa-required`, `REQUIRED`) → `auth-otp-form` (`REQUIRED`).
+      2. `otp-self-enrolled`: `conditional-user-role` (`mfa-required`, `negate: true`, `REQUIRED`) + `conditional-user-configured` (`REQUIRED`) → `auth-otp-form` (`REQUIRED`).
+      Nhờ 2 nhánh loại trừ nhau, người có cả `hr` và `admin` chỉ bị hỏi OTP đúng 1 lần; nhân viên tự bật TOTP trong Account Console vẫn bị hỏi mã; nhân viên chưa bật OTP vào thẳng (đúng AC-8.5.1 → AC-8.5.3).
+    - Sửa tên provider `identity-provider-redirector` và bỏ các trường `id` tĩnh trong `authenticationFlows` / `authenticatorConfig` để Keycloak 26 tự sinh UUID (tránh lỗi cột `ID VARCHAR(36)` khi import realm).
+    - Cập nhật tài liệu docs-as-code: `docs/features/UC8-authentication/requirements.md` (AC-8.5.4 chờ kiểm chứng staging), `test.md`, `docs/requirements/SRS.md` (FR-8.5 trạng thái Một phần), và bảng trạng thái trong `docs/progress/tuan-12-bo-sung/README.md`.

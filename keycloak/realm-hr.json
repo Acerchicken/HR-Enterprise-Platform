@@ -202,7 +202,6 @@
   ],
   "authenticationFlows": [
     {
-      "id": "browser-conditional-otp-flow",
       "alias": "browser-conditional-otp",
       "description": "Browser flow with conditional OTP for HR and ADMIN (N8, NFR-5.4, FR-8.5)",
       "providerId": "basic-flow",
@@ -236,7 +235,6 @@
       ]
     },
     {
-      "id": "browser-conditional-otp-forms-flow",
       "alias": "browser-conditional-otp-forms",
       "description": "Username, password and conditional OTP enforcement",
       "providerId": "basic-flow",
@@ -270,7 +268,6 @@
       ]
     },
     {
-      "id": "otp-by-role-flow",
       "alias": "otp-by-role",
       "description": "Enforce TOTP for users with mfa-required composite role",
       "providerId": "basic-flow",
@@ -297,7 +294,6 @@
       ]
     },
     {
-      "id": "otp-self-enrolled-flow",
       "alias": "otp-self-enrolled",
       "description": "Enforce TOTP for employees who self-configured TOTP (excluding mfa-required)",
       "providerId": "basic-flow",
@@ -334,7 +330,6 @@
   ],
   "authenticatorConfig": [
     {
-      "id": "conditional-role-mfa-required-config",
       "alias": "conditional-role-mfa-required-config",
       "config": {
         "condUserRole": "mfa-required",
@@ -342,7 +337,6 @@
       }
     },
     {
-      "id": "conditional-role-mfa-required-negate-config",
       "alias": "conditional-role-mfa-required-negate-config",
       "config": {
         "condUserRole": "mfa-required",
