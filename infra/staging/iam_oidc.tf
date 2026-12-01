@@ -24,17 +24,19 @@ resource "aws_iam_role" "github_actions_deploy" {
         }
         Action = "sts:AssumeRoleWithWebIdentity"
         # AWS STS OIDC federation only evaluates `aud` and `sub` claims as IAM condition keys.
-        # Owner and repository are strictly locked in every `sub` pattern below (no owner/repo wildcards).
+        # Repo uses GitHub's immutable subject format (`use_immutable_subject = true`):
+        #   repo:Acerchicken@126969257/HR-Enterprise-Platform@1434416912:<context>
+        # Pinning both Owner ID (126969257) and Repo ID (1434416912) prevents repo-rename or cross-owner hijacking.
         Condition = {
           StringEquals = {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
           StringLike = {
             "token.actions.githubusercontent.com:sub" = [
-              "repo:Acerchicken/HR-Enterprise-Platform:ref:refs/heads/dev",
-              "repo:Acerchicken/HR-Enterprise-Platform:ref:refs/heads/main",
-              "repo:Acerchicken/HR-Enterprise-Platform:ref:refs/heads/infra/*",
-              "repo:Acerchicken/HR-Enterprise-Platform:environment:staging"
+              "repo:Acerchicken@126969257/HR-Enterprise-Platform@1434416912:ref:refs/heads/dev",
+              "repo:Acerchicken@126969257/HR-Enterprise-Platform@1434416912:ref:refs/heads/main",
+              "repo:Acerchicken@126969257/HR-Enterprise-Platform@1434416912:ref:refs/heads/infra/*",
+              "repo:Acerchicken@126969257/HR-Enterprise-Platform@1434416912:environment:staging"
             ]
           }
         }
