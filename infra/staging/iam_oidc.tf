@@ -23,10 +23,11 @@ resource "aws_iam_role" "github_actions_deploy" {
           Federated = aws_iam_openid_connect_provider.github.arn
         }
         Action = "sts:AssumeRoleWithWebIdentity"
+        # AWS STS OIDC federation only evaluates `aud` and `sub` claims as IAM condition keys.
+        # Owner and repository are strictly locked in every `sub` pattern below (no owner/repo wildcards).
         Condition = {
           StringEquals = {
-            "token.actions.githubusercontent.com:aud"              = "sts.amazonaws.com"
-            "token.actions.githubusercontent.com:repository_owner" = "Acerchicken"
+            "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
           StringLike = {
             "token.actions.githubusercontent.com:sub" = [
