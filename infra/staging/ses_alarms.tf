@@ -57,18 +57,18 @@ resource "aws_cloudwatch_metric_alarm" "api_5xx" {
   alarm_name          = "${var.project_name}-${var.environment}-api-5xx-errors"
   comparison_operator = "GreaterThanOrEqualToThreshold"
   evaluation_periods  = 1
-  metric_name         = "5xxStatusResponses"
-  namespace           = "AWS/AppRunner"
+  metric_name         = "HTTPCode_Target_5XX_Count"
+  namespace           = "AWS/ApplicationELB"
   period              = 300
   statistic           = "Sum"
   threshold           = 5
-  alarm_description   = "App Runner API returned 5 or more 5xx errors in a 5-minute period"
+  alarm_description   = "API Target Group returned 5 or more 5xx errors in a 5-minute period"
   alarm_actions       = [aws_sns_topic.system_alerts.arn]
   ok_actions          = [aws_sns_topic.system_alerts.arn]
 
   dimensions = {
-    ServiceName = aws_apprunner_service.api.service_name
-    ServiceID   = aws_apprunner_service.api.service_id
+    TargetGroup  = aws_lb_target_group.api.arn_suffix
+    LoadBalancer = aws_lb.api.arn_suffix
   }
 }
 
@@ -77,17 +77,17 @@ resource "aws_cloudwatch_metric_alarm" "api_latency_p95" {
   alarm_name          = "${var.project_name}-${var.environment}-api-p95-latency"
   comparison_operator = "GreaterThanOrEqualToThreshold"
   evaluation_periods  = 2
-  metric_name         = "RequestLatency"
-  namespace           = "AWS/AppRunner"
+  metric_name         = "TargetResponseTime"
+  namespace           = "AWS/ApplicationELB"
   period              = 300
   extended_statistic  = "p95"
   threshold           = 1000
-  alarm_description   = "App Runner API p95 response time exceeded 1000ms across two consecutive 5-minute periods"
+  alarm_description   = "API Target Group p95 response time exceeded 1000ms across two consecutive 5-minute periods"
   alarm_actions       = [aws_sns_topic.system_alerts.arn]
 
   dimensions = {
-    ServiceName = aws_apprunner_service.api.service_name
-    ServiceID   = aws_apprunner_service.api.service_id
+    TargetGroup  = aws_lb_target_group.api.arn_suffix
+    LoadBalancer = aws_lb.api.arn_suffix
   }
 }
 

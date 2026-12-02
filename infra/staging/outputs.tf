@@ -52,10 +52,25 @@ output "ecr_api_repository_url" {
   value       = aws_ecr_repository.api.repository_url
 }
 
-# App Runner API Output
+# Backend API Output (Routed through CloudFront HTTPS to ALB + ECS Fargate per L7 contingency)
+output "api_url" {
+  description = "Secure HTTPS URL of the backend REST API via CloudFront"
+  value       = "https://${aws_cloudfront_distribution.web.domain_name}/api/v1"
+}
+
+output "api_service_name" {
+  description = "Name of the ECS API Fargate service"
+  value       = aws_ecs_service.api.name
+}
+
 output "app_runner_service_url" {
-  description = "Public URL of the backend REST API on AWS App Runner"
-  value       = "https://${aws_apprunner_service.api.service_url}"
+  description = "Deprecated alias for api_url (sẽ loại bỏ sau buổi bảo vệ đồ án)"
+  value       = "https://${aws_cloudfront_distribution.web.domain_name}/api/v1"
+}
+
+output "alb_dns_name" {
+  description = "DNS name of the Application Load Balancer"
+  value       = aws_lb.api.dns_name
 }
 
 # Frontend Web & CDN Outputs

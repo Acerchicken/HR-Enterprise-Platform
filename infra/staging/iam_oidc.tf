@@ -23,10 +23,21 @@ resource "aws_iam_role" "github_actions_deploy" {
           Federated = aws_iam_openid_connect_provider.github.arn
         }
         Action = "sts:AssumeRoleWithWebIdentity"
+        # AWS STS OIDC federation only evaluates `aud` and `sub` claims as IAM condition keys.
+        # Repo uses GitHub's immutable subject format (`use_immutable_subject = true`):
+        #   repo:Acerchicken@126969257/HR-Enterprise-Platform@1434416912:<context>
+        # Pinning both Owner ID (126969257) and Repo ID (1434416912) prevents repo-rename or cross-owner hijacking.
         Condition = {
           StringEquals = {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-            "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository}:ref:refs/heads/dev"
+          }
+          StringLike = {
+            "token.actions.githubusercontent.com:sub" = [
+              "repo:Acerchicken@126969257/HR-Enterprise-Platform@1434416912:ref:refs/heads/dev",
+              "repo:Acerchicken@126969257/HR-Enterprise-Platform@1434416912:ref:refs/heads/main",
+              "repo:Acerchicken@126969257/HR-Enterprise-Platform@1434416912:ref:refs/heads/infra/*",
+              "repo:Acerchicken@126969257/HR-Enterprise-Platform@1434416912:environment:staging"
+            ]
           }
         }
       }
@@ -73,24 +84,6 @@ resource "aws_iam_policy" "github_actions_deploy_policy" {
         ]
       },
       {
-        Sid    = "AppRunnerList"
-        Effect = "Allow"
-        Action = [
-          "apprunner:ListServices"
-        ]
-        Resource = "*"
-      },
-      {
-        Sid    = "AppRunnerDeploy"
-        Effect = "Allow"
-        Action = [
-          "apprunner:DescribeService",
-          "apprunner:UpdateService",
-          "apprunner:StartDeployment"
-        ]
-        Resource = aws_apprunner_service.api.arn
-      },
-      {
         Sid    = "EC2NetworkDiscovery"
         Effect = "Allow"
         Action = [
@@ -112,6 +105,7 @@ resource "aws_iam_policy" "github_actions_deploy_policy" {
           aws_ecs_cluster.staging.arn,
           "${aws_ecs_cluster.staging.arn}/*",
           "arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:service/${aws_ecs_cluster.staging.name}/*",
+          "arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:task/${aws_ecs_cluster.staging.name}/*",
           aws_ecs_task_definition.worker.arn,
           "arn:aws:ecs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:task-definition/${var.project_name}-${var.environment}-*"
         ]
