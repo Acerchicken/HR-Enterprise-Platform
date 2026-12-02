@@ -102,6 +102,13 @@ TV3 thao tác, TV4 bấm giờ và ghi biên bản `docs/test-report-failure`. M
     - Cấu hình luồng xác thực `browser-conditional-otp` trong `keycloak/realm-hr.json` với chính sách chuẩn TOTP (6 số, 30 giây, HmacSHA1).
     - Thiết lập Conditional OTP theo vai trò (`conditional-user-role`): bắt buộc đăng ký và nhập mã TOTP đối với role `hr` và `admin` (AC-8.5.1, AC-8.5.2, NFR-5.4, FR-8.5). Nhân viên thông thường (`employee`) không bị hỏi mã OTP trừ khi tự kích hoạt (AC-8.5.3).
     - Cập nhật tài liệu kiểm thử và hướng dẫn vận hành trong `docs/features/UC8-authentication/deploy.md`.
+  - **Hoàn thành N5b – Dashboard CloudWatch, Phân tích Chi phí và Thống nhất Ngân sách (nhánh `docs/slo-dashboard-cost`, PR #164)**:
+    - **P4 Observability Dashboard & SLI/SLO (`infra/staging/dashboard.tf`)**: Xây dựng CloudWatch Dashboard IaC `aws_cloudwatch_dashboard.main` trực quan hóa 5 SLI theo SRS 6.13, giám sát ALB TargetResponseTime, lỗi 5xx kèm Metric Math % sẵn sàng, 6 hàng đợi SQS & DLQ, CPU & kết nối RDS, CPU/Memory của ECS Fargate API/Worker, và Outbox backlog `OutboxPending` (N5a).
+    - **P4 Báo cáo Thiết kế SLI & Phân tích Chi phí (`docs/cloud/slo-dashboard-cost.md`)**:
+      - Thiết lập phương pháp đo đạc 5 SLI theo SRS 6.13 trên staging; ghi rõ các chỉ số hiện tại là baseline thiết kế và sẵn sàng ghi nhận số liệu thực tế sau khi TV4 thực hiện k6 load test (N4).
+      - Phân tích chi phí hạ tầng ECS Fargate + ALB: danh định 24/7 ~77,25 USD/tháng, tối ưu tắt ngoài giờ demo còn ~20–26 USD/tháng (số đã sửa ngày 1–2/12 theo `mapping.md`: 94,02 USD/tháng 24/7, 36,25–39,60 USD/tháng khi tắt ngoài giờ).
+      - Thống nhất ngân sách: điều chỉnh NFR-7.1 trong SRS ở mức `≤ 50 USD/tháng` hoàn toàn khớp với `budgets.tf` (50 USD) và làm rõ vùng đệm hạn mức thẻ tín dụng (~60 USD).
+    - **Tách N7b cho TV4**: Chuyển giao phần runner đánh giá trợ lý và báo cáo đánh giá AI cho TV4 (Duy) thực hiện trên nhánh `docs/assistant-eval-report` theo đúng phân công trong README tuần 12 bổ sung.
 - **30/11/2026**:
   - **N1 – Triển khai AWS Staging (ECS Fargate + ALB per L7, PR #165)**:
     - Phát hiện tài khoản AWS mới bị hạn chế App Runner ("App Runner is no longer available to new customers"). Kích hoạt phương án dự phòng L7: chuyển API sang Amazon ECS Fargate (0,5 vCPU / 1 GB, 1–5 task qua autoscaling) sau Application Load Balancer (ALB).
