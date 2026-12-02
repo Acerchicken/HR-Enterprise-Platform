@@ -46,23 +46,27 @@ resource "aws_s3_bucket_public_access_block" "documents" {
   restrict_public_buckets = true
 }
 
+# SSE-KMS bằng khóa chung của staging (NFR-5.16, L1). Object cũ vẫn SSE-S3 và đọc được; object mới mã hóa KMS.
+# Role API (kms:GenerateDataKey, ký presigned PUT), worker và assistant (kms:Decrypt) đã có quyền trên khóa này.
 resource "aws_s3_bucket_server_side_encryption_configuration" "documents" {
   bucket = aws_s3_bucket.documents.id
 
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
+      kms_master_key_id = aws_kms_key.main.arn
+      sse_algorithm     = "aws:kms"
     }
+    bucket_key_enabled = true # giảm số lần gọi KMS (chi phí)
   }
 }
 
-# CORS for direct browser upload via presigned PUT (FR-5.1, ADR-13)
+# CORS: chỉ PUT cho upload thẳng bằng presigned URL (FR-5.1, ADR-13); tải xuống luôn qua API (DR-06).
 resource "aws_s3_bucket_cors_configuration" "documents" {
   bucket = aws_s3_bucket.documents.id
 
   cors_rule {
     allowed_headers = ["*"]
-    allowed_methods = ["PUT", "GET", "HEAD"]
+    allowed_methods = ["PUT"]
     allowed_origins = [
       "https://${aws_cloudfront_distribution.web.domain_name}"
     ]
