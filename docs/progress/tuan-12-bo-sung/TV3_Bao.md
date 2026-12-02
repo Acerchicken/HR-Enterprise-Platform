@@ -97,15 +97,43 @@ TV3 thao tác, TV4 bấm giờ và ghi biên bản `docs/test-report-failure`. M
     - Đã gộp `origin/dev` sau PR #149, giải quyết conflict ở 3 file (`staging-readiness.md`, `app_runner.tf`, `sqs_worker.tf`), giữ cấu hình worker notification của `dev`.
     - Đã canh thẳng hàng cột theo `terraform fmt` cho các biến môi trường App Runner và cập nhật mô tả PR với tên bucket đầy đủ có suffix ngẫu nhiên `-${random_string.suffix.result}`.
 - **29/11/2026**:
-  - **Hoàn thành N8 và mở PR #163 (`infra/idp-mfa`)**:
-    - Cấu hình Conditional MFA TOTP cho vai trò `hr` và `admin` trên Keycloak local (`keycloak/realm-hr.json`).
-    - Khai báo chính sách TOTP RFC 6238, gán luồng `browser-conditional-otp`, tạo hai subflow điều kiện `conditional-otp-hr` và `conditional-otp-admin`. Nhân viên thông thường (`employee`, `manager`) không bị hỏi OTP; `hr` và `admin` bắt buộc xác thực 2 bước (AC-8.5.1 → AC-8.5.3).
-    - Cập nhật tài liệu kiểm thử tại `docs/features/UC8-authentication/deploy.md`.
-    - Mở PR #163 vào `dev`, CI 9/9 checks đã hoàn thành và PASS 100%.
+  - Cả hai PR #150 (`infra/idp-hardening`) và #151 (`infra/profile-files`) đã được Trưởng nhóm Dương review và merge vào `dev`.
+  - Hoàn thành nhiệm vụ N8 và mở PR `infra/idp-mfa`:
+    - Cấu hình luồng xác thực `browser-conditional-otp` trong `keycloak/realm-hr.json` với chính sách chuẩn TOTP (6 số, 30 giây, HmacSHA1).
+    - Thiết lập Conditional OTP theo vai trò (`conditional-user-role`): bắt buộc đăng ký và nhập mã TOTP đối với role `hr` và `admin` (AC-8.5.1, AC-8.5.2, NFR-5.4, FR-8.5). Nhân viên thông thường (`employee`) không bị hỏi mã OTP trừ khi tự kích hoạt (AC-8.5.3).
+    - Cập nhật tài liệu kiểm thử và hướng dẫn vận hành trong `docs/features/UC8-authentication/deploy.md`.
   - **Hoàn thành N5b – Dashboard CloudWatch, Phân tích Chi phí và Thống nhất Ngân sách (nhánh `docs/slo-dashboard-cost`, PR #164)**:
     - **P4 Observability Dashboard & SLI/SLO (`infra/staging/dashboard.tf`)**: Xây dựng CloudWatch Dashboard IaC `aws_cloudwatch_dashboard.main` trực quan hóa 5 SLI theo SRS 6.13, giám sát ALB TargetResponseTime, lỗi 5xx kèm Metric Math % sẵn sàng, 6 hàng đợi SQS & DLQ, CPU & kết nối RDS, CPU/Memory của ECS Fargate API/Worker, và Outbox backlog `OutboxPending` (N5a).
     - **P4 Báo cáo Thiết kế SLI & Phân tích Chi phí (`docs/cloud/slo-dashboard-cost.md`)**:
       - Thiết lập phương pháp đo đạc 5 SLI theo SRS 6.13 trên staging; ghi rõ các chỉ số hiện tại là baseline thiết kế và sẵn sàng ghi nhận số liệu thực tế sau khi TV4 thực hiện k6 load test (N4).
-      - Phân tích chi phí hạ tầng ECS Fargate + ALB: danh định 24/7 ~77,25 USD/tháng, tối ưu tắt ngoài giờ demo còn ~20–26 USD/tháng.
+      - Phân tích chi phí hạ tầng ECS Fargate + ALB: danh định 24/7 ~77,25 USD/tháng, tối ưu tắt ngoài giờ demo còn ~20–26 USD/tháng (số đã sửa ngày 1–2/12 theo `mapping.md`: 94,02 USD/tháng 24/7, 36,25–39,60 USD/tháng khi tắt ngoài giờ).
       - Thống nhất ngân sách: điều chỉnh NFR-7.1 trong SRS ở mức `≤ 50 USD/tháng` hoàn toàn khớp với `budgets.tf` (50 USD) và làm rõ vùng đệm hạn mức thẻ tín dụng (~60 USD).
     - **Tách N7b cho TV4**: Chuyển giao phần runner đánh giá trợ lý và báo cáo đánh giá AI cho TV4 (Duy) thực hiện trên nhánh `docs/assistant-eval-report` theo đúng phân công trong README tuần 12 bổ sung.
+- **30/11/2026**:
+  - **N1 – Triển khai AWS Staging (ECS Fargate + ALB per L7, PR #165)**:
+    - Phát hiện tài khoản AWS mới bị hạn chế App Runner ("App Runner is no longer available to new customers"). Kích hoạt phương án dự phòng L7: chuyển API sang Amazon ECS Fargate (0,5 vCPU / 1 GB, 1–5 task qua autoscaling) sau Application Load Balancer (ALB).
+    - Thêm **ADR-19** ("API chạy trên ECS Fargate sau ALB") thay thế phần App Runner trong ADR-06 & ADR-12.
+    - Cấu hình CloudFront multi-origin: thêm ALB origin (`alb-api`, HTTP-only) và behavior `/api/*` với policy `Managed-CachingDisabled` và `Managed-AllViewerExceptHostHeader`. Giải quyết hoàn toàn lỗi Mixed Content và bảo đảm access token luôn truyền qua HTTPS.
+    - Giới hạn Security Group của ALB chỉ nhận ingress cổng 80 từ CloudFront managed prefix list `com.amazonaws.global.cloudfront.origin-facing` (`pl-31a34658`).
+    - Cấu hình `TRUST_PROXY=2` (CloudFront + ALB) để Express trích xuất chính xác IP gốc của client từ `X-Forwarded-For` phục vụ rate limiting (NFR-5) và audit logs.
+    - Bổ sung `health_check_grace_period_seconds = 60` cho service `api` trên ECS.
+    - Cập nhật workflow `.github/workflows/deploy-staging.yml`: thêm `aws ecs wait services-stable`, lược bỏ các bước polling App Runner cũ, kiểm tra health check qua endpoint CloudFront.
+    - Khởi tạo thành công S3 backend (`hr-platform-tfstate-staging-0nb2cc`) và DynamoDB lock table (`hr-platform-tflocks-staging`).
+    - `terraform apply` thành công toàn bộ tài nguyên staging (140+ resources).
+    - Kiểm tra endpoint public: `https://d2lu1u91xvflv5.cloudfront.net/api/v1/health` trả `HTTP 200 OK: {"status":"ok","version":"..."}`.
+    - Cập nhật tài liệu: `mapping.md`, `SAD-1-system-architecture.md`, `staging-readiness.md`, `SRS.md` (NFR-7.1 50 USD), `infra/README.md`.
+  - **N5b – Dashboard CloudWatch và Ngân sách (PR #164)**:
+    - Cập nhật `dashboard.tf`: chuyển đổi metric từ App Runner sang `AWS/ApplicationELB` (`RequestCount`, `TargetResponseTime`, `HTTPCode_Target_5XX_Count`) và `AWS/ECS` (`CPUUtilization`, `RunningTaskCount`).
+    - Bổ sung Metric Math `100 * (m_req - m_5xx) / m_req` hiển thị trực tiếp SLI 1 Availability % so với ngưỡng SLO 99,5%.
+    - Bổ sung widget Row 5 theo dõi backlog `OutboxPending` từ namespace `HRHelper`.
+    - Thống nhất ngân sách: chốt NFR-7.1 ở mức 50 USD/tháng khớp `budgets.tf`, làm rõ hạn mức thẻ thanh toán ~60 USD và quy trình tắt hạ tầng ngoài giờ demo.
+  - **N8 – Conditional MFA TOTP cho HR và ADMIN (PR #163)**:
+    - Đã tạo PR #163 với luồng `browser-conditional-otp` trên Keycloak. Tiếp tục hoàn thiện hợp nhất role composite `mfa-required` theo góp ý review của TV1.
+- **30/11 – 01/12/2026**:
+  - Cập nhật PR #163 theo góp ý review của Trưởng nhóm Dương:
+    - Tách cấu hình Conditional OTP thành **2 subflow `CONDITIONAL` loại trừ nhau** trong `browser-conditional-otp-forms` (dùng composite role `mfa-required` cho `hr` và `admin`):
+      1. `otp-by-role`: `conditional-user-role` (`mfa-required`, `REQUIRED`) → `auth-otp-form` (`REQUIRED`).
+      2. `otp-self-enrolled`: `conditional-user-role` (`mfa-required`, `negate: true`, `REQUIRED`) + `conditional-user-configured` (`REQUIRED`) → `auth-otp-form` (`REQUIRED`).
+      Nhờ 2 nhánh loại trừ nhau, người có cả `hr` và `admin` chỉ bị hỏi OTP đúng 1 lần; nhân viên tự bật TOTP trong Account Console vẫn bị hỏi mã; nhân viên chưa bật OTP vào thẳng (đúng AC-8.5.1 → AC-8.5.3).
+    - Sửa tên provider `identity-provider-redirector` và bỏ các trường `id` tĩnh trong `authenticationFlows` / `authenticatorConfig` để Keycloak 26 tự sinh UUID (tránh lỗi cột `ID VARCHAR(36)` khi import realm).
+    - Cập nhật tài liệu docs-as-code: `docs/features/UC8-authentication/requirements.md` (AC-8.5.4 chờ kiểm chứng staging), `test.md`, `docs/requirements/SRS.md` (FR-8.5 trạng thái Một phần), và bảng trạng thái trong `docs/progress/tuan-12-bo-sung/README.md`.

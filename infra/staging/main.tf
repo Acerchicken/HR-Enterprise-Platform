@@ -11,14 +11,14 @@ terraform {
     }
   }
 
-  # Remote state backend can be enabled after running infra/bootstrap
-  # backend "s3" {
-  #   bucket         = "hr-platform-tfstate-staging-xxxxxx"
-  #   key            = "staging/terraform.tfstate"
-  #   region         = "ap-southeast-1"
-  #   dynamodb_table = "hr-platform-tflocks-staging"
-  #   encrypt        = true
-  # }
+  # Remote state backend enabled after running infra/bootstrap
+  backend "s3" {
+    bucket         = "hr-platform-tfstate-staging-0nb2cc"
+    key            = "staging/terraform.tfstate"
+    region         = "ap-southeast-1"
+    dynamodb_table = "hr-platform-tflocks-staging"
+    encrypt        = true
+  }
 }
 
 provider "aws" {

@@ -80,13 +80,13 @@ aws ecs run-task --cluster hr-platform-staging-cluster --task-definition hr-plat
 
 | Mã | Việc | Ghi chú | Người |
 |---|---|---|---|
-| L1 | Bucket tài liệu SSE-S3 (`AES256`), NFR-5.16 cần SSE-KMS; CORS cho `PUT`, `GET`, `HEAD`, ADR-13 chỉ cần `PUT` | [UC5 deploy.md mục 3](../features/UC5-document-repository/deploy.md#3-hạ-tầng) | TV3 |
+| L1 | **Đã sửa 2/12 (`infra/staging/s3_cloudfront.tf`), chờ TV3 `apply`:** bucket tài liệu chuyển SSE-KMS (`aws_kms_key.main`, bật S3 Bucket Key), CORS chỉ còn `PUT` (ADR-13). Object đã có giữ SSE-S3, vẫn đọc được | [UC5 deploy.md mục 3](../features/UC5-document-repository/deploy.md#3-hạ-tầng) | TV3 |
 | L2 | SNS `hr-events` fan-out (ADR-15), Lambda Post-authentication | Queue `identity-sync` riêng chuyển thành F6 (code tách 26/11). Hiện API gửi thẳng vào từng queue theo loại event, chưa cần SNS | TV3 |
 | L3 | Tách quyền database cho bảng audit (NFR-5.14) | `TRUNCATE` đã bị trigger chặn (UC7 E10), nhưng user ứng dụng là chủ bảng nên tắt được trigger. Cần user ứng dụng riêng, không phải chủ bảng. Không chạy seed `--reset` trên staging | TV3, TV1 |
 | L4 | Workflow chỉ chạy tay (`workflow_dispatch`) | Thêm lại `push: branches: [dev]` khi staging đã chạy ổn (tuần 12) | TV3 |
 | L5 | `force_destroy`, `skip_final_snapshot = true`, `deletion_protection = false` | Chấp nhận cho staging, không mang lên production | – |
 | L6 | Migration chạy hai lần mỗi deploy: task ECS trong workflow và `CMD` của image API khi App Runner khởi động | Không hại (migration đã chạy thì bỏ qua). Có thể bỏ khỏi `CMD` để App Runner khởi động nhanh hơn | TV1 |
-| L7 | Tài liệu AWS (đọc 26/11) ghi App Runner không còn nhận khách hàng mới; tài khoản đã dùng thì vẫn dùng bình thường | TV3 kiểm sớm bằng `aws apprunner list-services` hoặc tạo thử trên console. Nếu tài khoản không tạo được service App Runner, API phải chuyển sang ECS Fargate sau ALB (khi đó X-Ray của API đi qua container phụ ADOT như các task khác, F7) | TV3 |
+| L7 | Tài khoản AWS mới bị hạn chế App Runner ("App Runner is no longer available to new customers") | **Đã xử lý (30/11, ADR-19, PR #165)**: Chuyển toàn bộ API sang Amazon ECS Fargate (0,5 vCPU, 1 GB, 1–5 task qua autoscaling) sau Application Load Balancer (ALB). CloudFront tích hợp ALB làm origin thứ hai (`/api/*`), SG của ALB chỉ nhận traffic từ CloudFront managed prefix list `pl-31a34658`, `TRUST_PROXY=2`. X-Ray của API dùng ADOT sidecar container phụ (`127.0.0.1:4318`) như các task ECS khác. | TV3 |
 
 ## 7. Thứ tự đề xuất
 
@@ -101,7 +101,7 @@ aws ecs run-task --cluster hr-platform-staging-cluster --task-definition hr-plat
 
 ✓ có trong Terraform, ✗ thiếu, – không cần.
 
-| Biến | API (App Runner) | Worker (ECS) | Notification (ECS) | Assistant (ECS) | Mục |
+| Biến | API (ECS Fargate + ALB) | Worker (ECS) | Notification (ECS) | Assistant (ECS) | Mục |
 |---|---|---|---|---|---|
 | `NODE_ENV`, `DB_*`, `DB_SSL=require`, `AWS_REGION` | ✓ | ✓ | ✓ (`NOTIFICATION_DB_URL` trong secret, 26/11) | ✓ (`ASSISTANT_DB_URL` trong secret, 25/11) | F6 |
 | `DB_PASSWORD`, `FIELD_ENCRYPTION_KEY` (secret) | ✓ | ✓ | – | – | |
@@ -116,6 +116,6 @@ aws ecs run-task --cluster hr-platform-staging-cluster --task-definition hr-plat
 | `ASSISTANT_URL`, `ASSISTANT_INTERNAL_TOKEN` | ✓ (25/11) | – | – | ✓ (token) | F4 |
 | `SQS_ASSISTANT_QUEUE_URL` | ✓ (25/11) | – | – | ✓ | F4 |
 | `ASSISTANT_CONFIG_KEY`, `ASSISTANT_EMBEDDING_MODEL` | – | – | – | ✓ (25/11) | F4 |
-| `TRUST_PROXY=1` | ✓ (25/11) | – | – | – | F5 |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME` (X-Ray, F7) | ✓ (26/11, `localhost:4317`, `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`) | ✓ (26/11, `127.0.0.1:4318`) | ✓ (26/11) | ✓ (26/11) | F7 |
+| `TRUST_PROXY=2` | ✓ (30/11 CloudFront + ALB) | – | – | – | F5 |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME` (X-Ray, F7) | ✓ (30/11, `127.0.0.1:4318` qua ADOT sidecar) | ✓ (26/11, `127.0.0.1:4318`) | ✓ (26/11) | ✓ (26/11) | F7 |
 | `RATE_LIMIT_*` | Dùng mặc định | – | – | – | |

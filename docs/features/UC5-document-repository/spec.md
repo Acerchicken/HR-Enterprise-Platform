@@ -298,7 +298,7 @@ xuất lại bằng `flows/render.js` (Playwright) hoặc `flows/render.ps1` (Ed
 
 ## 10. Yêu cầu phi chức năng liên quan
 
-- NFR-5.16: mã hóa file khi lưu. Terraform staging hiện dùng SSE-S3 (`AES256`), chưa dùng khóa KMS (deploy.md mục 3).
+- NFR-5.16: mã hóa file khi lưu. Terraform staging dùng SSE-KMS với `aws_kms_key.main` từ 2/12 (deploy.md mục 3, L1).
 - NFR-5.19: bucket chặn public. URL tải lên hết hạn sau 10 phút, đủ để tải file 20 MiB trên mạng chậm; tải xuống không dùng
   presigned URL (ADR-13). SRS 1.6 đã sửa NFR-5.19 cho khớp (22/11).
 - NFR-5.23: kiểm loại file theo nội dung.
