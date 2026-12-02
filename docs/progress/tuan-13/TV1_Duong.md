@@ -78,3 +78,5 @@ Tổng hợp từ đối chiếu bản cuối, ADR, các biên bản. Mỗi thà
 
 | Ngày | Việc |
 |---|---|
+| T4 2/12 | M1: #165, #163, #164, #168 đã merge; PR #170 bật lại tự deploy staging khi merge vào `dev` (L4) |
+| T4 2/12 | M6: script `tools/assistant-eval` (chạy 39 lượt, ghép token theo trace id, tổng hợp kết quả chấm), PR `test/assistant-eval-runner` |
