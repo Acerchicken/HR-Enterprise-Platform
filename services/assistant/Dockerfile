@@ -18,6 +18,8 @@ RUN npm prune --omit=dev
 # ---- runtime ----
 FROM node:20-bookworm-slim
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+# Bỏ npm/npx đi kèm image node: runtime không cần, và npm mang theo cross-spawn, tar có CVE (CVE-2026-137199, CVE-2026-59873).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 ENV NODE_ENV=production \
     ASSISTANT_MODEL_DIR=/app/.model-cache
