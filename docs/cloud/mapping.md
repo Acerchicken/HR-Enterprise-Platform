@@ -93,10 +93,11 @@ Bảng dự toán chi phí ước tính tại region **ap-southeast-1 (Singapore
 >      - **Tạm dừng RDS PostgreSQL ngoài giờ:** Sử dụng `aws rds stop-db-instance` giúp tiết kiệm toàn bộ phí compute ~$15.70/tháng. **Lưu ý quan trọng:** AWS RDS chỉ cho phép dừng tối đa **7 ngày liên tục**, sau 7 ngày AWS sẽ **tự động khởi động lại DB instance**. Do đó nếu tạm ngưng dài ngày cần theo dõi và dừng lại định kỳ (hoặc chạy `terraform destroy` ngay sau bảo vệ) để tránh phát sinh chi phí compute ngoài dự toán.
 >      - **Scale ECS Tasks về 0 ngoài giờ:** Scale `hr-platform-staging-api`, `worker`, `notification` về `desired_count = 0` giúp tiết kiệm ~$36.12/tháng compute.
 >   3. Nhờ chỉ bật chạy các tài nguyên tính toán trong các đợt kiểm thử tải và demo (~40–80 giờ trong tháng), chi phí phần biến đổi chỉ tốn thêm **~$3.35 – $6.70 USD**, đưa tổng hóa đơn thực tế dự kiến xuống mức **~$36.25 – $39.60/tháng**, đảm bảo hoàn toàn nằm trong ngân sách 50 USD và hạn mức thẻ 60 USD (~1.500.000 VNĐ).
->   4. **Số liệu AWS Cost Explorer thực tế ghi nhận ban đầu (30/11 – 01/12/2026, chạy liên tục để apply & verify):**
->      - **30/11/2026:** `$1.94 USD` (gồm ECS `$0.69`, RDS `$0.34`, ALB `$0.33`, VPC IPv4 `$0.18`, X-Ray `$0.08`, EC2 NAT `$0.09`, Secrets/KMS `$0.05`, Tax 10% `$0.18`).
->      - **01/12/2026 (tính đến 15:20 UTC):** `$1.77 USD` (gồm Route 53 private hosted zone `$0.50` phí tháng cố định, ECS `$0.49`, RDS `$0.23`, ALB `$0.20`, VPC IPv4 `$0.12`, EC2/Secrets/KMS `$0.08`, Tax `$0.15`).
->      - Bảng Cost Explorer đầy đủ nhiều ngày sẽ tiếp tục được bổ sung sau khi chạy tắt/bật ngoài giờ ổn định.
+>   4. **Số liệu AWS Cost Explorer thực tế theo ngày ([`cost-explorer-daily.csv`](cost-explorer-daily.csv), cập nhật 02/12/2026):**
+>      - **30/11/2026 (finalized):** **`$3.85 USD`** (ECS `$1.00`, AWS X-Ray `$1.06`, RDS `$0.51`, ALB `$0.45`, VPC IPv4 `$0.25`, EC2 NAT `$0.13`, Secrets/KMS `$0.08`, Tax `$0.36`).
+>      - **01/12/2026 (estimated, đủ 24h):** **`$5.72 USD`** (ECS `$1.48`, AWS X-Ray `$1.26`, RDS `$0.69`, ALB `$0.60`, Route 53 `$0.50` phí tháng cố định, VPC IPv4 `$0.36`, EC2 NAT `$0.16`, Secrets/KMS `$0.10`, Tax `$0.56`).
+>      - **02/12/2026 (estimated, chưa chốt cuối ngày):** `$0.39 USD`.
+>      - **Lưu ý phát hiện từ Cost Explorer:** AWS X-Ray đang chiếm **~$1.06 – $1.26/ngày** (~22% tổng hóa đơn) do OTel mặc định lấy mẫu 100% mọi request `/api/v1/health` và SQS polling định kỳ. Sau khi hoàn tất xác minh X-Ray ở M3, nên hạ tỷ lệ lấy mẫu (`OTEL_TRACES_SAMPLER_ARG`) hoặc tắt khi không cần để giữ chi phí sát mức dự toán ~2–3 USD/ngày.
 
 ---
 

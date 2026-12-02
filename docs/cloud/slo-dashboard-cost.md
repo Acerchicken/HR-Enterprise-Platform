@@ -41,7 +41,7 @@ Dưới đây là bảng đối chiếu giữa mục tiêu SLO cam kết và ph�
 
 | SLI | Cách đo trên Staging | SLO cam kết | Trạng thái hiện tại | Kế hoạch đo đạc thực tế (N4) |
 |---|---|---|---|---|
-| **1. Sẵn sàng (Availability)** | `100 * (RequestCount - 5xx) / RequestCount` tại ALB | **≥ 99,5%** mỗi tháng | **Chờ chạy tải** (Hạ tầng Staging đã deploy và verify qua run [#46392873843](https://github.com/Acerchicken/HR-Enterprise-Platform/actions/runs/46392873843), PR #165 đang review; endpoint `/api/v1/health` 200 OK) | TV4 thực hiện k6 load test trên staging (N4), ghi nhận % qua dashboard CloudWatch |
+| **1. Sẵn sàng (Availability)** | `100 * (RequestCount - 5xx) / RequestCount` tại ALB | **≥ 99,5%** mỗi tháng | **Chờ chạy tải** (Hạ tầng Staging đã deploy từ `dev` qua run [#46892439562](https://github.com/Acerchicken/HR-Enterprise-Platform/actions/runs/46892439562), endpoint `/api/v1/health` trả về `200 OK` với SHA `fd9e8d7`) | TV4 thực hiện k6 load test trên staging (M5), ghi nhận % qua dashboard CloudWatch |
 | **2. Độ trễ đọc (Read Latency)** | p95 `TargetResponseTime` API đọc (`GET /employees`, `/leave/requests`) | **p95 < 300 ms** (tải 50 rps) | **Ước tính thiết kế** (Local: p95 = 39 ms ở PR #121) | Chạy k6 kịch bản đọc với 50 VU trên staging để ghi nhận số liệu p95 chính thức |
 | **3. Độ trễ ghi (Write Latency)** | p95 `TargetResponseTime` API ghi (`POST /leave/requests`, `/auth`) | **p95 < 500 ms** (tải 50 rps) | **Ước tính thiết kế** (Local: p95 = 124 ms ở PR #121) | Chạy k6 kịch bản ghi đơn nghỉ phép trên staging để ghi nhận số liệu p95 chính thức |
 | **4. Email & Đồng bộ kịp thời** | `ApproximateAgeOfOldestMessage` tại SQS | **≥ 95%** message xử lý < 60s | **Chờ chạy tải** | Đo thời gian từ lúc tạo đơn tới lúc Mailpit/SES nhận được email trong kịch bản tải |
@@ -74,10 +74,11 @@ Căn cứ kiến trúc ECS Fargate + ALB ([ADR-19](../architecture/adr/ADR-19-ap
 > [!TIP]
 > Chi tiết bảng phân tích từng dòng dịch vụ, chi phí vCPU/RAM, biểu phí Public IPv4 và quy trình tắt/bật ngoài giờ xem tại **[mapping.md mục 3](mapping.md#3-dự-toán-chi-phí-hàng-tháng-monthly-cost-breakdown)**.
 >
-> **Số liệu AWS Cost Explorer ghi nhận ban đầu (30/11 – 01/12/2026, giai đoạn apply & verify):**
-> - **30/11/2026:** `$1.94 USD` (ECS `$0.69`, RDS `$0.34`, ALB `$0.33`, VPC IPv4 `$0.18`, X-Ray `$0.08`, EC2 NAT `$0.09`, Secrets/KMS `$0.05`, Tax `$0.18`).
-> - **01/12/2026 (tính đến 15:20 UTC):** `$1.77 USD` (Route 53 hosted zone `$0.50`, ECS `$0.49`, RDS `$0.23`, ALB `$0.20`, VPC IPv4 `$0.12`, EC2/Secrets/KMS `$0.08`, Tax `$0.15`).
-> - Bảng thống kê nhiều ngày sẽ tiếp tục được bổ sung sau khi chạy theo lịch bật/tắt ngoài giờ.
+> **Số liệu AWS Cost Explorer thực tế theo ngày ([`cost-explorer-daily.csv`](cost-explorer-daily.csv), cập nhật 02/12/2026):**
+> - **30/11/2026 (finalized):** **`$3.85 USD`** (ECS `$1.00`, X-Ray `$1.06`, RDS `$0.51`, ALB `$0.45`, VPC IPv4 `$0.25`, EC2 NAT `$0.13`, Secrets/KMS `$0.08`, Tax `$0.36`).
+> - **01/12/2026 (estimated, đủ 24h):** **`$5.72 USD`** (ECS `$1.48`, X-Ray `$1.26`, RDS `$0.69`, ALB `$0.60`, Route 53 `$0.50`, VPC IPv4 `$0.36`, EC2 NAT `$0.16`, Secrets/KMS `$0.10`, Tax `$0.56`).
+> - **02/12/2026 (estimated, chưa chốt cuối ngày):** `$0.39 USD`.
+> - **Ghi chú tối ưu:** AWS X-Ray đang phát sinh ~$1.06–$1.26/ngày do lấy mẫu 100% các poll/healthcheck; sẽ kiểm soát thêm ở mục M7.
 
 ### 3.2 Thống nhất và Giải trình Ngân sách (Budget Reconciliation)
 - **NFR-7.1 trong SRS**: Mức trần kiểm soát chi phí thực tế thống nhất **`≤ 50 USD/tháng`**, khớp hoàn toàn với cấu hình cảnh báo 3 ngưỡng (25 USD, 40 USD, 50 USD) trong AWS Budgets ([infra/staging/budgets.tf](../../infra/staging/budgets.tf)).
@@ -91,5 +92,5 @@ Căn cứ kiến trúc ECS Fargate + ALB ([ADR-19](../architecture/adr/ADR-19-ap
 
 ## 4. Kết luận nghiệm thu mục P4
 - ✅ **Observability Dashboard:** Hoàn thành định nghĩa bằng IaC trong [infra/staging/dashboard.tf](../../infra/staging/dashboard.tf) (thuộc PR #165), giám sát toàn diện 5 SLI, ALB, ECS compute, RDS, queues, DLQs và Outbox backlog.
-- ✅ **Hạ tầng Staging Sẵn sàng:** Đã deploy và verify thành công trên AWS ECS Fargate + ALB qua GitHub Actions run [#46392873843](https://github.com/Acerchicken/HR-Enterprise-Platform/actions/runs/46392873843) (PR #165 đang review).
+- ✅ **Hạ tầng Staging Sẵn sàng:** Đã deploy và verify thành công trên AWS ECS Fargate + ALB từ `dev` qua GitHub Actions run [#46892439562](https://github.com/Acerchicken/HR-Enterprise-Platform/actions/runs/46892439562) (PR #165, #170 đã merge).
 - ⏳ **Kế hoạch tiếp theo:** TV4 thực hiện k6 load test trên staging (N4) để trích xuất số liệu đo đạc thực tế kèm ảnh chụp dashboard và báo cáo Cost Explorer.
