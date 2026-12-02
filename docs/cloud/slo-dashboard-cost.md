@@ -61,14 +61,15 @@ Bảng chi tiết dự toán chi phí hàng tháng được duy trì tập trung
 
 Căn cứ kiến trúc ECS Fargate + ALB ([ADR-19](../architecture/adr/ADR-19-api-compute-ecs-alb.md)) và cập nhật biểu phí AWS Singapore (`ap-southeast-1`):
 
-- **Chi phí danh định (nếu bật 24/7 toàn bộ):** **~93.52 USD/tháng** (vượt ngưỡng Budgets 50 USD và hạn mức thẻ 60 USD).
-- **Chi phí cố định không thể tắt (Base cost):** **~$32.40 USD/tháng**, bao gồm:
+- **Chi phí danh định (nếu bật 24/7 toàn bộ):** **~94.02 USD/tháng** (vượt ngưỡng Budgets 50 USD và hạn mức thẻ 60 USD).
+- **Chi phí cố định không thể tắt (Base cost):** **~$32.90 USD/tháng**, bao gồm:
   - Application Load Balancer ($16.20) và 2 Public IPv4 cho ALB ($7.30).
   - Dung lượng lưu trữ RDS gp3 20 GB ($2.30/tháng). *(Lưu ý: AWS RDS sẽ **tự động khởi động lại sau tối đa 7 ngày bị stop**; nếu ngưng dài ngày cần dừng lại định kỳ hoặc chạy `terraform destroy` sau bảo vệ để tránh phát sinh phí compute ngoài dự toán).*
   - AWS Secrets Manager (4 secrets) và 1 KMS Key ($2.60/tháng).
   - CloudWatch Dashboard và Logs ($3.50/tháng), S3 assets ($0.50/tháng).
+  - Route 53 private hosted zone (namespace Cloud Map của assistant) ($0.50/tháng).
 - **Chi phí biến đổi (Compute & NAT) khi tối ưu theo giờ demo (~40–80 giờ test):** **~$3.35 – $6.70 USD**.
-- **Tổng chi phí thực tế dự kiến:** **~$35.75 – $39.10 USD/tháng** (~900.000 – 1.000.000 VNĐ).
+- **Tổng chi phí thực tế dự kiến:** **~$36.25 – $39.60 USD/tháng** (~900.000 – 1.000.000 VNĐ).
 
 > [!TIP]
 > Chi tiết bảng phân tích từng dòng dịch vụ, chi phí vCPU/RAM, biểu phí Public IPv4 và quy trình tắt/bật ngoài giờ xem tại **[mapping.md mục 3](mapping.md#3-dự-toán-chi-phí-hàng-tháng-monthly-cost-breakdown)**.
@@ -83,7 +84,7 @@ Căn cứ kiến trúc ECS Fargate + ALB ([ADR-19](../architecture/adr/ADR-19-ap
 - **Hạn mức thẻ thanh toán (~60 USD ~ 1.500.000 VNĐ)**: Cao hơn ngân sách 50 USD nhằm tạo vùng đệm an toàn 20% cho thuế VAT dịch vụ xuyên biên giới (10%) và biến động tỷ giá USD/VND.
 - **Biện pháp bảo vệ**:
   1. Task AI Assistant (2 GB RAM) luôn duy trì `desired_count = 0` khi không demo, tiết kiệm ngay ~$22.50/tháng.
-  2. Dừng EC2 NAT instance và RDS ban đêm / cuối tuần (nhớ dừng lại RDS trước mốc tự bật lại 7 ngày của AWS) giúp chi phí thực tế duy trì ở mức an toàn ~$35.75 – $39.10/tháng.
+  2. Dừng EC2 NAT instance và RDS ban đêm / cuối tuần (nhớ dừng lại RDS trước mốc tự bật lại 7 ngày của AWS) giúp chi phí thực tế duy trì ở mức an toàn ~$36.25 – $39.60/tháng.
   3. Cảnh báo tự động gửi email tới nhóm trưởng khi vượt 50%, 80%, và 100% ngân sách 50 USD.
 
 ---
