@@ -32,9 +32,9 @@
 
 Lệch giữa Terraform đã merge và yêu cầu (kiểm chéo 22/11, TV3 sửa trước khi apply):
 
-- Mã hóa đang là SSE-S3 (`sse_algorithm = "AES256"`); NFR-5.16 yêu cầu khóa KMS (`aws:kms` với `aws_kms_key.main`, kèm quyền
-  `kms:GenerateDataKey`, `kms:Decrypt` cho App Runner đã có).
-- CORS cho phép `PUT`, `GET`, `HEAD`; ADR-13 chỉ cần `PUT` (tải xuống đi qua API).
+- Mã hóa: từ 2/12 là SSE-KMS (`aws:kms` với `aws_kms_key.main`, `bucket_key_enabled = true`, L1, NFR-5.16); trước đó là SSE-S3. Quyền
+  `kms:GenerateDataKey`, `kms:Decrypt` cho role task API, worker, assistant đã có.
+- CORS chỉ cho phép `PUT` (ADR-13; tải xuống đi qua API).
 - `force_destroy = true` xóa cả file khi `terraform destroy`; chấp nhận được cho staging, ghi rõ để không mang lên môi trường thật.
 - Chưa có bucket file hồ sơ (`PROFILE_STORAGE_BUCKET`, UC1; F3 trong [staging-readiness](../../cloud/staging-readiness.md)).
 - Chưa có queue `assistant.document` và `SQS_ASSISTANT_QUEUE_URL` cho API: event tài liệu bị bỏ qua trên staging (F4).

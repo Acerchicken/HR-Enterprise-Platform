@@ -80,7 +80,7 @@ aws ecs run-task --cluster hr-platform-staging-cluster --task-definition hr-plat
 
 | Mã | Việc | Ghi chú | Người |
 |---|---|---|---|
-| L1 | Bucket tài liệu SSE-S3 (`AES256`), NFR-5.16 cần SSE-KMS; CORS cho `PUT`, `GET`, `HEAD`, ADR-13 chỉ cần `PUT` | [UC5 deploy.md mục 3](../features/UC5-document-repository/deploy.md#3-hạ-tầng) | TV3 |
+| L1 | **Đã sửa 2/12 (`infra/staging/s3_cloudfront.tf`), chờ TV3 `apply`:** bucket tài liệu chuyển SSE-KMS (`aws_kms_key.main`, bật S3 Bucket Key), CORS chỉ còn `PUT` (ADR-13). Object đã có giữ SSE-S3, vẫn đọc được | [UC5 deploy.md mục 3](../features/UC5-document-repository/deploy.md#3-hạ-tầng) | TV3 |
 | L2 | SNS `hr-events` fan-out (ADR-15), Lambda Post-authentication | Queue `identity-sync` riêng chuyển thành F6 (code tách 26/11). Hiện API gửi thẳng vào từng queue theo loại event, chưa cần SNS | TV3 |
 | L3 | Tách quyền database cho bảng audit (NFR-5.14) | `TRUNCATE` đã bị trigger chặn (UC7 E10), nhưng user ứng dụng là chủ bảng nên tắt được trigger. Cần user ứng dụng riêng, không phải chủ bảng. Không chạy seed `--reset` trên staging | TV3, TV1 |
 | L4 | Workflow chỉ chạy tay (`workflow_dispatch`) | Thêm lại `push: branches: [dev]` khi staging đã chạy ổn (tuần 12) | TV3 |

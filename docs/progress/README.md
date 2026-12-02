@@ -15,6 +15,8 @@ Thư mục này lưu kế hoạch tổng ([`ke-hoach-tong.md`](ke-hoach-tong.md)
 | 9 | 2/11 – 9/11 | P3 – Security & DevOps | [tuan-09/](tuan-09/README.md) |
 | 10 | 9/11 – 16/11 | Hoàn thiện chức năng (đã tổng kết 16/11) | [tuan-10/](tuan-10/README.md) |
 | 11 | 16/11 – 23/11 | 5 UC code xong (UC1, UC3, UC4, UC7, UC5), P4 – Production Engineering (kế hoạch) | [tuan-11/](tuan-11/README.md) |
+| 12 bổ sung | 25/11 – 1/12 | Đóng các tiêu chí môn học còn thiếu (N1 → N13) | [tuan-12-bo-sung/](tuan-12-bo-sung/README.md) |
+| 13 | 2/12 – 7/12 | Đóng băng, chạy thật và đo trên staging, bảo vệ (M1 → M13) | [tuan-13/](tuan-13/README.md) |
 
 ## Cách tổ chức
 
