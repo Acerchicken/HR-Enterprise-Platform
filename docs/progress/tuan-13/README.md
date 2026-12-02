@@ -9,7 +9,7 @@
 
 | Tiêu chí của slide | 26/11 | 2/12 | Còn thiếu |
 |---|---|---|---|
-| Real cloud deployment | ❌ chưa `apply` | 🟡 Staging chạy thật trên AWS: CloudFront → ALB → ECS Fargate (ADR-19, #165), Deploy Staging xanh, `/api/v1/health` 200 | Merge #165; staging chạy code của `dev`; smoke test từng UC |
+| Real cloud deployment | ❌ chưa `apply` | 🟡 Staging chạy thật trên AWS: CloudFront → ALB → ECS Fargate (ADR-19, #165), Deploy Staging xanh, `/api/v1/health` 200 | #165 đã merge 2/12; staging chạy code của `dev`; smoke test từng UC |
 | Automated deployment | 🟡 chưa chạy lần nào | 🟡 Chạy tay xanh từ nhánh `infra/ecs-alb-migration` | Chạy từ `dev`, bật lại `push: [dev]` (L4) |
 | Security controls | 🟡 thiếu OTP Keycloak, Cognito chưa apply | 🟡 Conditional OTP local đã có ảnh (#163, approved); Cognito MFA đã apply | Ảnh đăng nhập Cognito + TOTP trên staging (AC-8.5.4) |
 | Measurable NFRs | 🟡 chỉ local, NFR-2.1 chưa đạt | 🟡 không đổi: #121 chưa sửa từ 26/11 | Load test local + staging, 5× |
@@ -19,8 +19,13 @@
 | AI evaluation (P5) | 🟡 có dataset, chưa chạy | 🟡 không đổi: chưa có runner, chưa có báo cáo | Báo cáo N7b |
 | Biên bản kiểm thử | ❌ | ❌ 5 PR của TV4 (#117, #121 → #124) chưa sửa từ 26/11 | Biên bản cuối trên staging |
 
-**Rủi ro lớn nhất:** toàn bộ phần "đo" (N4, N6, N7b, biên bản kiểm thử) đang dồn vào TV4 và chưa bắt đầu. Kế hoạch này chia lại:
-N7b chuyển sang TV2 (người soạn dataset), TV1 viết script chạy đánh giá. **Đề xuất, TV1 chốt trước 21:00 hôm nay.**
+**Rủi ro lớn nhất:** toàn bộ phần "đo" (N4, N6, N7b, biên bản kiểm thử) đang dồn vào TV4 và chưa bắt đầu. **Quyết định của TV1 (2/12):**
+
+1. N7b chuyển từ TV4 sang TV2 (người soạn dataset); TV1 viết script chạy đánh giá.
+2. Bốn PR tài liệu kiểm thử cũ của TV4 (#117, #122, #123, #124) gộp vào biên bản cuối docs/test-report-final (M8), sau đó đóng
+   vì trùng nội dung, kèm link tới PR biên bản cuối. #121 (load test) vẫn sửa và merge riêng trong M5.
+3. Trong danh sách cắt, làm ngay việc đúng best practice và rủi ro thấp: **bucket tài liệu chuyển SSE-KMS** (L1, xong code 2/12, TV3
+   pply). Các việc còn lại giữ cắt (bảng "Cắt" bên dưới, có lý do).
 
 ## Lịch
 
@@ -37,14 +42,14 @@ N7b chuyển sang TV2 (người soạn dataset), TV1 viết script chạy đánh
 
 | Mã | Việc | Người | Nhánh / PR | Hạn | Đáp ứng | Chi tiết |
 |---|---|---|---|---|---|---|
-| M1 | Merge #165 → #163 → #164; Deploy Staging từ `dev`; bật lại `push: [dev]` | TV1 merge, TV3 deploy | #165, #163, #164 | T4 2/12, 23:00 | Real cloud, Automated deployment | [TV1](TV1_Duong.md#m1), [TV3](TV3_Bao.md#m1) |
+| M1 | Merge #165 (đã merge 2/12) → #163 → #164; Deploy Staging từ `dev`; bật lại `push: [dev]`; `apply` L1 | TV1 merge, TV3 deploy | #165, #163, #164 | T4 2/12, 23:00 | Real cloud, Automated deployment | [TV1](TV1_Duong.md#m1), [TV3](TV3_Bao.md#m1) |
 | M2 | Smoke test staging UC8 → UC1 → UC2 → UC3 → UC4 → UC5 → UC7 → UC6 theo mục 5 của từng `deploy.md` | TV4, TV2 (nghiệp vụ) | ghi vào M8 | T5 3/12, 12:00 | One complete flow trên cloud | [TV4](TV4_Duy.md#m2) |
 | M3 | Xác minh trên staging: Cognito MFA (AC-8.5.4), email SES (F1), IP trong audit (F5), X-Ray (F7), file hồ sơ (F3), trợ lý (F4) | TV3 | `docs/staging-verify` | T5 3/12, 21:00 | Security controls, Observability | [TV3](TV3_Bao.md#m3) |
 | M4 | Diễn tập lỗi (N6) | TV3 thao tác, TV4 ghi | `docs/test-report-failure` | Làm T5 3/12; PR T6 4/12, 12:00 | Failure handling, câu 7, 8 | [TV3](TV3_Bao.md#m4), [TV4](TV4_Duy.md#m4) |
 | M5 | Load test (N4): sửa #121, đo local; đo staging lượt A, B, C | TV4 đo, TV3 cấu hình | #121, `docs/load-test-staging` | Local T5 3/12; staging T6 4/12, 21:00 | Measurable NFRs, câu 3, 6 | [TV4](TV4_Duy.md#m5) |
 | M6 | Báo cáo đánh giá trợ lý (N7b) | TV2 chạy, viết; TV1 viết script | `test/assistant-eval-runner` (TV1), `docs/assistant-eval-report` (TV2) | Script T5 3/12, 12:00; báo cáo T6 4/12, 21:00 | P5 evaluation, latency, token cost; câu 12 | [TV2](TV2_Thanh.md#m6), [TV1](TV1_Duong.md#m6) |
 | M7 | Dashboard có tải thật, chi phí thật tới 6/12 (N5b phần 2) | TV3 | `docs/slo-dashboard-cost-2` | T7 5/12, 21:00 | Observability, Cost awareness, câu 10, 11 | [TV3](TV3_Bao.md#m7) |
-| M8 | Biên bản kiểm thử cuối trên staging, bảng phủ AC; xử lý 5 PR cũ | TV4 | `docs/test-report-final` | CN 6/12, 12:00 | "Xong" theo kế hoạch tổng 7.1 | [TV4](TV4_Duy.md#m8) |
+| M8 | Biên bản kiểm thử cuối trên staging, bảng phủ AC; gộp #117, #122, #123, #124 rồi đóng | TV4 | `docs/test-report-final` | CN 6/12, 12:00 | "Xong" theo kế hoạch tổng 7.1 | [TV4](TV4_Duy.md#m8) |
 | M9 | Cập nhật đối chiếu yêu cầu môn học theo staging và số đo | TV1 viết; TV2, TV3, TV4 review phần mình | `docs/defense-final` | T7 5/12, 21:00 | Cả 5 slide | [TV1](TV1_Duong.md#m9) |
 | M10 | Slide, tập trả lời 12 câu, video demo dự phòng (N13) | Cả nhóm, TV1 chủ trì | `docs/defense` | Slide T6 4/12, 18:00; tập T6, CN; video T7 5/12 | How Projects Will Be Reviewed | Mỗi file TV |
 | M11 | Release `dev` → `main`, tag `week-13` | TV1 | PR release | CN 6/12 | – | [TV1](TV1_Duong.md#m11) |
@@ -64,12 +69,13 @@ Giữ như [N13](../../defense/doi-chieu-yeu-cau-mon-hoc.md#6-danh-sách-cần-l
 
 ## Cắt (không làm trước bảo vệ, nói thật nếu bị hỏi)
 
+L1 (bucket tài liệu SSE-KMS) đã bỏ khỏi danh sách này: sửa 2/12, chờ `apply`.
+
 | Việc | Lý do cắt | Câu trả lời khi bị hỏi |
 |---|---|---|
-| L1 bucket tài liệu SSE-KMS | Đóng băng; dữ liệu staging là dữ liệu giả | Đã có KMS cho RDS, SQS, bucket hồ sơ; bucket tài liệu là việc tiếp theo, một thay đổi Terraform |
-| L3 user database riêng cho audit | Cần đổi quyền schema, rủi ro khi sát ngày | Trigger chặn sửa, xóa, `TRUNCATE`; chủ bảng vẫn tắt được trigger, ghi trong threat model |
-| NFR-5.10 audit đăng nhập | Cần Lambda Cognito | Cognito có log đăng nhập riêng; chưa đưa vào audit của ứng dụng |
-| L2 SNS fan-out | Hiện mỗi loại event một queue, chạy đủ | ADR-15 giữ SNS là bước sau khi có nhiều người nghe một event |
+| L3 user database riêng cho audit | Đúng best practice (tách chủ bảng khỏi user ứng dụng) nhưng phải đổi owner mọi schema và quyền migration; làm sai thì API mất quyền ghi ngay trước bảo vệ | Trigger chặn sửa, xóa, `TRUNCATE`; chủ bảng vẫn tắt được trigger, ghi trong threat model |
+| NFR-5.10 audit đăng nhập | Cần Lambda Post-authentication cho Cognito và Event Listener cho Keycloak: thêm một thành phần mới sau đóng băng | Cognito có log đăng nhập riêng; chưa đưa vào audit của ứng dụng |
+| L2 SNS fan-out | Không làm là đúng: mỗi loại event hiện chỉ có một bên nghe; thêm SNS lúc này là thêm thành phần không có nhu cầu (YAGNI) | ADR-15 giữ SNS là bước sau khi có nhiều người nghe một event |
 | NFR-2.4 seed 3 năm audit, báo cáo MT-2 | Không kịp tạo dữ liệu đủ lớn | Nói là ước tính, chưa đo |
 
 ## Quy tắc tuần này

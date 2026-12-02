@@ -1,7 +1,7 @@
 # Tuần 13 – TV4 (Duy): smoke test, load test, biên bản diễn tập, biên bản kiểm thử cuối
 
 Vai trò: kiểm thử. Số đo của TV4 là bằng chứng cho "Measurable NFRs" và câu 3, 6, 7. Các việc tuần 12 bổ sung (N4, N6, N7b) và 5 PR
-(#117, #121 → #124) chưa có cập nhật từ 26/11. N7b chuyển sang TV2 (đề xuất, TV1 chốt T4 2/12) để TV4 tập trung vào đo tải và biên bản.
+(#117, #121 → #124) chưa có cập nhật từ 26/11. N7b chuyển sang TV2 (TV1 chốt 2/12) để TV4 tập trung vào đo tải và biên bản.
 
 ## Hạn chót
 
@@ -48,13 +48,12 @@ do TV3 tạo hoặc token lấy trước, ghi rõ cách làm.
 ## M8 – Biên bản kiểm thử cuối
 
 `docs/test-report-final`: chạy lại các ca kiểm thử chính trên staging, bảng phủ AC theo UC (AC nào có ca tự động, ca tay, kết quả).
-Về 5 PR cũ:
+Về 5 PR cũ (TV1 chốt 2/12):
 
 | PR | Việc |
 |---|---|
-| #121 | Sửa trong M5 phần 1 rồi merge |
-| #117, #123, #124 | Sửa theo góp ý đang mở nếu ít; nếu không kịp, đưa nội dung đã đúng vào `test-report-final`, TV1 quyết định cách xử lý PR cũ |
-| #122 | Chờ review: TV1 review trước T5 3/12 |
+| #121 | Sửa trong M5 phần 1 rồi merge riêng |
+| #117 (ca kiểm thử UC3, UC4), #122 (ca bảo mật NFR-5), #123 (UC2, UC5, UC7), #124 (biên bản UC1) | Gộp vào `test-report-final`: lấy phần còn đúng, sửa theo góp ý đang mở trên từng PR, chạy lại trên staging. Khi PR biên bản cuối đã merge, đóng 4 PR này với comment "Đã gộp vào #<số PR biên bản cuối>" |
 
 ## M10 – Bảo vệ
 

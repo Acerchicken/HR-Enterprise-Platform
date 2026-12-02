@@ -6,7 +6,7 @@ Vai trò: cloud, IaC, CI. Staging đã chạy (ECS + ALB sau CloudFront, #165); 
 
 | Hạn | Việc |
 |---|---|
-| **T4 2/12, 23:00** | M1: sau khi TV1 merge #165, chạy Deploy Staging từ `dev`; bật lại `push: [dev]` (L4); rebase #164 |
+| **T4 2/12, 23:00** | M1: chạy Deploy Staging từ `dev`; bật lại `push: [dev]` (L4); rebase #164; `terraform apply` thay đổi L1 |
 | **T5 3/12, 08:00** | Gửi URL staging và 4 tài khoản demo cho TV2, TV4 (M2); bật assistant `desired_count = 1` |
 | **T5 3/12, 21:00** | M3: PR `docs/staging-verify` |
 | T5 3/12 | M4: thao tác diễn tập lỗi cùng TV4 |
@@ -20,6 +20,8 @@ Vai trò: cloud, IaC, CI. Staging đã chạy (ECS + ALB sau CloudFront, #165); 
 
 Sau #165: Deploy Staging với ref `dev`. Vì `sub` OIDC đã cho `ref:refs/heads/dev`, chạy tay được ngay. Sau một lần xanh, thêm lại
 `push: branches: [dev]` trong `deploy-staging.yml` (L4, PR nhỏ). Kiểm `/api/v1/health` trả SHA của `dev`.
+
+`terraform plan` sau khi kéo `dev` sẽ có thay đổi L1 (bucket tài liệu sang SSE-KMS, CORS chỉ `PUT`). Chỉ 2 resource đổi tại chỗ, không tạo lại bucket; `apply` rồi tải lên một tài liệu, kiểm `aws s3api head-object` trả `ServerSideEncryption: aws:kms`. Ghi ảnh vào M3.
 
 <a id="m3"></a>
 ## M3 – Xác minh trên staging

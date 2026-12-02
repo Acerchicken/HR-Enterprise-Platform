@@ -1,7 +1,7 @@
 # Tuần 13 – TV2 (Thanh): báo cáo đánh giá trợ lý, smoke test nghiệp vụ, câu 2, 3, 12
 
 Vai trò: nghiệp vụ. TV2 soạn bộ câu hỏi (N7a, #153) nên chấm đúng/sai nhanh và chính xác nhất; vì vậy tuần này nhận thêm N7b
-(đề xuất, TV1 chốt T4 2/12).
+(TV1 chốt 2/12).
 
 ## Hạn chót
 

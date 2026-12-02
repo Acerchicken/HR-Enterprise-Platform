@@ -6,7 +6,6 @@ Vai trò: trưởng nhóm, người merge duy nhất. Sau đóng băng (T4 2/12)
 
 | Hạn | Việc |
 |---|---|
-| **T4 2/12, 21:00** | Chốt việc chuyển N7b sang TV2 (README "Rủi ro lớn nhất") |
 | **T4 2/12, 23:00** | M1: merge #165 → #163 → #164 |
 | **T5 3/12, 12:00** | M6: PR script chạy đánh giá trợ lý |
 | T5 3/12 → T7 5/12 | Sửa lỗi chặn demo do smoke test (M2) và diễn tập (M4) báo về, trong ngày |
@@ -17,7 +16,7 @@ Vai trò: trưởng nhóm, người merge duy nhất. Sau đóng băng (T4 2/12)
 <a id="m1"></a>
 ## M1 – Merge PR của TV3
 
-Thứ tự: **#165** (API sang ECS + ALB) → **#163** (Conditional OTP) → **#164** (dashboard, chi phí; TV3 rebase sau #165). #166 (CVE)
+Thứ tự: **#165** (API sang ECS + ALB, đã merge 2/12) → **#163** (Conditional OTP) → **#164** (dashboard, chi phí; TV3 rebase sau #165). #166 (CVE)
 đã merge. Sau khi merge #165, nhắn TV3 chạy Deploy Staging từ `dev`. Kiểm: `/api/v1/health` trả `version` là SHA của `dev`.
 
 <a id="m6"></a>
