@@ -148,7 +148,7 @@ Khi phiên bản mới gặp sự cố:
 4. Nếu có migration lỗi, chạy ECS task revert: `npx typeorm migration:revert -d dist/database/data-source.js`.
 
 ### 5.3. Quy trình tắt tạm thời Staging (Tiết kiệm ngân sách)
-Khi không có lịch demo hoặc ngoài giờ làm việc, thực hiện các thao tác sau để giảm chi phí về mức tối thiểu (chi phí cố định vẫn duy trì ~$32.40/tháng gồm ALB, 2 IPv4 ALB, storage RDS, Secrets/KMS, Dashboard; xem chi tiết tại `docs/cloud/mapping.md` mục 3):
+Khi không có lịch demo hoặc ngoài giờ làm việc, thực hiện các thao tác sau để giảm chi phí về mức tối thiểu (chi phí cố định vẫn duy trì ~$32.90/tháng gồm ALB, 2 IPv4 ALB, storage RDS, Secrets/KMS, Dashboard, Route 53 hosted zone của Cloud Map; xem chi tiết tại `docs/cloud/mapping.md` mục 3):
 1. **Tạm dừng toàn bộ ECS Services (API, Worker, Notification; Assistant mặc định đã là 0):**
    ```bash
    aws ecs update-service --cluster hr-platform-staging-cluster --service hr-platform-staging-api --desired-count 0
@@ -212,7 +212,7 @@ Căn cứ quyết định của Nhóm trưởng (10/11/2026), hạ tầng AWS St
 
 ### 7.2. Dự toán chi phí và lịch trình bật/tắt (2 tuần: Tuần 12 & 13)
 
-- **Dự toán tổng:** Xem chi tiết tại `docs/cloud/mapping.md` mục 3: chạy 24/7 danh định là **~$93.52 USD/tháng**; với quy trình tắt ngoài giờ demo (chi phí cố định ~$32.40 + biến đổi ~40–80h demo ~$3.35–$6.70), tổng dự toán cả tháng là **~$35.75 – $39.10 USD/tháng** (nằm dưới AWS Budgets 50 USD và hạn mức thẻ ~60 USD).
+- **Dự toán tổng:** Xem chi tiết tại `docs/cloud/mapping.md` mục 3: chạy 24/7 danh định là **~$94.02 USD/tháng**; với quy trình tắt ngoài giờ demo (chi phí cố định ~$32.90 + biến đổi ~40–80h demo ~$3.35–$6.70), tổng dự toán cả tháng là **~$36.25 – $39.60 USD/tháng** (nằm dưới AWS Budgets 50 USD và hạn mức thẻ ~60 USD).
 - **Lịch trình bật/tắt cụ thể:**
   - *Giờ bật (Active hours):* 08:30 – 18:00 các ngày kiểm thử và buổi báo cáo/bảo vệ đồ án.
   - *Quy trình tắt cuối ngày (18:00):* Thực hiện tuần tự theo mục 5.3:
