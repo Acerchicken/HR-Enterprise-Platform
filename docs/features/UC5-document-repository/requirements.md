@@ -94,6 +94,6 @@ Lịch làm theo [kế hoạch hoàn thành từng chức năng](../../progress/
 | S3Mock trong docker-compose (thay MinIO) | AC-5.1.2 chạy được ở local | TV3 | `chore/minio-local` (đã merge #68) | 10 |
 | Giao diện kho tài liệu (HR và nhân viên); `fields` cho lỗi 400; chặn đơn vị `INACTIVE` (D3) | AC-5.1.4, AC-5.1.8, AC-5.1.9, AC-5.2.7 | TV1 | Đã làm 22/11 | 11 |
 | Event tài liệu qua outbox, lệnh đồng bộ lần đầu (D1) | AC-5.4.1 → AC-5.4.4 | TV1 | `feat/assistant-service` (bước đầu) | 12 |
-| Bucket tài liệu, `STORAGE_*` cho staging; đổi SSE-S3 sang KMS, bỏ `GET`/`HEAD` khỏi CORS | AC-5.1.7 trên staging, NFR-5.16 | TV3 | `infra/documents-email` (đã merge #70), sửa thêm ở nhánh mới | 10 (code), 12 (apply) |
+| Bucket tài liệu, `STORAGE_*` cho staging; đổi SSE-S3 sang KMS, bỏ `GET`/`HEAD` khỏi CORS | AC-5.1.7 trên staging, NFR-5.16 | TV3 | `infra/documents-email` (đã merge #70); KMS và CORS sửa 2/12 (L1) | 10 (code), 13 (KMS, chờ apply) |
 | Chạy ca kiểm thử UC5 trên staging | Mọi AC-5.x | TV4 | `docs/test-report-uc2-uc5-uc7` | 12 |
 | Dọn phiên bản `PENDING` bỏ dở | – | – | – | Không làm, đánh đổi ghi ở ADR-13 |

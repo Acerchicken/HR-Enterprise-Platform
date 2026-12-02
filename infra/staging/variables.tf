@@ -68,8 +68,20 @@ variable "assistant_desired_count" {
   default     = 0
 }
 
+variable "api_min_tasks" {
+  description = "Minimum number of ECS API tasks (1 for cost saving in staging, 2 for load test and demo per ADR-06, NFR-3.2)"
+  type        = number
+  default     = 1
+}
+
+variable "api_max_tasks" {
+  description = "Maximum number of ECS API tasks for auto-scaling"
+  type        = number
+  default     = 5
+}
+
 variable "apprunner_min_instances" {
-  description = "Minimum number of App Runner instances (1 for cost saving in staging, 2 for load test and demo per ADR-06, NFR-3.2)"
+  description = "Deprecated alias for api_min_tasks (sẽ loại bỏ sau buổi bảo vệ đồ án)"
   type        = number
   default     = 1
 }

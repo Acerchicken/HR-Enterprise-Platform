@@ -104,9 +104,20 @@ resource "aws_instance" "nat" {
   user_data = <<-EOF
     #!/bin/bash
     set -euxo pipefail
-    dnf install -y iptables-services
+
+    # Setup swap to prevent OOM on t4g.nano (512MB RAM) during dnf package indexing
+    fallocate -l 1G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=1024
+    chmod 600 /swapfile
+    mkswap /swapfile
+    swapon /swapfile
+    echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+    # Enable IPv4 routing
     echo "net.ipv4.ip_forward = 1" > /etc/sysctl.d/90-nat.conf
     sysctl -p /etc/sysctl.d/90-nat.conf
+
+    # Install iptables-services and configure NAT masquerade
+    dnf install -y iptables-services
     systemctl enable --now iptables
     IFACE=$(ip route show default | awk '{print $5}' | head -n1)
     iptables -t nat -A POSTROUTING -o "$IFACE" -s ${var.vpc_cidr} -j MASQUERADE

@@ -39,7 +39,7 @@ trên staging là phần của TV3 (mục 3).
 
 | Môi trường | Tài nguyên | File |
 |---|---|---|
-| Local | Realm `hr`, **đã có**: bỏ realm role `manager` (ADR-18), client `hr-api-admin` (service account có `manage-users`, `view-users`, `view-realm` của `realm-management`), SMTP Mailpit, `resetPasswordAllowed`, event đăng nhập; `passwordPolicy`, `failureFactor: 5`, `waitIncrementSeconds: 900`, `ssoSessionMaxLifespan: 36000` (đã xong ở `infra/idp-hardening`). **Còn lại (TV3 N8)**: Conditional OTP cho `hr`, `admin` | `keycloak/realm-hr.json` |
+| Local | Realm `hr`: bỏ realm role `manager` (ADR-18), client `hr-api-admin` (service account có `manage-users`, `view-users`, `view-realm` của `realm-management`), SMTP Mailpit, `resetPasswordAllowed`, event đăng nhập; `passwordPolicy`, `failureFactor: 5`, `waitIncrementSeconds: 900`, `ssoSessionMaxLifespan: 36000` (đã xong ở `infra/idp-hardening`); **Conditional OTP cho `hr`, `admin`** qua luồng `browser-conditional-otp` (đã xong ở `infra/idp-mfa`, N8) | `keycloak/realm-hr.json` |
 | Local | Worker đặt `IDP_ADMIN_DRIVER=keycloak` và biến Keycloak | `docker-compose.yml` |
 | Staging | User pool: `user_pool_tier = "ESSENTIALS"`, `allow_admin_create_user_only = true`, `require_uppercase = true`, `mfa_configuration = "ON"` + `software_token_mfa_configuration`, `account_recovery_setting` (`verified_email`), `email_configuration` qua SES, `temporary_password_validity_days = 7` (đã cấu hình trong `infra/idp-hardening`) | `infra/staging/cognito.tf` |
 | Staging | App client: `callback_urls` thêm `/callback` (localhost và CloudFront), `explicit_auth_flows = ["ALLOW_REFRESH_TOKEN_AUTH"]`, token 15 phút / refresh 10 giờ (`token_validity_units`) (đã cấu hình trong `infra/idp-hardening`) | `infra/staging/cognito.tf` |
@@ -60,7 +60,7 @@ trên staging là phần của TV3 (mục 3).
   có `admin@hr.local`.
 - **Local:** Keycloak chỉ import `realm-hr.json` khi realm chưa có, nên sau khi đổi file realm (ví dụ `passwordPolicy`, chống dò mật khẩu ở #150) phải tạo lại
   container: `docker compose up -d --force-recreate keycloak` (container không gắn volume dữ liệu nên realm được import lại từ đầu; tài khoản tạo thêm trên Keycloak sẽ mất). Mở Mailpit (8025) để xem thư mời (tiêu đề mặc định của Keycloak "Update Your Account") và thư đặt lại mật khẩu. Sau khi có
-  Conditional OTP (TV3), đăng nhập `hr@hr.local` lần đầu sẽ phải quét mã QR TOTP.
+  Conditional OTP (`infra/idp-mfa`), đăng nhập `hr@hr.local` hoặc `admin@hr.local` lần đầu sẽ phải quét mã QR TOTP (AC-8.5.1), các lần sau nhập mã 6 số (AC-8.5.2); `employee@hr.local` đăng nhập bình thường không bị hỏi (AC-8.5.3).
 - **Staging:** SES phải xác minh địa chỉ gửi trước khi tạo user pool: `terraform apply -target=aws_ses_email_identity.sender`, bấm link xác minh, rồi apply phần còn lại ([infra/README.md mục 3.1](../../../infra/README.md)) (SES sandbox chỉ gửi tới địa chỉ đã xác minh: xác minh luôn email
   của các thành viên dùng để demo). Mật khẩu demo đọc từ Secrets Manager `…/cognito-demo-credentials`; lần đầu đăng nhập phải
   đăng ký TOTP, ghi lại cách làm trong `infra/README.md`.
