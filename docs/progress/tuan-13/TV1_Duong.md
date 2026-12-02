@@ -10,6 +10,7 @@ Vai trò: trưởng nhóm, người merge duy nhất. Sau đóng băng (T4 2/12)
 | **T5 3/12, 12:00** | M6: PR script chạy đánh giá trợ lý |
 | T5 3/12 → T7 5/12 | Sửa lỗi chặn demo do smoke test (M2) và diễn tập (M4) báo về, trong ngày |
 | **T6 4/12, 18:00** | M10: bản slide đầu, đủ khung 12 câu |
+| **T6 4/12, 21:00** | M15: PR `test/audit-volume` (seed audit 3 năm, số đo NFR-2.4) |
 | **T7 5/12, 21:00** | M9: đối chiếu yêu cầu môn học bản cuối; quay video demo |
 | **CN 6/12** | M11 release `dev` → `main`; M13 báo cáo cuối |
 
@@ -33,6 +34,17 @@ Script là công cụ đo, không phải tính năng, nên làm sau đóng băng
 
 **Xong khi:** TV2 chạy được với 3 câu thử trên local trước 12:00 T5.
 
+<a id="m15"></a>
+## M15 – Seed audit 3 năm, đo NFR-2.4
+
+Script đo, không phải tính năng. Nhánh `test/audit-volume`:
+
+- `backend/scripts/seed-audit-volume.sql`: sinh ~3,75 triệu bản ghi audit rải đều 3 năm bằng `generate_series`, đúng các cột và
+  loại hành động thật, đối tượng lấy từ nhân viên, đơn nghỉ, tài liệu đã seed. Chỉ chạy trên DB local, không chạy trên staging.
+- Đo qua API như người dùng thật: tra theo đối tượng, tra theo khoảng thời gian 1 tháng và 1 năm; mỗi truy vấn 100 lần, lấy p50,
+  p95. Kèm `EXPLAIN (ANALYZE, BUFFERS)` để thấy index được dùng.
+- Ghi `docs/testing/audit-volume-report.md`: commit, máy đo, số bản ghi, p95 từng truy vấn so với ngưỡng 1 s (NFR-2.4). Không đạt
+  thì ghi index cần thêm, không sửa code sau đóng băng. Cập nhật cột trạng thái NFR-2.4 trong SRS.
 <a id="m9"></a>
 ## M9 – Đối chiếu yêu cầu môn học bản cuối
 

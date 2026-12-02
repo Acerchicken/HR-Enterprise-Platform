@@ -55,6 +55,7 @@
 | M11 | Release `dev` → `main`, tag `week-13` | TV1 | PR release | CN 6/12 | – | [TV1](TV1_Duong.md#m11) |
 | M12 | Tắt staging sau bảo vệ | TV3 | – | T2 7/12, tối | Cost awareness | [TV3](TV3_Bao.md#m12) |
 | M13 | Báo cáo cuối | TV1, mỗi TV phần mình | `docs/final-report` | CN 6/12 | Deliverable cuối | [TV1](TV1_Duong.md#m13) |
+| M15 | Seed audit 3 năm (~3,75 triệu bản ghi) và đo NFR-2.4 ở local | TV1 | `test/audit-volume` | T6 4/12, 21:00 | Measurable NFRs, câu 3 | [TV1](TV1_Duong.md#m15) |
 
 ## Phân công câu hỏi bảo vệ
 
@@ -69,14 +70,19 @@ Giữ như [N13](../../defense/doi-chieu-yeu-cau-mon-hoc.md#6-danh-sách-cần-l
 
 ## Cắt (không làm trước bảo vệ, nói thật nếu bị hỏi)
 
-L1 (bucket tài liệu SSE-KMS) đã bỏ khỏi danh sách này: sửa 2/12, chờ `apply`.
+Hai việc đã bỏ khỏi danh sách này và làm trong tuần:
+
+| Việc | Vì sao làm |
+|---|---|
+| L1 bucket tài liệu SSE-KMS | Sửa 2/12 trong PR kế hoạch này, chờ TV3 `apply` (M1). Tài liệu HR là dữ liệu nhạy cảm; khóa KMS của dự án thêm một lớp kiểm soát và có log CloudTrail; bucket hồ sơ đã làm vậy |
+| M15 seed audit 3 năm, đo NFR-2.4 | NFR không có số đo thì không tính là "Measurable"; sinh dữ liệu bằng `generate_series` chỉ vài phút, không đụng code ứng dụng |
 
 | Việc | Lý do cắt | Câu trả lời khi bị hỏi |
 |---|---|---|
 | L3 user database riêng cho audit | Đúng best practice (tách chủ bảng khỏi user ứng dụng) nhưng phải đổi owner mọi schema và quyền migration; làm sai thì API mất quyền ghi ngay trước bảo vệ | Trigger chặn sửa, xóa, `TRUNCATE`; chủ bảng vẫn tắt được trigger, ghi trong threat model |
 | NFR-5.10 audit đăng nhập | Cần Lambda Post-authentication cho Cognito và Event Listener cho Keycloak: thêm một thành phần mới sau đóng băng | Cognito có log đăng nhập riêng; chưa đưa vào audit của ứng dụng |
 | L2 SNS fan-out | Không làm là đúng: mỗi loại event hiện chỉ có một bên nghe; thêm SNS lúc này là thêm thành phần không có nhu cầu (YAGNI) | ADR-15 giữ SNS là bước sau khi có nhiều người nghe một event |
-| NFR-2.4 seed 3 năm audit, báo cáo MT-2 | Không kịp tạo dữ liệu đủ lớn | Nói là ước tính, chưa đo |
+| Báo cáo MT-2 riêng | Ca UC3, UC4 đã nằm trong biên bản cuối (M8) và e2e chạy trong CI | Kết quả MT-2 xem trong biên bản cuối, mục UC3, UC4 |
 
 ## Quy tắc tuần này
 
