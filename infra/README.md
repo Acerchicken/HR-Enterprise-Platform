@@ -135,7 +135,7 @@ Do tài khoản AWS mới mặc định nằm trong **Amazon SES Sandbox**:
 Pipeline CI/CD `.github/workflows/deploy-staging.yml` hiện **chỉ chạy tay** (Actions → Deploy Staging → Run workflow; input `image_tag`, `run_seed`, `skip_migration`). Thêm lại trigger `push` vào `dev` khi staging chạy ổn (tuần 12). Các bước:
 1. Build image backend, gắn tag theo commit SHA (`${{ github.sha }}`) và `latest`.
 2. Push image lên ECR `hr-api`.
-3. Chạy database migration một lần bằng task ECS Fargate (`npx typeorm migration:run -d dist/database/data-source.js`).
+3. Chạy database migration một lần bằng task ECS Fargate (`node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js`; image không còn npm/npx).
 4. Cập nhật ECS Fargate API, Worker và Notification trỏ sang image SHA mới, chờ `aws ecs wait services-stable`.
 5. Build Web SPA với các biến môi trường của staging, đồng bộ file lên S3 và tạo invalidation trên CloudFront.
 6. Kiểm tra probe `GET /api/v1/health` qua CloudFront HTTPS để đảm bảo hệ thống phản hồi HTTP 200 OK.
@@ -145,7 +145,7 @@ Khi phiên bản mới gặp sự cố:
 1. Xác định commit SHA hoạt động ổn định trước đó (ví dụ: `abc1234`).
 2. Vào GitHub Actions -> chọn workflow **Deploy Staging** -> bấm **Run workflow**, nhập tham số `IMAGE_TAG = abc1234`.
 3. Pipeline sẽ trỏ lại ECS API, Worker và Notification sang image SHA cũ mà không cần build lại.
-4. Nếu có migration lỗi, chạy ECS task revert: `npx typeorm migration:revert -d dist/database/data-source.js`.
+4. Nếu có migration lỗi, chạy ECS task revert: `node node_modules/typeorm/cli.js migration:revert -d dist/database/data-source.js`.
 
 ### 5.3. Quy trình tắt tạm thời Staging (Tiết kiệm ngân sách)
 Khi không có lịch demo hoặc ngoài giờ làm việc, thực hiện các thao tác sau để giảm chi phí về mức tối thiểu (chi phí cố định vẫn duy trì ~$32.90/tháng gồm ALB, 2 IPv4 ALB, storage RDS, Secrets/KMS, Dashboard, Route 53 hosted zone của Cloud Map; xem chi tiết tại `docs/cloud/mapping.md` mục 3):

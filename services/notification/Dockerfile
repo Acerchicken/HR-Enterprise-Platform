@@ -11,6 +11,8 @@ RUN npm run build && npm prune --omit=dev
 # ---- runtime ----
 FROM node:20-alpine
 RUN apk upgrade --no-cache
+# Bỏ npm/npx đi kèm image node: runtime không cần, và npm mang theo cross-spawn, tar có CVE (CVE-2026-137199, CVE-2026-59873).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
