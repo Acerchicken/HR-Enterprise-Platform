@@ -160,8 +160,7 @@ API không giữ phiên đăng nhập (stateless JWT), nên thêm instance khôn
 event outbox chưa gửi; cảnh báo theo SLO 99,5% và theo chi phí.
 Truy vết phân tán (ADR-15 bước 4): OpenTelemetry trên API, worker, notification và assistant; `traceparent` đi qua outbox và
 queue, nên một trace trên Jaeger (local, `docker compose --profile observability`) nối request duyệt đơn với email được gửi.
-Log JSON có `otelTraceId` để đi từ log sang trace. Staging gửi trace sang X-Ray: API qua collector của App Runner
-(observability configuration), các task ECS qua container phụ ADOT collector (`infra/staging/tracing.tf`, chưa apply).
+Log JSON có `otelTraceId` để đi từ log sang trace. Staging gửi trace sang X-Ray: API qua ADOT sidecar trên ECS Fargate (`infra/staging/tracing.tf`), các task ECS khác tương tự.
 
 **Phát hành:**
 
@@ -184,7 +183,7 @@ flowchart LR
 |---|---|---|---|
 | Web app | React 18 + React Router 6, build bằng Vite 5, TypeScript 5; phục vụ bằng nginx 1.27 (alpine) | Amazon S3 + Amazon CloudFront | ✅ local · ⬜ cloud |
 | Đăng nhập trên web | `oidc-client-ts` 3 (Authorization Code + PKCE, token trong `sessionStorage`) | như local, trỏ sang Cognito Hosted UI | ✅ · 🟡 hỗ trợ Cognito |
-| Ứng dụng API | Node.js 20 (alpine), NestJS 10 + Express, TypeORM 0.3, `class-validator`, `@nestjs/swagger`, `jose` 5 (kiểm JWT) | AWS App Runner (0,5 vCPU, 1 GB) + VPC Connector | ✅ local · ⬜ cloud |
+| Ứng dụng API | Node.js 20 (alpine), NestJS 10 + Express, TypeORM 0.3, `class-validator`, `@nestjs/swagger`, `jose` 5 (kiểm JWT) | Amazon ECS Fargate (0,5 vCPU, 1 GB) sau Application Load Balancer (ALB) và CloudFront (ADR-19) | ✅ local · ⬜ cloud |
 | Worker | Cùng image API, lệnh `node dist/worker/main.js`; `amqplib` (RabbitMQ), `nodemailer` (SMTP) | Amazon ECS Fargate (1 task 0,25 vCPU) | ✅ local · ⬜ cloud |
 | Database quan hệ | PostgreSQL 16 (`postgres:16-alpine`) | Amazon RDS for PostgreSQL 16 (`db.t4g.micro`, 20 GB gp3, backup 7 ngày) | ✅ local · ⬜ cloud |
 | Message queue | RabbitMQ 3 (`rabbitmq:3-management-alpine`) | Amazon SQS + DLQ (cần adapter, nhánh `feat/queue-adapter`) | ✅ local · ⬜ cloud |
@@ -242,28 +241,31 @@ Chạy bằng `docker compose up -d --build` (project `hr-platform`):
 
 ```mermaid
 flowchart TB
-  user([Trình duyệt]) --> cf[CloudFront] --> s3web[(S3 – web tĩnh)]
-  user -- /api/v1 --> ar[App Runner – API]
+  user([Trình duyệt]) --> cf[CloudFront CDN]
+  cf --> s3web[(S3 – web tĩnh)]
+  cf -- /api/* --> alb[ALB – Public Subnet]
   user -- đăng nhập --> cog[Cognito User Pool]
-  subgraph vpc[VPC – một vùng, ap-southeast-1]
+  subgraph vpc[VPC – ap-southeast-1]
     subgraph pub[Subnet public]
+      alb
       nat[NAT instance t4g.nano]
     end
     subgraph priv[Subnet private]
-      con[App Runner VPC Connector]
-      ecs[ECS Fargate – worker]
+      ecs_api[ECS Fargate – API]
+      ecs[ECS Fargate – worker & notif]
       rds[(RDS PostgreSQL 16)]
     end
   end
-  ar --> con --> rds
-  con --> nat
+  alb --> ecs_api
+  ecs_api --> rds
+  ecs_api --> nat
   ecs --> nat
   ecs --> rds
-  ar --> sqs[[SQS + DLQ]] --> ecs
-  ar & ecs -.-> sm[Secrets Manager + KMS]
-  ar & ecs -.-> cw[CloudWatch]
-  ar -- file tài liệu --> s3doc[(S3 – tài liệu)]
-  ar -- file hồ sơ --> s3prof[(S3 – hồ sơ, lifecycle 30 ngày)]
+  ecs_api --> sqs[[SQS + DLQ]] --> ecs
+  ecs_api & ecs -.-> sm[Secrets Manager + KMS]
+  ecs_api & ecs -.-> cw[CloudWatch]
+  ecs_api -- file tài liệu --> s3doc[(S3 – tài liệu)]
+  ecs_api -- file hồ sơ --> s3prof[(S3 – hồ sơ, lifecycle 30 ngày)]
 ```
 
 Dự toán theo bản đề xuất mới nhất của ADR-12: ~57 USD/tháng nếu chạy 24/7, dưới trần 100 USD; giảm thêm bằng cách tắt NAT và
@@ -276,7 +278,7 @@ worker ngoài giờ demo. Con số chốt khi ADR-12 được merge.
 | Bảo vệ `dev`, `main` | GitHub ruleset (chỉ qua PR, chỉ nhóm trưởng merge), CODEOWNERS | ✅ |
 | CI mọi PR | GitHub Actions `ci.yml`: Node 20, `npm ci`, `npm run lint`, `npm test` (backend), e2e với Postgres thật và kiểm tra `docs/openapi.yaml` khớp code (từ 25/11), test assistant, `npm run build` (frontend), build và quét Trivy 3 image | ✅ |
 | Build + quét image | Docker Buildx, Trivy (chặn lỗ hổng CRITICAL) | 🟡 nhánh `ci/docker-images` |
-| Deploy staging | GitHub Actions + OIDC vào AWS, push ECR, chạy migration trên ECS, cập nhật App Runner/ECS, upload S3, kiểm `/health` | 🟡 nhánh `ci/deploy-staging` |
+| Deploy staging | GitHub Actions + OIDC vào AWS, push ECR, chạy migration trên ECS, cập nhật ECS API/Worker/Assistant, upload S3, kiểm `/api/v1/health` qua CloudFront | 🟡 nhánh `ci/deploy-staging` |
 | Phát hành | Tag `week-NN` + GitHub Release trên `main` (đã có `week-08`) | ✅ |
 
 ## 10. Bảo mật và quan sát hiện tại
@@ -286,7 +288,7 @@ worker ngoài giờ demo. Con số chốt khi ADR-12 được merge.
 | Đăng nhập | Keycloak OIDC + PKCE; API kiểm chữ ký bằng `jose`, issuer, client `azp` | Cognito trên staging (🟡) |
 | Phân quyền | `AuthGuard` toàn cục + `@Roles` + kiểm tra theo dữ liệu trong service; [ma trận](../security/access-control-matrix.md) | e2e cho mọi dòng ma trận (tuần 9) |
 | Dữ liệu nhạy cảm | AES-256-GCM (`FieldCrypto`), audit `VIEW_SENSITIVE` | Khóa từ Secrets Manager/KMS |
-| TLS | – (local) | TLS tới database (`DB_SSL`, 🟡), HTTPS ở CloudFront/App Runner |
+| TLS | – (local) | TLS tới database (`DB_SSL`, 🟡), HTTPS ở CloudFront (ALB nhận từ CloudFront qua prefix list) |
 | Image | User `node` không phải root (API) | Quét Trivy, web chạy non-root (🟡) |
 | Chống lạm dụng | Giới hạn tần suất theo người dùng (100 request/phút, tìm kiếm 20/phút, ghi hồ sơ 30/phút và 300/ngày, xem nhạy cảm 100/giờ, tải file); body tối đa 64 KiB | Cảnh báo dashboard từ log `rate_limit_abuse`, `sensitive_scrape_suspected` (TV3, AC-1.14.5) |
 | Header bảo mật | API: CSP, `nosniff`, chặn iframe, HSTS khi production; web (nginx): CSP, `nosniff`, chặn iframe | Kiểm CSP của web với domain API, Cognito trên staging |
@@ -297,10 +299,10 @@ worker ngoài giờ demo. Con số chốt khi ADR-12 được merge.
 
 | Chỉ số | Ước tính | Đủ không |
 |---|---|---|
-| Lưu lượng | 50 request/giây thiết kế, 10 thực tế | App Runner 0,5 vCPU × 2 dư sức (kiểm bằng load test tuần 11) |
+| Lưu lượng | 50 request/giây thiết kế, 10 thực tế | ECS Fargate 0,5 vCPU (1–5 task qua autoscaling) + ALB dư sức (ADR-19) |
 | Database | ~25.000 đơn/năm, ~1,25 triệu dòng audit/năm | `db.t4g.micro`, 20 GB |
 | File | ~2 GB tài liệu; file hồ sơ tối đa 200 MiB mỗi người (thực tế vài MB) | S3 tier chuẩn |
-| Chi phí staging | ~57 USD/tháng (đề xuất) | Trần < 100 USD; AWS Budgets cảnh báo |
+| Chi phí staging | ~77,25 USD/tháng chạy 24/7 (thực tế ~20–26 USD/tháng nhờ tắt ngoài giờ) | Trần < 50 USD (NFR-7.1); AWS Budgets cảnh báo |
 
 ## 12. Chưa quyết định
 

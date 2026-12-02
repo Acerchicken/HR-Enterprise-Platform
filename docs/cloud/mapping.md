@@ -10,7 +10,7 @@ Hệ thống tuân thủ nguyên tắc không bị khóa chặt vào nhà cung c
 
 | # | Năng lực (Capability) | Thành phần hệ thống | Dịch vụ Local (Docker) | Dịch vụ Cloud (AWS) | Lý do lựa chọn & Cấu hình |
 |---|---|---|---|---|---|
-| **1a** | **API Hosting & Compute** | Backend API (Modular Monolith) | Node.js container (`Dockerfile`) | **AWS App Runner** | Fully-managed container service cho HTTP workloads, tự động tích hợp Load Balancer và HTTPS certificate miễn phí; tự động scale theo số lượng HTTP request. Cấu hình: 0.5 vCPU, 1 GB RAM, auto-scaling 1–2 instances (ADR-06). |
+| **1a** | **API Hosting & Compute** | Backend API (Modular Monolith) | Node.js container (`Dockerfile`) | **Amazon ECS Fargate + ALB** | Container serverless đặt trong Private Subnet sau Application Load Balancer và CloudFront (ADR-19, phương án L7). CloudFront chuyển tiếp `/api/*` về ALB, giải quyết triệt để Mixed Content HTTPS; ALB chỉ nhận từ CloudFront IP (`pl-31a34658`). Cấu hình: 0.25–0.5 vCPU, 0.5–1 GB RAM, auto-scaling 1–5 tasks theo CPU 70% (ADR-06, NFR-3.2). |
 | **1b** | **Worker Compute** | Notification & Outbox Worker | Node.js worker (`worker/`) | **Amazon ECS Fargate** | Worker cần chạy ngầm liên tục để polling message từ queue SQS. App Runner sẽ tự động giảm (throttle) CPU khi không có request HTTP đến, nên không phù hợp cho worker. ECS Fargate chạy 1 Task độc lập 24/7 đặt trong Private Subnet với chi phí cố định thấp. Cấu hình: 0.25 vCPU, 0.5 GB RAM. |
 | **2** | **Relational Database** | Dữ liệu nhân sự, tổ chức, đơn nghỉ phép, số dư, audit | PostgreSQL 16 container (`postgres:16-alpine`) | **Amazon RDS for PostgreSQL 16** | Dịch vụ CSDL quan hệ managed hoàn toàn; hỗ trợ extension `pgvector` cho RAG ở tuần 12; tự động sao lưu hàng ngày (Automated Backup) và khôi phục về điểm thời gian bất kỳ (PITR) đáp ứng RPO ≤ 1 giờ, RTO ≤ 4 giờ (ADR-00). Cấu hình: `db.t4g.micro`, 20 GB SSD gp3, Single-AZ đặt trong Private Subnet. |
 | **3** | **Object Storage** | Kho tài liệu chính sách HR & hồ sơ nhân viên | MinIO (`docker-compose.yml`) | **Amazon Simple Storage Service (S3)** | Độ bền 99.999999999% (11 9's), mã hóa at-rest SSE-S3 mặc định. Trình duyệt PUT trực tiếp qua Presigned URL (FR-5.1, ADR-13), tải xuống stream qua API sau khi kiểm quyền (DR-06). Cấu hình: Bucket `hr-platform-staging-docs-*`, CORS cho domain CloudFront, Block Public Access bật 100%, IAM quyền hạn tối thiểu cho App Runner và Worker. |
@@ -22,27 +22,27 @@ Hệ thống tuân thủ nguyên tắc không bị khóa chặt vào nhà cung c
 
 ---
 
-## 2. Kiến trúc Mạng & Lưu lượng ra của App Runner (Egress Networking)
+## 2. Kiến trúc Mạng & Lưu lượng ra của ECS Fargate (Egress Networking)
 
-Khi AWS App Runner được gắn **VPC Connector** để kết nối tới Amazon RDS trong Private Subnet, cơ chế mạng của App Runner quy định: ***toàn bộ lưu lượng ra (egress traffic) của container sẽ đi qua VPC***. 
-API Backend cần gọi ra các dịch vụ phụ trợ:
+Theo [ADR-19](../architecture/adr/ADR-19-api-compute-ecs-alb.md), toàn bộ các container backend (**ECS Fargate API, Worker, Notification, Assistant**) đều được đặt trong **Private Subnet** với `assign_public_ip = false` để bảo vệ khỏi truy cập trực tiếp từ Internet và tiết kiệm phí Public IPv4. Do đó, ***toàn bộ lưu lượng ra (egress traffic) của các ECS task phải đi qua VPC***.
+API Backend và các Worker cần gọi ra các dịch vụ phụ trợ:
 - **Amazon Cognito:** Cần tải JWKS public keys (`https://cognito-idp.<region>.amazonaws.com/...`) để xác thực chữ ký token. AWS Cognito IDP **không hỗ trợ** Interface VPC Endpoint (PrivateLink), do đó bắt buộc phải có đường ra Internet.
-- **AWS Secrets Manager & Amazon SQS:** Có hỗ trợ Interface VPC Endpoint, nhưng chi phí ~$7.20/tháng cho mỗi endpoint/AZ (2 dịch vụ = ~$14.40/tháng).
+- **AWS Secrets Manager, Amazon SQS, Amazon SES & ECR:** Có hỗ trợ Interface VPC Endpoint, nhưng chi phí ~$7.20/tháng cho mỗi endpoint/AZ (nhiều dịch vụ sẽ tốn >$30/tháng).
 - **Amazon S3:** Hỗ trợ Gateway VPC Endpoint miễn phí ($0.00).
 
 ### Phân tích và lựa chọn giải pháp:
 - *Phương án A (Chỉ dùng VPC Endpoints):* Tiết kiệm chi phí NAT, nhưng API không thể gọi Cognito JWKS vì Cognito không có VPC Endpoint private. Nếu dùng phương án này thì bắt buộc phải cấu hình cache JWKS vĩnh viễn hoặc tải sẵn file certs tĩnh vào image, phá vỡ tính năng xoay vòng khóa tự động (key rotation) của OIDC.
 - *Phương án B1 (AWS NAT Gateway Managed):* Chi phí cố định ~$32.40/tháng + phí dữ liệu, làm tổng chi phí vượt quá hạn mức thanh toán thẻ (~60 USD).
-- *Phương án B2 (NAT Instance `t4g.nano` đặt tại Public Subnet):* Cung cấp kết nối Internet ra ngoài an toàn cho Private Subnet chứa VPC Connector và ECS Worker. API App Runner và Worker gọi được cả Cognito JWKS, Secrets Manager, SQS và SMTP ngoài một cách liền mạch, chuẩn enterprise. Chi phí ~$0.0053/h × 730h ≈ $3.87 + ổ gp3 8 GB ≈ $0.77 + **1 public IPv4 của chính NAT instance $3.65** ≈ **$8.30/tháng**. Dùng public IP tự cấp (không Elastic IP) nên khi stop NAT ngoài giờ demo thì không bị tính phí instance lẫn IPv4.
+- *Phương án B2 (NAT Instance `t4g.nano` đặt tại Public Subnet):* Cung cấp kết nối Internet ra ngoài an toàn cho Private Subnet chứa toàn bộ ECS Fargate tasks (API, Worker, Notification, Assistant). Các container gọi được cả Cognito JWKS, Secrets Manager, SQS, SES và pull image ECR liền mạch, chuẩn enterprise. Chi phí ~$0.0053/h × 730h ≈ $3.87 + ổ gp3 8 GB ≈ $0.77 + **1 public IPv4 của chính NAT instance $3.65** ≈ **$8.30/tháng**. Dùng public IP tự cấp (không Elastic IP) nên khi stop NAT ngoài giờ demo thì không bị tính phí instance lẫn IPv4.
 
 => **Quyết định:** Nhóm chọn **Phương án B2 (NAT Instance `t4g.nano` / Single-AZ NAT tối ưu chi phí)** cho môi trường Staging nhằm đảm bảo tính ổn định, đúng chuẩn kiến trúc OIDC và giữ tổng chi phí hàng tháng dưới 60 USD.
 
 ### Cấu hình chi tiết các thành phần mạng:
-1. **Amazon RDS for PostgreSQL:** Nằm trong **Private Subnet** (không gán Public IP), chỉ nhận traffic cổng 5432 từ Security Group của App Runner VPC Connector và ECS Fargate Worker.
-2. **Backend API (AWS App Runner):** Kết nối VPC qua **App Runner VPC Connector** gắn vào Private Subnet. Toàn bộ outbound traffic đi qua NAT để ra Internet gọi Cognito JWKS, Secrets Manager, SQS.
-3. **Notification Worker (Amazon ECS Fargate):** Triển khai trong **Private Subnet** với `Assign Public IP = DISABLED`. Toàn bộ outbound traffic đi qua NAT chung với App Runner. Phương án này an toàn hơn (container không có Public IP) và **tiết kiệm hoàn toàn phí Public IPv4** ($0.00/tháng thay vì $3.65/tháng).
+1. **Amazon RDS for PostgreSQL:** Nằm trong **Private Subnet** (không gán Public IP), chỉ nhận traffic cổng 5432 từ Security Group của ECS Fargate API, Worker, Notification và Assistant.
+2. **Backend API (Amazon ECS Fargate + ALB):** Đặt trong **Private Subnet** (`assign_public_ip = false`), nhận lưu lượng nội bộ qua ALB (`hr-platform-staging-alb`, chỉ mở ingress cho CloudFront origin-facing prefix list `pl-31a34658`). Toàn bộ outbound traffic đi qua NAT Instance để gọi Cognito JWKS, Secrets Manager, SQS.
+3. **Worker & Notification (Amazon ECS Fargate):** Triển khai trong **Private Subnet** với `Assign Public IP = DISABLED`. Toàn bộ outbound traffic đi qua NAT chung với API. Phương án này an toàn hơn (container không có Public IP) và **tiết kiệm hoàn toàn phí Public IPv4** ($0.00/tháng thay vì $3.65/task/tháng).
 4. **Amazon S3:** Kết nối qua **Gateway VPC Endpoint** miễn phí ($0.00).
-5. **Dịch vụ Email trên Staging:** Triển khai **Amazon SES Email Identity** (email người gửi đã xác minh trong SES console); ECS Worker gửi email qua **Amazon SES API** (sử dụng AWS SDK với ECS task role, `MAIL_DRIVER=ses`), không sử dụng SMTP credentials để tránh phải quản lý và lưu trữ thông tin đăng nhập SMTP riêng. Trong chế độ sandbox của SES, cả email người gửi và người nhận thử nghiệm đều cần được xác minh trước trong AWS Console.
+5. **Dịch vụ Email trên Staging:** Triển khai **Amazon SES Email Identity** (email người gửi đã xác minh trong SES console); ECS Notification service gửi email qua **Amazon SES API** (sử dụng AWS SDK với ECS task role, `MAIL_DRIVER=ses`), không sử dụng SMTP credentials để tránh phải quản lý và lưu trữ thông tin đăng nhập SMTP riêng. Trong chế độ sandbox của SES, cả email người gửi và người nhận thử nghiệm đều cần được xác minh trước trong AWS Console.
 
 ---
 
@@ -55,30 +55,48 @@ Dựa trên phân tích workload tuần 5:
 
 Bảng dự toán chi phí ước tính tại region **ap-southeast-1 (Singapore)** (đơn vị: USD/tháng):
 
-| Dịch vụ AWS | Cấu hình & Thông số sử dụng | Chi phí dự kiến / tháng | Ghi chú tối ưu |
+| Dịch vụ AWS | Cấu hình & Thông số sử dụng | Chi phí dự kiến / tháng (24/7) | Ghi chú tối ưu |
 |---|---|---|---|
-| **AWS App Runner** (API Backend) | 0.5 vCPU, 1 GB RAM; active trong giờ hành chính (~176h) + memory provisioned giữ ấm 24/7 | **$13.50** | Đã bao gồm Application Load Balancer và chứng chỉ HTTPS tự động |
-| **Amazon ECS Fargate** (Worker) | 1 Task chạy liên tục 24/7 (0.25 vCPU, 0.5 GB RAM) trong Private Subnet | **$10.50** | Task độc lập chuyên xử lý outbox queue (nếu dùng Fargate Spot giảm còn ~$3.50) |
-| **AWS Public IPv4** (cho ECS Task) | 0 IPv4 public (Worker đặt trong Private Subnet, đi qua NAT) | **$0.00** | Tiết kiệm $3.65/tháng so với phương án đặt ở Public Subnet |
-| **NAT Egress** (Single-AZ) | NAT Instance `t4g.nano` trong Public Subnet (730 giờ × ~$0.0053/h ≈ $3.87 + gp3 8 GB ≈ $0.77 + 1 public IPv4 $3.65); data ra Internet tính ở dòng Data Transfer | **$8.30** | Thay NAT Gateway (~$32.40). Khớp `infra/staging/network.tf` (`aws_instance.nat`) |
-| **Amazon RDS for PostgreSQL** | Instance `db.t4g.micro`, 20 GB Storage gp3, backup lưu 7 ngày | **$18.00** | CSDL quan hệ chính; nằm trong Free Tier 12 tháng nếu dùng tài khoản mới |
-| **Amazon Cognito User Pool** | Quản lý định danh OIDC cho ~1,200 active users | **$0.00** | Miễn phí trong gói Always Free cho tối đa 50,000 MAU |
-| **Amazon S3** (Kho tài liệu HR & Web SPA) | ~5 GB lưu trữ tài liệu + 20,000 requests PUT/GET | **$0.00** | Miễn phí 5 GB trong 12 tháng đầu (sau Free Tier là ~$0.25/tháng) |
-| **Amazon CloudFront** | 10 GB Data Transfer Out cho frontend SPA | **$0.00** | Miễn phí trong gói Always Free 1 TB/tháng của AWS |
-| **Amazon SQS** | ~100,000 requests / tháng (Outbox events + notifications) | **$0.00** | Miễn phí trong gói Always Free 1,000,000 requests/tháng |
-| **Amazon CloudWatch** | 5 GB Logs ingestion + 5 CloudWatch Alarms (retention 14 ngày) | **$3.50** | 5 GB log đầu tiên được miễn phí |
-| **AWS Secrets Manager & KMS** | 2 secrets (DB credentials, Encryption key) + 1 KMS Customer Managed Key | **$2.00** | $0.40/secret/tháng + $1.00/KMS key + $0.20 API calls |
+| **Application Load Balancer (ALB)** | 1 ALB đặt tại 2 Public Subnet, cân bằng tải HTTP cho ECS API | **$16.20** | Cố định ~$0.0225/giờ + LCU; chỉ nhận lưu lượng từ CloudFront edge IPs |
+| **AWS Public IPv4 (cho ALB)** | 2 Public IPv4 tự cấp bởi AWS cho 2 Public Subnet của ALB ($0.005/h) | **$7.30** | Chi phí cố định do AWS tính phí Public IPv4 từ 02/2024 |
+| **Amazon ECS Fargate (API Service)** | 1 Task 0.5 vCPU (512 CPU), 1.0 GB RAM trong Private Subnet (khớp `api.tf`) | **$18.02** | Tối ưu: scale về `desired_count = 0` ngoài giờ demo/bảo vệ |
+| **Amazon ECS Fargate (Worker Service)** | 1 Task 0.25 vCPU, 0.5 GB RAM chạy trong Private Subnet (outbox + email) | **$9.05** | Polling SQS xử lý sự kiện bất đồng bộ |
+| **Amazon ECS Fargate (Notification Service)** | 1 Task 0.25 vCPU, 0.5 GB RAM chạy trong Private Subnet | **$9.05** | Xử lý gửi email qua SES và lưu vết `processed_event` |
+| **Amazon ECS Fargate (Assistant Service)** | 1 Task 0.5 vCPU, 2 GB RAM (RAG, embedding EmbeddingGemma chạy trong task) | **$0.00** *(chế độ chờ)* | **`desired_count = 0`** (tiết kiệm hoàn toàn $22.50/tháng; chỉ bật khi demo) |
+| **AWS Public IPv4 (cho ECS Tasks)** | 0 IPv4 public (Toàn bộ task đặt trong Private Subnet) | **$0.00** | Tiết kiệm $3.65/task/tháng so với phương án đặt ở Public Subnet |
+| **NAT Egress (Single-AZ)** | NAT Instance `t4g.nano` trong Public Subnet (có swap 1GB, gp3 8 GB + 1 public IPv4) | **$8.30** | Thay NAT Gateway (~$32.40). Tắt ngoài giờ demo để không tính tiền |
+| **Amazon RDS for PostgreSQL** | Instance `db.t4g.micro`, 20 GB gp3, backup tự động lưu 7 ngày | **$18.00** | Compute ~$15.70/tháng + storage gp3 ~$2.30/tháng |
+| **Amazon Cognito User Pool** | Quản lý định danh OIDC cho ~1,200 active users, TOTP MFA | **$0.00** | Miễn phí trong gói Always Free cho tối đa 50,000 MAU |
+| **Amazon S3 (Docs, Profile files & Web SPA)** | 3 Buckets (Docs, Profile, Web), mã hóa KMS | **$0.50** | Miễn phí 5 GB trong 12 tháng đầu |
+| **Amazon CloudFront** | CDN phân phối Web SPA & reverse proxy `/api/*` về ALB | **$0.00** | Miễn phí trong gói Always Free 1 TB/tháng của AWS |
+| **Amazon SQS** | 3 Queues chính + 3 DLQ tương ứng (outbox, identity, assistant) | **$0.00** | Miễn phí trong gói Always Free 1,000,000 requests/tháng |
+| **Amazon CloudWatch** | Logs ingestion + 5 CloudWatch Alarms + 1 Dashboard SLI | **$3.50** | 5 GB log đầu tiên được miễn phí; Dashboard $3.00/tháng |
+| **Amazon Route 53 (Cloud Map)** | 1 private hosted zone của namespace Cloud Map `internal` (API gọi assistant qua DNS nội bộ) | **$0.50** | Phí cố định $0.50/hosted zone/tháng, tính cả khi tắt dịch vụ; truy vấn DNS trong VPC miễn phí (thấy trong Cost Explorer 01/12) |
+| **AWS Secrets Manager & KMS** | 4 secrets (DB, app, assistant, demo) + 1 KMS Customer Managed Key | **$2.60** | $0.40/secret/tháng + $1.00/KMS key |
 | **Chi phí truyền dữ liệu (Data Transfer)** | Data Transfer Out ra ngoài Internet (~10 GB) | **$1.00** | – |
-| **TỔNG CỘNG DỰ TOÁN** | | **~$56.80 / tháng** *(chạy 24/7; dao động 54–59 USD)* | **Dưới hạn mức thẻ 1.500.000 VNĐ (~60 USD)**; tắt NAT + worker ngoài giờ demo để xuống dưới ngưỡng Budgets 50 USD |
+| **TỔNG CỘNG DỰ TOÁN (NẾU CHẠY 24/7)** | | **~$94.02 / tháng** | **VƯỢT ngưỡng Budgets 50 USD và hạn mức thẻ 60 USD nếu bật 24/7 liên tục!** |
+| **TỔNG CHI PHÍ THỰC TẾ (CÓ TỐI ƯU DỪNG NGOÀI GIỜ)** | Chi phí cố định không thể tắt (~$32.90) + Chi phí hoạt động ~40–80h demo (~$3.35–$6.70) | **~$36.25 – $39.60 / tháng** | **HOÀN TOÀN AN TOÀN**, nằm dưới ngưỡng Budgets $50 và hạn mức thẻ $60 |
 
-> [!NOTE]
-> **Giải trình về ngân sách:**
-> Mức chi phí dự toán khi chạy 24/7 là **~$56.80 USD/tháng**, nằm trong trần ngân sách đề án môn học (< 100 USD/tháng theo ADR-00) và **thấp hơn hạn mức thẻ thanh toán quốc tế của TV3 Bảo (1.500.000 VNĐ ~ 60 USD)**. Biên an toàn chỉ ~3 USD nên bắt buộc tắt tài nguyên ngoài giờ demo (`infra/README.md` mục 5.3) và theo dõi AWS Budgets 25/40/50 USD.
-> 
-> **Các giải pháp tối ưu đã áp dụng:**
-> 1. Dùng NAT Instance `t4g.nano` (~$8.30/tháng, đã gồm public IPv4) thay cho NAT Gateway (~$32.40/tháng) để giải quyết bài toán egress của App Runner gọi Cognito JWKS.
-> 2. Đặt ECS Worker trong Private Subnet, không gán public IP cho task (tiết kiệm $3.65/tháng).
-> 3. Tắt instance hoặc container ngoài giờ demo/kiểm thử để đưa chi phí thực tế xuống thấp hơn nữa.
+> [!WARNING]
+> **Giải trình chênh lệch dự toán & Chiến lược kiểm soát chi phí thực tế:**
+> - Nếu để toàn bộ tài nguyên chạy 24/7 không quản lý, chi phí danh định sẽ chạm mốc **~94.02 USD/tháng**, vượt ngưỡng ngân sách AWS Budgets (**50 USD**) và hạn mức thẻ Debit (**~60 USD**).
+> - Nhóm phân tích chi phí thành 2 nhóm rõ ràng:
+>   1. **Nhóm chi phí cố định vẫn duy trì khi tắt dịch vụ (~$32.90/tháng):**
+>      - ALB ($16.20) và 2 Public IPv4 của ALB ($7.30) (giữ nguyên để tránh mất cấu hình DNS và CloudFront target).
+>      - Dung lượng lưu trữ ổ đĩa RDS gp3 20 GB ($2.30/tháng) ngay cả khi DB stopped.
+>      - 4 Secrets trong Secrets Manager và 1 KMS Key ($2.60/tháng).
+>      - CloudWatch Dashboard và lưu trữ log ($3.50/tháng), S3 static assets ($0.50/tháng).
+>      - Route 53 private hosted zone của namespace Cloud Map ($0.50/tháng).
+>   2. **Nhóm chi phí biến đổi được tối ưu triệt để bằng quy trình tắt ngoài giờ:**
+>      - **Task Assistant (2 GB RAM):** Luôn duy trì `desired_count = 0` (tiết kiệm hoàn toàn ~$22.50/tháng danh định).
+>      - **Tắt NAT Instance ngoài giờ:** Dừng EC2 NAT instance (`aws ec2 stop-instances`) giúp tiết kiệm toàn bộ phí compute và phí public IPv4 nhàn rỗi.
+>      - **Tạm dừng RDS PostgreSQL ngoài giờ:** Sử dụng `aws rds stop-db-instance` giúp tiết kiệm toàn bộ phí compute ~$15.70/tháng. **Lưu ý quan trọng:** AWS RDS chỉ cho phép dừng tối đa **7 ngày liên tục**, sau 7 ngày AWS sẽ **tự động khởi động lại DB instance**. Do đó nếu tạm ngưng dài ngày cần theo dõi và dừng lại định kỳ (hoặc chạy `terraform destroy` ngay sau bảo vệ) để tránh phát sinh chi phí compute ngoài dự toán.
+>      - **Scale ECS Tasks về 0 ngoài giờ:** Scale `hr-platform-staging-api`, `worker`, `notification` về `desired_count = 0` giúp tiết kiệm ~$36.12/tháng compute.
+>   3. Nhờ chỉ bật chạy các tài nguyên tính toán trong các đợt kiểm thử tải và demo (~40–80 giờ trong tháng), chi phí phần biến đổi chỉ tốn thêm **~$3.35 – $6.70 USD**, đưa tổng hóa đơn thực tế dự kiến xuống mức **~$36.25 – $39.60/tháng**, đảm bảo hoàn toàn nằm trong ngân sách 50 USD và hạn mức thẻ 60 USD (~1.500.000 VNĐ).
+>   4. **Số liệu AWS Cost Explorer thực tế ghi nhận ban đầu (30/11 – 01/12/2026, chạy liên tục để apply & verify):**
+>      - **30/11/2026:** `$1.94 USD` (gồm ECS `$0.69`, RDS `$0.34`, ALB `$0.33`, VPC IPv4 `$0.18`, X-Ray `$0.08`, EC2 NAT `$0.09`, Secrets/KMS `$0.05`, Tax 10% `$0.18`).
+>      - **01/12/2026 (tính đến 15:20 UTC):** `$1.77 USD` (gồm Route 53 private hosted zone `$0.50` phí tháng cố định, ECS `$0.49`, RDS `$0.23`, ALB `$0.20`, VPC IPv4 `$0.12`, EC2/Secrets/KMS `$0.08`, Tax `$0.15`).
+>      - Bảng Cost Explorer đầy đủ nhiều ngày sẽ tiếp tục được bổ sung sau khi chạy tắt/bật ngoài giờ ổn định.
 
 ---
 

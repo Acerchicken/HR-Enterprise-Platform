@@ -140,11 +140,11 @@ resource "aws_security_group" "assistant" {
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description     = "Internal HTTP from App Runner VPC Connector"
+    description     = "Internal HTTP from ECS Fargate API Service"
     from_port       = 3100
     to_port         = 3100
     protocol        = "tcp"
-    security_groups = [aws_security_group.apprunner_connector.id]
+    security_groups = [aws_security_group.api.id]
   }
 
   egress {
