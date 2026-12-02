@@ -96,3 +96,23 @@ TV3 thao tác, TV4 bấm giờ và ghi biên bản `docs/test-report-failure`. M
     - Đã bổ sung quyền `cognito-idp:ListUsers` vào `worker_cognito_admin_policy`, `staging-readiness.md` F2, và `UC8 deploy.md` mục 3 (phục vụ `ListUsersCommand` khi đồng bộ tài khoản).
     - Đã gộp `origin/dev` sau PR #149, giải quyết conflict ở 3 file (`staging-readiness.md`, `app_runner.tf`, `sqs_worker.tf`), giữ cấu hình worker notification của `dev`.
     - Đã canh thẳng hàng cột theo `terraform fmt` cho các biến môi trường App Runner và cập nhật mô tả PR với tên bucket đầy đủ có suffix ngẫu nhiên `-${random_string.suffix.result}`.
+- **30/11/2026**:
+  - **N1 – Triển khai AWS Staging (ECS Fargate + ALB per L7, PR #165)**:
+    - Phát hiện tài khoản AWS mới bị hạn chế App Runner ("App Runner is no longer available to new customers"). Kích hoạt phương án dự phòng L7: chuyển API sang Amazon ECS Fargate (0,5 vCPU / 1 GB, 1–5 task qua autoscaling) sau Application Load Balancer (ALB).
+    - Thêm **ADR-19** ("API chạy trên ECS Fargate sau ALB") thay thế phần App Runner trong ADR-06 & ADR-12.
+    - Cấu hình CloudFront multi-origin: thêm ALB origin (`alb-api`, HTTP-only) và behavior `/api/*` với policy `Managed-CachingDisabled` và `Managed-AllViewerExceptHostHeader`. Giải quyết hoàn toàn lỗi Mixed Content và bảo đảm access token luôn truyền qua HTTPS.
+    - Giới hạn Security Group của ALB chỉ nhận ingress cổng 80 từ CloudFront managed prefix list `com.amazonaws.global.cloudfront.origin-facing` (`pl-31a34658`).
+    - Cấu hình `TRUST_PROXY=2` (CloudFront + ALB) để Express trích xuất chính xác IP gốc của client từ `X-Forwarded-For` phục vụ rate limiting (NFR-5) và audit logs.
+    - Bổ sung `health_check_grace_period_seconds = 60` cho service `api` trên ECS.
+    - Cập nhật workflow `.github/workflows/deploy-staging.yml`: thêm `aws ecs wait services-stable`, lược bỏ các bước polling App Runner cũ, kiểm tra health check qua endpoint CloudFront.
+    - Khởi tạo thành công S3 backend (`hr-platform-tfstate-staging-0nb2cc`) và DynamoDB lock table (`hr-platform-tflocks-staging`).
+    - `terraform apply` thành công toàn bộ tài nguyên staging (140+ resources).
+    - Kiểm tra endpoint public: `https://d2lu1u91xvflv5.cloudfront.net/api/v1/health` trả `HTTP 200 OK: {"status":"ok","version":"..."}`.
+    - Cập nhật tài liệu: `mapping.md`, `SAD-1-system-architecture.md`, `staging-readiness.md`, `SRS.md` (NFR-7.1 50 USD), `infra/README.md`.
+  - **N5b – Dashboard CloudWatch và Ngân sách (PR #164)**:
+    - Cập nhật `dashboard.tf`: chuyển đổi metric từ App Runner sang `AWS/ApplicationELB` (`RequestCount`, `TargetResponseTime`, `HTTPCode_Target_5XX_Count`) và `AWS/ECS` (`CPUUtilization`, `RunningTaskCount`).
+    - Bổ sung Metric Math `100 * (m_req - m_5xx) / m_req` hiển thị trực tiếp SLI 1 Availability % so với ngưỡng SLO 99,5%.
+    - Bổ sung widget Row 5 theo dõi backlog `OutboxPending` từ namespace `HRHelper`.
+    - Thống nhất ngân sách: chốt NFR-7.1 ở mức 50 USD/tháng khớp `budgets.tf`, làm rõ hạn mức thẻ thanh toán ~60 USD và quy trình tắt hạ tầng ngoài giờ demo.
+  - **N8 – Conditional MFA TOTP cho HR và ADMIN (PR #163)**:
+    - Đã tạo PR #163 với luồng `browser-conditional-otp` trên Keycloak. Tiếp tục hoàn thiện hợp nhất role composite `mfa-required` theo góp ý review của TV1.

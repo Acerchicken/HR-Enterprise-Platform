@@ -28,7 +28,7 @@ infra/
     ├── kms_secrets.tf       # KMS Key, random DB password, random FIELD_ENCRYPTION_KEY, Secrets Manager
     ├── rds.tf               # RDS PostgreSQL 16 db.t4g.micro, automated backup 7 ngày
     ├── ecr.tf               # ECR Repositories (hr-api, hr-web) & lifecycle policies
-    ├── app_runner.tf        # AWS App Runner API (VPC Connector, IAM roles, env & secrets)
+    ├── api.tf               # ECS Fargate Service & ALB cho API (ADR-19, thay thế App Runner)
     ├── sqs_worker.tf        # SQS Queue + DLQ, ECS Cluster & Fargate Service cho Worker
     ├── s3_cloudfront.tf     # S3 Bucket Frontend SPA & Docs, CloudFront Distribution (OAC)
     ├── cognito.tf           # Cognito User Pool, Web Client PKCE, 4 Groups & 4 Demo Users
@@ -56,14 +56,17 @@ Lấy thông tin `backend_config_snippet` từ output của bước bootstrap, m
 ```hcl
 terraform {
   backend "s3" {
-    bucket         = "<tên-bucket-tfstate-vừa-tạo>"
+    bucket         = "hr-platform-tfstate-staging-0nb2cc"
     key            = "staging/terraform.tfstate"
     region         = "ap-southeast-1"
-    dynamodb_table = "<tên-bảng-tflocks-vừa-tạo>"
+    dynamodb_table = "hr-platform-tflocks-staging"
     encrypt        = true
   }
 }
 ```
+
+> [!NOTE]
+> Backend S3 đã được khởi tạo và kích hoạt thành công trên tài khoản AWS staging với bucket `hr-platform-tfstate-staging-0nb2cc` và bảng DynamoDB `hr-platform-tflocks-staging`. Các thành viên khi làm việc chỉ cần chạy `terraform init` để đồng bộ state từ bucket này.
 
 ---
 
@@ -73,7 +76,7 @@ terraform {
 > **Quy ước nhóm:** Chỉ chạy `terraform apply` sau khi Trưởng nhóm (TV1) duyệt kết quả `terraform plan`. Không tự ý apply trực tiếp.
 
 ### 3.1. Lưu ý quan trọng cho lần triển khai đầu tiên (Bootstrap Deployment)
-Do **AWS App Runner** và **ECS Fargate Task Definition** yêu cầu image container đã tồn tại trong ECR (`hr-api:latest`), trong khi ECR repository mới được tạo lần đầu còn rỗng, quy trình triển khai lần đầu cần thực hiện theo 3 bước:
+Do **ECS Fargate API & Worker Task Definitions** yêu cầu image container đã tồn tại trong ECR (`hr-api:latest`), trong khi ECR repository mới được tạo lần đầu còn rỗng, quy trình triển khai lần đầu cần thực hiện theo 3 bước:
 
 ```bash
 cd infra/staging
@@ -133,36 +136,36 @@ Pipeline CI/CD `.github/workflows/deploy-staging.yml` hiện **chỉ chạy tay*
 1. Build image backend, gắn tag theo commit SHA (`${{ github.sha }}`) và `latest`.
 2. Push image lên ECR `hr-api`.
 3. Chạy database migration một lần bằng task ECS Fargate (`node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js`; image không còn npm/npx).
-4. Cập nhật App Runner API và ECS Worker trỏ sang image SHA mới.
+4. Cập nhật ECS Fargate API, Worker và Notification trỏ sang image SHA mới, chờ `aws ecs wait services-stable`.
 5. Build Web SPA với các biến môi trường của staging, đồng bộ file lên S3 và tạo invalidation trên CloudFront.
-6. Kiểm tra probe `GET /api/v1/health` để đảm bảo hệ thống phản hồi HTTP 200 OK.
+6. Kiểm tra probe `GET /api/v1/health` qua CloudFront HTTPS để đảm bảo hệ thống phản hồi HTTP 200 OK.
 
 ### 5.2. Khôi phục phiên bản trước (Rollback)
 Khi phiên bản mới gặp sự cố:
 1. Xác định commit SHA hoạt động ổn định trước đó (ví dụ: `abc1234`).
 2. Vào GitHub Actions -> chọn workflow **Deploy Staging** -> bấm **Run workflow**, nhập tham số `IMAGE_TAG = abc1234`.
-3. Pipeline sẽ trỏ lại App Runner và ECS sang image SHA cũ mà không cần build lại.
+3. Pipeline sẽ trỏ lại ECS API, Worker và Notification sang image SHA cũ mà không cần build lại.
 4. Nếu có migration lỗi, chạy ECS task revert: `node node_modules/typeorm/cli.js migration:revert -d dist/database/data-source.js`.
 
 ### 5.3. Quy trình tắt tạm thời Staging (Tiết kiệm ngân sách)
-Khi không có lịch demo hoặc ngoài giờ làm việc, thực hiện các thao tác sau để giảm chi phí về mức tối thiểu:
-1. **Tạm dừng ECS Worker:**
+Khi không có lịch demo hoặc ngoài giờ làm việc, thực hiện các thao tác sau để giảm chi phí về mức tối thiểu (chi phí cố định vẫn duy trì ~$32.90/tháng gồm ALB, 2 IPv4 ALB, storage RDS, Secrets/KMS, Dashboard, Route 53 hosted zone của Cloud Map; xem chi tiết tại `docs/cloud/mapping.md` mục 3):
+1. **Tạm dừng toàn bộ ECS Services (API, Worker, Notification; Assistant mặc định đã là 0):**
    ```bash
+   aws ecs update-service --cluster hr-platform-staging-cluster --service hr-platform-staging-api --desired-count 0
    aws ecs update-service --cluster hr-platform-staging-cluster --service hr-platform-staging-worker --desired-count 0
    aws ecs update-service --cluster hr-platform-staging-cluster --service hr-platform-staging-notification --desired-count 0
    ```
-   Event chờ trong SQS (giữ 4 ngày), bật lại thì gửi bù.
-2. **Tạm dừng App Runner API:**
-   Vào App Runner Console hoặc dùng AWS CLI bấm **Pause Service**.
-3. **Tạm dừng RDS PostgreSQL:**
+   Event chờ trong SQS (giữ 4 ngày), bật lại thì gửi bù. Nhờ `lifecycle { ignore_changes = [desired_count] }` trên API service, `terraform apply` sẽ không ghi đè lại `desired_count`.
+2. **Tạm dừng RDS PostgreSQL:**
    ```bash
    aws rds stop-db-instance --db-instance-identifier hr-platform-staging-db
    ```
-4. **Tạm dừng NAT instance** (sau khi đã dừng API và worker; public IP tự cấp được giải phóng nên không tính phí IPv4 khi dừng):
+   > **Lưu ý quan trọng:** AWS RDS chỉ giữ trạng thái `stopped` tối đa **7 ngày liên tục**, sau đó AWS sẽ **tự động khởi động lại DB instance**. Nếu không dùng quá 7 ngày, cần stop lại định kỳ (hoặc `terraform destroy` sau bảo vệ) để tránh phát sinh phí compute ngoài dự toán.
+3. **Tạm dừng NAT instance** (sau khi đã dừng API và worker; public IP tự cấp được giải phóng nên không tính phí IPv4 khi dừng):
    ```bash
    aws ec2 stop-instances --instance-ids $(terraform output -raw nat_instance_id)
    ```
-5. **Xóa toàn bộ hạ tầng (khi hoàn thành môn học):**
+4. **Xóa toàn bộ hạ tầng (khi hoàn thành môn học):**
    ```bash
    cd infra/staging
    terraform destroy
@@ -178,8 +181,9 @@ Sau khi chạy `terraform apply`, lấy các giá trị từ `terraform output` 
 |---|---|---|---|
 | `AWS_DEPLOY_ROLE_ARN` | Secret | `github_actions_role_arn` | IAM Role ARN để GitHub Actions assume qua OIDC |
 | `AWS_REGION` | Variable | `ap-southeast-1` (hoặc biến cấu hình) | AWS Region của staging |
-| `STAGING_API_BASE_URL` | Variable | `app_runner_service_url` (bỏ path `/api/v1`) | Base URL của App Runner API phục vụ health check |
-| `STAGING_API_URL` | Variable | `app_runner_service_url` + `/api/v1` | Endpoint API REST cung cấp cho Web bundle (`VITE_API_URL`) |
+| `STAGING_API_BASE_URL` | Variable | `https://${aws_cloudfront_distribution.web.domain_name}` | Base URL CloudFront phục vụ health check |
+| `STAGING_API_URL` | Variable | `api_url` (`https://${aws_cloudfront_distribution.web.domain_name}/api/v1`) | Endpoint API REST HTTPS cung cấp cho Web bundle (`VITE_API_URL`) |
+| `API_SERVICE_NAME` | Variable | `api_service_name` (`hr-platform-staging-api`) | Tên ECS service của API để trigger deploy |
 | `STAGING_OIDC_AUTHORITY` | Variable | `cognito_user_pool_endpoint` | URL OIDC Issuer của Cognito cung cấp cho Web (`VITE_OIDC_AUTHORITY`) |
 | `STAGING_OIDC_CLIENT_ID` | Variable | `cognito_client_id` | Cognito Web Client ID (`VITE_OIDC_CLIENT_ID`) |
 | `VITE_OIDC_LOGOUT_URL` | Variable | `oidc_logout_url` | URL đăng xuất Cognito Hosted UI |
@@ -200,32 +204,30 @@ Căn cứ quyết định của Nhóm trưởng (10/11/2026), hạ tầng AWS St
 | **2** | Kích hoạt S3 backend và tạo trước ECR Repository | TV3 (Bảo) | 15 phút | `terraform apply -target=aws_ecr_repository.api` thành công (chỉ giữ `hr-api`, web deploy lên S3) |
 | **3** | Build và push image khởi tạo (`:latest`) lên ECR | TV3 (Bảo) | 20 phút | ECR `hr-api` có ít nhất 1 image tag `:latest` |
 | **4** | Chạy `terraform plan` toàn bộ staging và gửi review | TV3 (Bảo) | 10 phút | Gửi dòng nguyên văn `Plan: N to add, 0 to change, 0 to destroy` cho TV1 duyệt trước khi chạy bước 5 |
-| **5** | Áp dụng hạ tầng staging (`terraform apply`) | TV3 (Bảo) | 25 phút | Toàn bộ 40+ tài nguyên AWS tạo thành công |
-| **6** | Cấu hình GitHub Actions Secrets & Variables | TV3 (Bảo) | 10 phút | Đủ 9 biến theo bảng mục 6 trong repo settings |
+| **5** | Áp dụng hạ tầng staging (`terraform apply`) | TV3 (Bảo) | 25 phút | Toàn bộ 40+ tài nguyên AWS tạo thành công (ECS Fargate + ALB per ADR-19) |
+| **6** | Cấu hình GitHub Actions Secrets & Variables | TV3 (Bảo) | 10 phút | Đủ các biến theo bảng mục 6 trong repo settings |
 | **7** | Kích hoạt tự động deploy hoặc chạy tay pipeline | TV3 & TV1 | 15 phút | Workflow `deploy-staging.yml` chạy qua và API health check 200 |
 | **8** | Chạy seed dữ liệu mẫu 2,000 nhân viên trên AWS RDS | TV1 (Dương) | 10 phút | DB RDS có đủ 2,000 nhân viên và 4 tài khoản demo |
 | **9** | Smoke test staging với 4 tài khoản | TV4 (Duy) | 45 phút | Đăng nhập 4 vai trò, thử luồng nghỉ phép và xem tài liệu |
 
 ### 7.2. Dự toán chi phí và lịch trình bật/tắt (2 tuần: Tuần 12 & 13)
 
-- **Dự toán tổng 2 tuần:** Dựa trên chi phí 24/7 (~$56.80 USD/tháng), khi chạy 2 tuần (14 ngày), chi phí danh định là **~$28.40 USD**.
-- **Chiến lược tiết kiệm tối đa:** Tắt NAT instance, ECS worker và RDS ngoài giờ demo/kiểm thử để chi phí thực tế xuống dưới **$15–20 USD**, đảm bảo cách xa hạn mức thẻ thanh toán (1.500.000 VNĐ ~ 60 USD).
+- **Dự toán tổng:** Xem chi tiết tại `docs/cloud/mapping.md` mục 3: chạy 24/7 danh định là **~$94.02 USD/tháng**; với quy trình tắt ngoài giờ demo (chi phí cố định ~$32.90 + biến đổi ~40–80h demo ~$3.35–$6.70), tổng dự toán cả tháng là **~$36.25 – $39.60 USD/tháng** (nằm dưới AWS Budgets 50 USD và hạn mức thẻ ~60 USD).
 - **Lịch trình bật/tắt cụ thể:**
   - *Giờ bật (Active hours):* 08:30 – 18:00 các ngày kiểm thử và buổi báo cáo/bảo vệ đồ án.
   - *Quy trình tắt cuối ngày (18:00):* Thực hiện tuần tự theo mục 5.3:
-    1. Dừng ECS Worker (`desired-count = 0`).
-    2. Pause service AWS App Runner.
-    3. Stop RDS PostgreSQL (`aws rds stop-db-instance`).
-    4. Stop NAT instance (`aws ec2 stop-instances`).
-  - *Quy trình bật lại đầu ngày:* Khởi động theo thứ tự: NAT instance -> RDS instance (chờ available) -> Resume App Runner -> Bật lại ECS Worker và Notification (`desired-count = 1`).
+    1. Dừng các ECS services: `aws ecs update-service --cluster hr-platform-staging-cluster --service hr-platform-staging-api --desired-count 0`, tương tự cho worker, notification, assistant.
+    2. Stop RDS PostgreSQL (`aws rds stop-db-instance --db-instance-identifier hr-platform-staging-db`). *(Lưu ý: RDS sẽ tự bật lại sau 7 ngày bị stop).*
+    3. Stop NAT instance (`aws ec2 stop-instances --instance-ids <nat_instance_id>`).
+  - *Quy trình bật lại đầu ngày:* Khởi động theo thứ tự: NAT instance -> RDS instance (chờ available) -> Scale ECS services lại (`desired-count = 1` cho API, worker và notification).
 
 ### 7.3. Kịch bản diễn tập Rollback (Tuần 12)
 
-Nhóm sẽ thực hiện một lượt diễn tập rollback có kiểm soát trong Tuần 12 mà không cần tạo commit lỗi hay dùng nhánh test (vì GitHub OIDC deploy role chỉ tin cậy nhánh `dev`):
+Nhóm sẽ thực hiện một lượt diễn tập rollback có kiểm soát trong Tuần 12 mà không cần tạo commit lỗi hay dùng nhánh test:
 1. Nhóm deploy một commit mới trên nhánh `dev` qua workflow Deploy Staging như bình thường và kiểm tra hệ thống hoạt động ổn định với version mới.
 2. Để diễn tập rollback: TV3 vào GitHub Actions -> chọn workflow **Deploy Staging** -> bấm **Run workflow** (kích hoạt thủ công `workflow_dispatch`), nhập tham số `IMAGE_TAG` là commit SHA của bản build trước đó.
-3. Pipeline sẽ trỏ lại App Runner API và ECS Worker sang image SHA cũ mà không cần build lại image.
-4. Đo thời gian App Runner và ECS Worker cập nhật xong, TV4 kiểm tra lại endpoint `/health` và giao diện web để xác nhận hệ thống đã khôi phục về trạng thái ổn định trong vòng < 5 phút.
+3. Pipeline sẽ trỏ lại ECS API, Worker và Notification sang image SHA cũ mà không cần build lại image.
+4. Đo thời gian ECS API và Worker cập nhật xong (`services-stable`), TV4 kiểm tra lại endpoint `/health` và giao diện web để xác nhận hệ thống đã khôi phục về trạng thái ổn định trong vòng < 5 phút.
 
 ### 7.4. Kế hoạch dọn dẹp hoàn toàn sau Tuần 13 (Teardown)
 
