@@ -132,7 +132,7 @@ Do tài khoản AWS mới mặc định nằm trong **Amazon SES Sandbox**:
 ## 5. Hướng dẫn Deploy, Rollback và Tắt Staging để tiết kiệm chi phí
 
 ### 5.1. Triển khai ứng dụng (Deploy)
-Pipeline CI/CD `.github/workflows/deploy-staging.yml` hiện **chỉ chạy tay** (Actions → Deploy Staging → Run workflow; input `image_tag`, `run_seed`, `skip_migration`). Thêm lại trigger `push` vào `dev` khi staging chạy ổn (tuần 12). Các bước:
+Pipeline CI/CD `.github/workflows/deploy-staging.yml` tự chạy khi có commit vào `dev` (trừ commit chỉ đổi `docs/**`, `*.md`; bật lại từ tuần 13, L4) và vẫn chạy tay được (Actions → Deploy Staging → Run workflow; input `image_tag`, `run_seed`, `skip_migration`). Hai lần chạy không chồng nhau (`concurrency: deploy-staging`). Các bước:
 1. Build image backend, gắn tag theo commit SHA (`${{ github.sha }}`) và `latest`.
 2. Push image lên ECR `hr-api`.
 3. Chạy database migration một lần bằng task ECS Fargate (`node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js`; image không còn npm/npx).
@@ -246,5 +246,5 @@ Ngay sau buổi bảo vệ đồ án kết thúc (sau ngày 7/12/2026):
 
 ### 7.5. Quản lý Workflow Deploy trong giai đoạn chuyển tiếp
 
-- Từ Tuần 10 đến hết Tuần 11: Workflow `.github/workflows/deploy-staging.yml` chỉ được kích hoạt thủ công (`workflow_dispatch`), không tự động chạy khi merge vào `dev` để tránh gây báo lỗi đỏ cho các PR code và docs.
+- Từ Tuần 10 đến hết Tuần 12: Workflow `.github/workflows/deploy-staging.yml` chỉ được kích hoạt thủ công (`workflow_dispatch`), không tự động chạy khi merge vào `dev` để tránh gây báo lỗi đỏ cho các PR code và docs. Từ tuần 13 (L4) tự chạy khi merge vào `dev`.
 - Khi hạ tầng AWS sẵn sàng ở đầu Tuần 12: TV3 sẽ bật lại trigger tự động `push: branches: [dev]` trong workflow.
