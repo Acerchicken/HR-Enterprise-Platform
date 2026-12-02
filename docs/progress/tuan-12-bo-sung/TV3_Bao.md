@@ -96,6 +96,12 @@ TV3 thao tác, TV4 bấm giờ và ghi biên bản `docs/test-report-failure`. M
     - Đã bổ sung quyền `cognito-idp:ListUsers` vào `worker_cognito_admin_policy`, `staging-readiness.md` F2, và `UC8 deploy.md` mục 3 (phục vụ `ListUsersCommand` khi đồng bộ tài khoản).
     - Đã gộp `origin/dev` sau PR #149, giải quyết conflict ở 3 file (`staging-readiness.md`, `app_runner.tf`, `sqs_worker.tf`), giữ cấu hình worker notification của `dev`.
     - Đã canh thẳng hàng cột theo `terraform fmt` cho các biến môi trường App Runner và cập nhật mô tả PR với tên bucket đầy đủ có suffix ngẫu nhiên `-${random_string.suffix.result}`.
+- **29/11/2026**:
+  - Cả hai PR #150 (`infra/idp-hardening`) và #151 (`infra/profile-files`) đã được Trưởng nhóm Dương review và merge vào `dev`.
+  - Hoàn thành nhiệm vụ N8 và mở PR `infra/idp-mfa`:
+    - Cấu hình luồng xác thực `browser-conditional-otp` trong `keycloak/realm-hr.json` với chính sách chuẩn TOTP (6 số, 30 giây, HmacSHA1).
+    - Thiết lập Conditional OTP theo vai trò (`conditional-user-role`): bắt buộc đăng ký và nhập mã TOTP đối với role `hr` và `admin` (AC-8.5.1, AC-8.5.2, NFR-5.4, FR-8.5). Nhân viên thông thường (`employee`) không bị hỏi mã OTP trừ khi tự kích hoạt (AC-8.5.3).
+    - Cập nhật tài liệu kiểm thử và hướng dẫn vận hành trong `docs/features/UC8-authentication/deploy.md`.
 - **30/11/2026**:
   - **N1 – Triển khai AWS Staging (ECS Fargate + ALB per L7, PR #165)**:
     - Phát hiện tài khoản AWS mới bị hạn chế App Runner ("App Runner is no longer available to new customers"). Kích hoạt phương án dự phòng L7: chuyển API sang Amazon ECS Fargate (0,5 vCPU / 1 GB, 1–5 task qua autoscaling) sau Application Load Balancer (ALB).
@@ -116,3 +122,11 @@ TV3 thao tác, TV4 bấm giờ và ghi biên bản `docs/test-report-failure`. M
     - Thống nhất ngân sách: chốt NFR-7.1 ở mức 50 USD/tháng khớp `budgets.tf`, làm rõ hạn mức thẻ thanh toán ~60 USD và quy trình tắt hạ tầng ngoài giờ demo.
   - **N8 – Conditional MFA TOTP cho HR và ADMIN (PR #163)**:
     - Đã tạo PR #163 với luồng `browser-conditional-otp` trên Keycloak. Tiếp tục hoàn thiện hợp nhất role composite `mfa-required` theo góp ý review của TV1.
+- **30/11 – 01/12/2026**:
+  - Cập nhật PR #163 theo góp ý review của Trưởng nhóm Dương:
+    - Tách cấu hình Conditional OTP thành **2 subflow `CONDITIONAL` loại trừ nhau** trong `browser-conditional-otp-forms` (dùng composite role `mfa-required` cho `hr` và `admin`):
+      1. `otp-by-role`: `conditional-user-role` (`mfa-required`, `REQUIRED`) → `auth-otp-form` (`REQUIRED`).
+      2. `otp-self-enrolled`: `conditional-user-role` (`mfa-required`, `negate: true`, `REQUIRED`) + `conditional-user-configured` (`REQUIRED`) → `auth-otp-form` (`REQUIRED`).
+      Nhờ 2 nhánh loại trừ nhau, người có cả `hr` và `admin` chỉ bị hỏi OTP đúng 1 lần; nhân viên tự bật TOTP trong Account Console vẫn bị hỏi mã; nhân viên chưa bật OTP vào thẳng (đúng AC-8.5.1 → AC-8.5.3).
+    - Sửa tên provider `identity-provider-redirector` và bỏ các trường `id` tĩnh trong `authenticationFlows` / `authenticatorConfig` để Keycloak 26 tự sinh UUID (tránh lỗi cột `ID VARCHAR(36)` khi import realm).
+    - Cập nhật tài liệu docs-as-code: `docs/features/UC8-authentication/requirements.md` (AC-8.5.4 chờ kiểm chứng staging), `test.md`, `docs/requirements/SRS.md` (FR-8.5 trạng thái Một phần), và bảng trạng thái trong `docs/progress/tuan-12-bo-sung/README.md`.
