@@ -55,7 +55,7 @@ trên staging là phần của TV3 (mục 3).
   `feat/uc8-roles-from-db`, đối chiếu nhóm `hr`, `admin` trên IdP với `iam.role_assignment` và thêm dòng còn thiếu (seed đã có 4
   tài khoản demo).
 - **ADMIN đầu tiên** (môi trường mới, ADR-18): `npm run grant-admin -- <email công ty>` (local) hoặc
-  `node dist/database/grant-admin.js <email>` bằng task ECS một lần (staging; App Runner không vào container được,
+  `node dist/database/grant-admin.js <email>` bằng task ECS một lần (staging; không dùng exec vào container,
   lệnh ở [staging-readiness mục 5](../../cloud/staging-readiness.md#5-lệnh-chạy-một-lần-trên-staging)). Người đó phải có hồ sơ chưa nghỉ việc. Seed local đã
   có `admin@hr.local`.
 - **Local:** Keycloak chỉ import `realm-hr.json` khi realm chưa có, nên sau khi đổi file realm (ví dụ `passwordPolicy`, chống dò mật khẩu ở #150) phải tạo lại

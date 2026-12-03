@@ -157,7 +157,7 @@ Index `ix_role_assignment_role (role)` cho trang Phân quyền. API chỉ ghi `H
 ### `iam.rate_limit_counter`
 
 Bộ đếm giới hạn tần suất theo **ngày** (NFR-5.21, UC1 FR-1.14). Giới hạn theo phút, giờ đếm trong bộ nhớ từng instance; giới
-hạn ngày cần đúng khi App Runner chạy nhiều instance nên đếm ở đây (ADR-07 không dùng Redis). Không có dữ liệu nghiệp vụ;
+hạn ngày cần đúng khi API chạy nhiều task ECS nên đếm ở đây (ADR-07 không dùng Redis). Không có dữ liệu nghiệp vụ;
 `RateLimitService` thỉnh thoảng xóa cửa sổ cũ hơn 2 ngày.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |

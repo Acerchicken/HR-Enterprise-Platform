@@ -65,7 +65,7 @@ Phần giao diện dùng chung (nav bar, trang chủ, popup hồ sơ, màu, các
 | Môi trường | Cách chạy | Ghi chú |
 |---|---|---|
 | Local | `docker compose up -d --build` ở gốc repo: PostgreSQL, Keycloak (8080), RabbitMQ, Mailpit (8025), API (3000), worker, seed, web (5173) | Image API tự chạy migration trước khi khởi động (`backend/Dockerfile`). Seed sinh ~2.000 nhân viên |
-| Staging (AWS, tuần 12–13) | Workflow **Deploy Staging** (chạy tay): build image theo commit SHA, chạy migration bằng task ECS, cập nhật App Runner và worker, đồng bộ web lên S3 + CloudFront, kiểm `GET /api/v1/health` | Chi tiết, rollback, tắt staging: [`infra/README.md`](../../infra/README.md) mục 5 |
+| Staging (AWS, tuần 12–13) | Workflow **Deploy Staging** (chạy tay): build image theo commit SHA, chạy migration bằng task ECS, cập nhật ECS (API, worker, notification, assistant), đồng bộ web lên S3 + CloudFront, kiểm `GET /api/v1/health` | Chi tiết, rollback, tắt staging: [`infra/README.md`](../../infra/README.md) mục 5 |
 
 Biến môi trường đầy đủ: [`configuration.md`](../development/configuration.md). Rollback chung: chạy lại Deploy Staging với
 `IMAGE_TAG` của commit trước; migration lỗi thì chạy task `migration:revert`.

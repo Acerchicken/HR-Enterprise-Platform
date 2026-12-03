@@ -10,7 +10,7 @@ Toàn bộ cấu hình đọc từ biến môi trường (12-factor). Backend đ
 ## 1. Cách đọc bảng
 
 - **Mặc định**: giá trị code dùng khi biến không được đặt. Mặc định chỉ hợp cho máy dev.
-- **Staging**: giá trị trên AWS. API chạy App Runner, biến đặt trong `infra/staging/app_runner.tf`; secret lấy từ AWS Secrets
+- **Staging**: giá trị trên AWS. API chạy ECS Fargate sau ALB và CloudFront (ADR-19), biến đặt trong `infra/staging/api.tf`; secret lấy từ AWS Secrets
   Manager. Frontend build trong `.github/workflows/deploy-staging.yml`.
 - **Bắt buộc**:
   - **Có**: thiếu thì process không khởi động (`Cấu hình không hợp lệ: ...`, chỉ in tên biến, không in giá trị).
@@ -32,9 +32,9 @@ qua bằng `ALLOW_DEV_SECRETS=true`.
 | `NODE_ENV` | `development` | `production` | Staging | Tất cả | `production` bật kiểm tra secret và cấm `AUTH_MODE=dev` |
 | `PORT` | `3000` | `var.api_container_port` | Không | API | Cổng HTTP |
 | `CORS_ORIGIN` | `http://localhost:5173` | `https://<domain CloudFront>` | Staging | API | Origin web được gọi API; nhiều origin cách nhau dấu phẩy |
-| `TRUST_PROXY` | `0` | `1` (App Runner) | Không | API | Số lớp proxy trước API (Express `trust proxy`), để `req.ip` trong audit và rate limit là IP người dùng. Số nguyên 0–5; không đặt cao hơn số proxy thật, nếu không người dùng giả được IP bằng `X-Forwarded-For` (F5) |
+| `TRUST_PROXY` | `0` | `2` (CloudFront → ALB, ADR-19) | Không | API | Số lớp proxy trước API (Express `trust proxy`), để `req.ip` trong audit và rate limit là IP người dùng. Số nguyên 0–5; không đặt cao hơn số proxy thật, nếu không người dùng giả được IP bằng `X-Forwarded-For` (F5) |
 | `LOG_FORMAT` | `text` (dev), `json` (khi `NODE_ENV=production`) | `json` (mặc định) | Không | API, Worker | `json`: một dòng JSON mỗi log có `traceId`, `level`, `context`, `version`, kèm access log mỗi request (method, đường dẫn không query, status, `durationMs`) và metric dạng CloudWatch EMF (NFR-8.1, NFR-8.2) |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | (không có: tắt truy vết) | API: `http://localhost:4317` + `OTEL_EXPORTER_OTLP_PROTOCOL=grpc` (collector của App Runner); task ECS: `http://127.0.0.1:4318` (container phụ ADOT). Gửi sang X-Ray, xem `infra/staging/tracing.tf` | Không | API, Worker, Notification, Assistant | Bật OpenTelemetry (ADR-15 bước 4), gửi trace qua OTLP/HTTP, ví dụ `http://jaeger:4318`; API đặt thêm `OTEL_EXPORTER_OTLP_PROTOCOL=grpc` để gửi qua gRPC (docker-compose profile `observability`). Một trace đi từ request qua outbox (`leave.outbox.trace_context`), queue (`traceparent`) tới service nhận event. Biến chuẩn khác của OpenTelemetry dùng được: `OTEL_SERVICE_NAME` (mặc định `hr-api`, `hr-worker`, `hr-notification`, `hr-assistant`), `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG`, `OTEL_SDK_DISABLED=true`. Log JSON có thêm `otelTraceId` khi bật |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | (không có: tắt truy vết) | mọi task ECS (kể cả API): `http://127.0.0.1:4318` (container phụ ADOT). Gửi sang X-Ray, xem `infra/staging/tracing.tf` | Không | API, Worker, Notification, Assistant | Bật OpenTelemetry (ADR-15 bước 4), gửi trace qua OTLP/HTTP, ví dụ `http://jaeger:4318`; API đặt thêm `OTEL_EXPORTER_OTLP_PROTOCOL=grpc` để gửi qua gRPC (docker-compose profile `observability`). Một trace đi từ request qua outbox (`leave.outbox.trace_context`), queue (`traceparent`) tới service nhận event. Biến chuẩn khác của OpenTelemetry dùng được: `OTEL_SERVICE_NAME` (mặc định `hr-api`, `hr-worker`, `hr-notification`, `hr-assistant`), `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG`, `OTEL_SDK_DISABLED=true`. Log JSON có thêm `otelTraceId` khi bật |
 | `APP_VERSION` | `dev` | Commit SHA (build-arg trong `deploy-staging.yml`) | Không | API, Worker | Trả ở `GET /health` (`version`) và có trong mọi dòng log JSON (NFR-8.5) |
 | `ALLOW_DEV_SECRETS` | (không đặt) | **không đặt** | Không | Tất cả | `true` cho phép chạy `production` với khóa dev. **Chỉ** docker-compose local |
 
@@ -190,7 +190,7 @@ Staging đặt trong bước build của `deploy-staging.yml`.
 
 | Biến | Mặc định | Staging | Ý nghĩa |
 |---|---|---|---|
-| `VITE_API_URL` | `http://localhost:3000/api/v1` | URL App Runner + `/api/v1` | Địa chỉ API |
+| `VITE_API_URL` | `http://localhost:3000/api/v1` | `https://<domain CloudFront>/api/v1` (cùng domain với web) | Địa chỉ API |
 | `VITE_AUTH_MODE` | `oidc` | `oidc` | `dev`: màn hình chọn tài khoản demo (backend cũng phải `AUTH_MODE=dev`) |
 | `VITE_OIDC_AUTHORITY` | `http://localhost:8080/realms/hr` | Issuer Cognito | Địa chỉ IdP |
 | `VITE_OIDC_CLIENT_ID` | `hr-web` | Id client web Cognito | |
@@ -203,7 +203,7 @@ Staging đặt trong bước build của `deploy-staging.yml`.
 | Docker local (`docker compose up`) | `docker-compose.yml` | `NODE_ENV=production` + `ALLOW_DEV_SECRETS=true`, Keycloak, RabbitMQ, Mailpit |
 | Chạy từng phần (hot reload) | `backend/.env` (chép từ `.env.example`), `frontend/.env.local` | `NODE_ENV=development` |
 | Test e2e | Biến môi trường của shell; `app.e2e-spec.ts` tự đặt `AUTH_MODE=dev` | Không đặt biến queue thì `none`. Nhóm test kho tài liệu chạy với S3Mock khi có `STORAGE_BUCKET`, không có thì dùng bucket giả trong bộ nhớ |
-| Staging AWS | `infra/staging/app_runner.tf`, Secrets Manager, `deploy-staging.yml` | Không có `ALLOW_DEV_SECRETS` |
+| Staging AWS | `infra/staging/api.tf`, Secrets Manager, `deploy-staging.yml` | Không có `ALLOW_DEV_SECRETS` |
 
 ## 5. Điểm còn thiếu trên staging
 
