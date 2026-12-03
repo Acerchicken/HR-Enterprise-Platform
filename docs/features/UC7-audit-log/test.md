@@ -39,7 +39,7 @@ hiệu năng tra cứu đo với dữ liệu lớn.
 
 - `hr@hr.local`, `admin@hr.local` tra cứu; `employee@hr.local`, `manager@hr.local` bị chặn.
 - Hiệu năng NFR-2.4: sinh ~3,75 triệu bản ghi audit giả bằng `INSERT … SELECT generate_series` trên database riêng cho load test
-  (không chạy trên staging đang demo).
+  (không chạy trên staging đang demo). Script và kết quả: [audit-volume-report.md](../../testing/audit-volume-report.md).
 
 ## 5. Cách chạy
 

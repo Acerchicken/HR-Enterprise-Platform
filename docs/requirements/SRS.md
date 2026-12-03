@@ -357,7 +357,7 @@ khi instance vừa khởi động.
 | NFR-2.1 | Chịu tải thiết kế liên tục | 50 request/giây trong 15 phút, khoảng 500 người dùng đồng thời, tỉ lệ lỗi < 0,1% | Load test tuần 11 | Kế hoạch tuần 11 |
 | NFR-2.2 | Tăng 5 lần (10.000 nhân viên, 250 request/giây) chỉ bằng thêm instance hoặc nâng cấp database, không đổi kiến trúc | Đạt NFR-1.1, NFR-1.2 khi đã tăng tài nguyên | Load test với seed 10.000 nhân viên; review kiến trúc | Kế hoạch tuần 11 |
 | NFR-2.3 | API không giữ trạng thái phiên trong bộ nhớ, để thêm hoặc bớt instance không làm người dùng mất phiên | Mọi request tự mang JWT | Review code; tắt 1 instance trong load test | Đã có |
-| NFR-2.4 | Dữ liệu tích lũy không làm chậm truy vấn | Tra cứu audit theo đối tượng hoặc khoảng thời gian p95 < 1 s với 3 năm dữ liệu (~3,75 triệu bản ghi) | Seed audit giả lập rồi đo | Chưa có |
+| NFR-2.4 | Dữ liệu tích lũy không làm chậm truy vấn | Tra cứu audit theo đối tượng hoặc khoảng thời gian p95 < 1 s với 3 năm dữ liệu (~3,75 triệu bản ghi) | Seed audit giả lập rồi đo | Đạt ở local 2/12 (p95 chậm nhất 404 ms, lọc 1 năm); chưa đo staging. [Biên bản](../testing/audit-volume-report.md) |
 
 ### 6.4 NFR-3 – Sẵn sàng và chịu lỗi
 
