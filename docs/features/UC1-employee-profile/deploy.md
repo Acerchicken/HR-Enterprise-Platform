@@ -48,6 +48,10 @@
 5. Nhân viên tải một CV thử, gửi yêu cầu; HR duyệt, tải xuống; HR xóa: object có tag `deleted=true`.
 6. Gọi 21 lần tìm kiếm trong một phút bằng một tài khoản: lần 21 trả 429 kèm `Retry-After`.
 
+**Kết quả kiểm tra staging (02/12/2026):**
+- Đạt F3 (mục 5 — upload & download file hồ sơ): tài khoản `hr@hr.local` tải lên `cv-demo.pdf` trên `/employees/12e01c85-680a-4474-9fbb-dd447160d564/cv` và tải xuống HTTP 200 (`696 B`, [ảnh f3-profile-file.png](../../cloud/evidence/f3-profile-file.png)). `head_object` trên S3 `profiles/12e01c85-680a-4474-9fbb-dd447160d564/7088f4b4-4491-4276-9eab-0fac29ee3621` xác nhận mã hóa SSE-KMS (`aws:kms`).
+- Email ở mục 4: đã sửa IAM `worker_ses_policy` trong `infra/staging/ses_alarms.tf` (`var.sender_email`) và apply; đang chờ xác minh link SES trong hộp thư `<email người gửi staging>`.
+
 ## 6. Rollback và sự cố
 
 - **Khóa mã hóa:** không đổi `FIELD_ENCRYPTION_KEY` khi chưa có quy trình xoay khóa (ADR-08). Đổi khóa thì dữ liệu cũ không

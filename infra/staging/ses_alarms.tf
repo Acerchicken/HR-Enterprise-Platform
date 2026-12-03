@@ -23,7 +23,14 @@ resource "aws_iam_policy" "worker_ses_policy" {
           "ses:SendEmail",
           "ses:SendRawEmail"
         ]
-        Resource = aws_ses_email_identity.sender.arn
+        # In SES Sandbox, AWS checks IAM against both sender and verified recipient identities;
+        # scope strictly by ses:FromAddress so only the verified staging sender can be used.
+        Resource = "arn:aws:ses:${var.aws_region}:${data.aws_caller_identity.current.account_id}:identity/*"
+        Condition = {
+          StringEquals = {
+            "ses:FromAddress" = var.sender_email
+          }
+        }
       }
     ]
   })
