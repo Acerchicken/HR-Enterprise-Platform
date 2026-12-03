@@ -2,6 +2,10 @@
 
 > Tài liệu kiểm thử: kiểm chứng NFR-5 và ma trận phân quyền trong [SRS](../requirements/SRS.md). Bộ tài liệu: [`docs/README.md`](../README.md).
 
+- **Phạm vi (rà 3/12/2026):** bảng này viết ở tuần 9, chỉ phủ các API có tới lúc đó (UC1 bản đầu, UC2 cơ bản, luồng nghỉ phép
+  5 bước). Các API thêm sau chưa có ca: yêu cầu cập nhật hồ sơ và file hồ sơ (UC1), điều chuyển (UC2), HR duyệt thêm, hủy đơn
+  đã duyệt, người duyệt thay, số dư, ngày lễ (UC3/UC4), kho tài liệu (UC5), trợ lý và cấu hình trợ lý (UC6), tài khoản và vai
+  trò (UC8). Danh sách API hiện tại: [ma trận phân quyền](../security/access-control-matrix.md) và [`openapi.yaml`](../openapi.yaml).
 - **Nguyên tắc:** Các API (trừ Health) đều yêu cầu token. Ca bị chặn đối với các API cho phép mọi Role sẽ được kiểm thử bằng thao tác không gửi token (401) hoặc thao tác ngoài phạm vi dữ liệu (403).
 
 ## 1. Hệ thống & Audit Log
@@ -21,7 +25,7 @@
 | **SEC-08** | Phòng ban - Xem cây | Không token | `GET /api/v1/departments/tree` | `401 Unauthorized`. |
 | **SEC-09** | Phòng ban - Xem chi tiết | `hr` | `GET /api/v1/departments/{id}` | `200 OK`, trả về chi tiết phòng ban. |
 | **SEC-10** | Phòng ban - Xem chi tiết | Không token | `GET /api/v1/departments/{id}` | `401 Unauthorized`. |
-| **SEC-11** | Phòng ban - Tạo | `admin` | `POST /api/v1/departments` (Body: `{"name": "IT", "code": "IT01", "office": "Hanoi"}`) | `201 Created`, tạo thành công. |
+| **SEC-11** | Phòng ban - Tạo | `admin` | `POST /api/v1/departments` (Body: `{"unitType": "DEPARTMENT", "parentId": "<UUID đơn vị cha>", "name": "IT", "code": "IT01", "office": "Hanoi"}`; từ UC2 bắt buộc loại đơn vị và đơn vị cha, ADR-14) | `201 Created`, tạo thành công. |
 | **SEC-12** | Phòng ban - Tạo | `employee` | `POST /api/v1/departments` | `403 Forbidden`. |
 | **SEC-13** | Phòng ban - Cập nhật | `hr` | `PATCH /api/v1/departments/{id}` (Body: `{"name": "HR"}`) | `200 OK`, cập nhật thành công. |
 | **SEC-14** | Phòng ban - Cập nhật | `manager` | `PATCH /api/v1/departments/{id}` | `403 Forbidden`. |
@@ -39,7 +43,7 @@
 | **SEC-22** | Hồ sơ - Tạo mới | `admin` | `POST /api/v1/employees` | `403 Forbidden`, admin không được cấp quyền. |
 | **SEC-23** | Hồ sơ - Xem cơ bản | `employee` | `GET /api/v1/employees/{id_khác}` | `200 OK`, chỉ thấy cấp danh bạ. |
 | **SEC-24** | Hồ sơ - Xem cơ bản | Không token | `GET /api/v1/employees/{id}` | `401 Unauthorized`. |
-| **SEC-25** | Hồ sơ - Cập nhật | `employee` | `PATCH /api/v1/employees/{id_của_mình}` (Body: `{"phone": "0912345678"}`) | `200 OK`, cập nhật thành công. |
+| **SEC-25** | Hồ sơ - Cập nhật | `employee` | `PATCH /api/v1/employees/{id_của_mình}` (Body: `{"phone": "0912345678", "version": <hiện tại>}`) | `403 Forbidden` (từ UC1 #86: chỉ HR sửa thẳng; nhân viên gửi `POST /api/v1/employees/{id}/change-requests`, HR duyệt, FR-1.2, FR-1.9). |
 | **SEC-26** | Hồ sơ - Cập nhật | `employee` | `PATCH /api/v1/employees/{id_người_khác}` | `403 Forbidden`, không được sửa hồ sơ người khác. |
 | **SEC-27** | Danh bạ - Cấp dưới | `manager` | `GET /api/v1/employees/{id}/direct-reports` | `200 OK`, trả danh sách cấp dưới. |
 | **SEC-28** | Danh bạ - Cấp dưới | Không token | `GET /api/v1/employees/{id}/direct-reports` | `401 Unauthorized`. |
