@@ -2,7 +2,7 @@
 # Trợ lý chính sách (UC6, ADR-15, ADR-16) trên staging: staging-readiness F4.
 # Assistant service (services/assistant) chạy trên ECS Fargate trong subnet private:
 #   - nhận event document.* từ SQS riêng (API đẩy qua outbox), tải file từ S3, tạo index FTS + pgvector trong schema assistant;
-#   - API (App Runner, qua VPC connector) gọi POST /internal/answers tại assistant.<namespace>:3100 (Cloud Map, DNS private).
+#   - API (task ECS Fargate) gọi POST /internal/answers tại assistant.<namespace>:3100 (Cloud Map, DNS private).
 # Mặc định desired_count = 0 để không tốn tiền (0,5 vCPU, 2 GB); bật khi demo theo UC6 deploy.md mục 4a:
 #   aws ecs update-service --cluster <cluster> --service <project>-<env>-assistant --desired-count 1
 # Terraform bỏ qua thay đổi desired_count (lifecycle) để lệnh bật, tắt tay không bị apply sau ghi đè.
@@ -136,6 +136,8 @@ resource "aws_service_discovery_service" "assistant" {
 # ---- Mạng ----
 resource "aws_security_group" "assistant" {
   name        = "${var.project_name}-${var.environment}-assistant-sg"
+  # description giữ nguyên chữ "App Runner VPC connector": đổi description của security group buộc Terraform tạo lại nó.
+  # Thực tế cổng 3100 chỉ nhận từ security group của task API (ECS, ADR-19).
   description = "Assistant service, port 3100 reachable only from the App Runner VPC connector"
   vpc_id      = aws_vpc.main.id
 

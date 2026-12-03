@@ -7,8 +7,8 @@ Căn cứ chính: Bộ luật Lao động 2019 (Điều 111–115) và Luật B�
 
 ## 1. Danh mục loại phép
 
-Cột "Mã" dùng cho `leave.leave_type.code` (tối đa 20 ký tự) trong API. Seed hiện có `ANNUAL`, `SICK`, `MARRIAGE`, `UNPAID`;
-các mã còn lại TV1 bổ sung khi đưa vào hệ thống.
+Cột "Mã" dùng cho `leave.leave_type.code` (tối đa 20 ký tự) trong API. Cả 8 mã dưới đây đã có trong hệ thống (migration
+`LeaveRules` và seed, UC3/UC4 PR #120), kèm cấu hình số ngày, giấy tờ và "Cần HR duyệt thêm".
 
 | Mã | Tên | Số ngày tối đa | Có lương hay không | Giấy tờ cần nộp | Cần HR duyệt thêm (BR-16) |
 |---|---|---|---|---|---|

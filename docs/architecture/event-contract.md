@@ -198,7 +198,7 @@ interface `EventBus` (publish) và `EventConsumer` (consume) trong `backend/src/
 - Không có exchange: API gửi thẳng vào queue chính (`SQS_QUEUE_URL`), notification service long polling 20 giây, tối đa 10 message/lần.
 - Xử lý xong thì xóa message; lỗi thì **không xóa**, message hiện lại sau visibility timeout.
 - Nếu đổi sang queue FIFO (URL đuôi `.fifo`), code tự đặt `MessageGroupId = leave` và `MessageDeduplicationId` = id event.
-- Quyền gửi/nhận lấy từ IAM role của App Runner (API) và ECS task (notification, worker), không dùng access key.
+- Quyền gửi/nhận lấy từ IAM role của task ECS (API) và ECS task (notification, worker), không dùng access key.
 - Event tài khoản (`identity.*`) gửi vào queue riêng `SQS_IDENTITY_QUEUE_URL`, worker của backend nghe; FIFO: `MessageGroupId = identity`.
   Chưa đặt biến này thì API bỏ qua event tài khoản như event tài liệu. Terraform cho queue này: PR riêng của notification service.
 - Event tài liệu (`Document*`) gửi vào queue riêng `SQS_ASSISTANT_QUEUE_URL` (`backend/src/messaging/routing.ts`); chưa đặt

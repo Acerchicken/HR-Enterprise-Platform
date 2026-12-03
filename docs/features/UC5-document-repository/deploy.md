@@ -17,10 +17,10 @@
 
 | Biến | Local (S3Mock) | Staging (S3) | Thiếu thì sao |
 |---|---|---|---|
-| `STORAGE_BUCKET` | `hr-documents` | Bucket do Terraform tạo (`app_runner.tf` đã đặt) | Tạo, thêm phiên bản, xác nhận, tải xuống trả 503; danh sách, chi tiết, quản lý metadata vẫn 200; chức năng khác vẫn chạy |
+| `STORAGE_BUCKET` | `hr-documents` | Bucket do Terraform tạo (`api.tf` đã đặt) | Tạo, thêm phiên bản, xác nhận, tải xuống trả 503; danh sách, chi tiết, quản lý metadata vẫn 200; chức năng khác vẫn chạy |
 | `STORAGE_ENDPOINT` | `http://s3mock:9090` (hoặc `http://localhost:9090` khi chạy ngoài Docker) | Để trống | – |
 | `STORAGE_PUBLIC_ENDPOINT` | `http://localhost:9090` (trình duyệt PUT file vào đây) | Để trống | Trình duyệt không PUT được |
-| `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | `test` / `test` (với S3Mock local) | Để trống, dùng IAM role của App Runner | – |
+| `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | `test` / `test` (với S3Mock local) | Để trống, dùng IAM role của task ECS | – |
 | `STORAGE_REGION` | Mặc định | `AWS_REGION` | – |
 
 ## 3. Hạ tầng
@@ -28,7 +28,7 @@
 | Môi trường | Tài nguyên | File |
 |---|---|---|
 | Local | S3Mock trong docker-compose (cổng 9090, tự tạo sẵn bucket `hr-documents` và `hr-profile-files-local`) | `docker-compose.yml` (PR #68) |
-| Staging | Bucket S3 tài liệu: chặn public (NFR-5.19), CORS cho domain CloudFront; IAM cho App Runner: `GetObject`, `PutObject`, `DeleteObject`, `ListBucket`; ECS worker: `GetObject` | `infra/staging/s3_cloudfront.tf`, `app_runner.tf` (PR #70, chưa apply) |
+| Staging | Bucket S3 tài liệu: chặn public (NFR-5.19), CORS cho domain CloudFront; IAM cho task API: `GetObject`, `PutObject`, `DeleteObject`, `ListBucket`; ECS worker: `GetObject` | `infra/staging/s3_cloudfront.tf`, `api.tf` (PR #70) |
 
 Lệch giữa Terraform đã merge và yêu cầu (kiểm chéo 22/11, TV3 sửa trước khi apply):
 
@@ -44,7 +44,7 @@ Lệch giữa Terraform đã merge và yêu cầu (kiểm chéo 22/11, TV3 sửa
 - **Local:** docker-compose đã có `s3mock` (cổng 9090) tự khởi tạo bucket `hr-documents` và `hr-profile-files-local`. API tự kết nối qua mạng nội bộ Docker (`http://s3mock:9090`) và cấp presigned URL với `http://localhost:9090` cho trình duyệt.
 - **Staging:**
   1. Sửa các điểm lệch ở mục 3, `terraform plan` rồi TV1 duyệt, `apply` (tuần 12).
-  2. Kiểm `STORAGE_BUCKET`, `STORAGE_REGION` đã có trong biến môi trường App Runner sau khi apply.
+  2. Kiểm `STORAGE_BUCKET`, `STORAGE_REGION` đã có trong biến môi trường của task API (`api.tf`) sau khi apply.
   3. Kiểm CORS bucket chỉ cho origin CloudFront của web.
 
 ## 5. Kiểm tra sau deploy
