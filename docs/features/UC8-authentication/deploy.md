@@ -78,7 +78,7 @@ trên staging là phần của TV3 (mục 3).
 - Đạt mục 1–2 (kiểm `1/4` tài khoản demo là `hr@hr.local`, đồng thời đã đặt lại TOTP bằng `admin-delete-software-token` ngày 03/12 và tạo tài khoản staging riêng cho TV2/TV4 tự quét QR): sau khi bật default branding cho Managed Login v2 và sửa `VITE_OIDC_LOGOUT_URL` bỏ query lặp, trang đăng nhập không có nút Đăng ký ([cognito-login-no-signup.png](evidence/cognito-login-no-signup.png)), lần đầu hiển thị QR TOTP ([cognito-mfa-1-qr.png](evidence/cognito-mfa-1-qr.png), đã che mã QR), nhập sai `000000` bị từ chối `Invalid input: Invalid or expired code entered. Try again.` ([cognito-mfa-2-invalid.png](evidence/cognito-mfa-2-invalid.png)), nhập đúng mã 6 số vào trang chủ thành công ([cognito-mfa-3-success.png](evidence/cognito-mfa-3-success.png)).
 - Đạt mục 6: `ExplicitAuthFlows = ["ALLOW_REFRESH_TOKEN_AUTH"]`.
 - Ghi chú RDS: đã cấp quyền `LOGIN` và đặt mật khẩu cho `assistant_svc`, `notification_svc` từ Secrets Manager; 24 tài khoản seed ban đầu đã có trong `iam.user_account`, cộng thêm các tài khoản staging riêng cấp cho TV2/TV4.
-- Chờ bấm link SES (mục 3): đã gửi lại email xác minh cho `<email người gửi staging>` (`Pending`, chờ bấm link trong hộp thư để ra khỏi trạng thái chưa xác minh).
+- SES (mục 3 / F1): `<email người gửi staging>` đã đạt trạng thái `Success` ngày `03/12/2026` và gửi thử thư qua SQS → `notification` ECS → SESv2 thành công (`SentLast24Hours = 1.0`; môi trường sandbox vẫn cần xác minh email người nhận nếu thử gửi tới địa chỉ thật).
 
 ## 6. Rollback và sự cố
 

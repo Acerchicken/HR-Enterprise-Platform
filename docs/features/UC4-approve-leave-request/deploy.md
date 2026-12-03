@@ -41,7 +41,7 @@
 **Kết quả kiểm tra staging (02/12/2026):**
 - Tạo thành công đơn nghỉ phép `91f07b36-e629-41b9-98ac-71480c1ffe2a` (ngày `10/12/2026`, trạng thái `SUBMITTED`, [ảnh f1-leave-created.png](../../cloud/evidence/f1-leave-created.png)).
 - **F7 (X-Ray) đạt:** Trace `1-2767fcd8-f7d67868f4f01648e3bf55c1` (103 segments) nối liên thông `hr-api` (`POST /api/v1/leave-requests`) → Outbox SQS `SendMessage` → `notification` (RDS `SELECT` + gọi SES `POST`).
-- **F1 (SES):** Đã cấp `LOGIN` cho `notification_svc` từ Secrets Manager; phát hiện policy `worker_ses_policy` cũ chặn gửi vì chỉ cho ARN của `aws_ses_email_identity.sender`, đã sửa sang `identity/*` kèm condition `ses:FromAddress = var.sender_email` (`infra/staging/ses_alarms.tf`) và `terraform apply` thành công. Đã gửi lại thư xác minh cho `<email người gửi staging>` (`Pending`, chờ người dùng bấm link trong hộp thư; trong SES sandbox cũng cần xác minh email người nhận nếu gửi tới hộp thư thật).
+- **F1 (SES) đạt (`03/12/2026`):** Đã cấp `LOGIN` cho `notification_svc` từ Secrets Manager; sửa `worker_ses_policy` sang `identity/*` kèm condition `ses:FromAddress = var.sender_email` (`infra/staging/ses_alarms.tf`) và `terraform apply` thành công. Identity `<email người gửi staging>` đã đạt `Success`; kiểm chứng gửi event `LeaveApproved` (`verify-f1-69701fe0`) qua SQS `hr-platform-staging-leave-notifications` → ECS `notification` → AWS SESv2 tới hộp thư đã xác minh thành công (`SentLast24Hours = 1.0`). Lưu ý SES còn ở chế độ Sandbox nên các email nhận thử nghiệm thật cũng cần xác minh trước.
 
 ## 6. Rollback và sự cố
 
