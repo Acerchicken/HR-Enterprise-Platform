@@ -323,6 +323,8 @@ compute và RDS khi kiểm thử, demo (chi tiết và hóa đơn từng ngày: 
 
 ## 9. CI/CD hiện tại
 
+Luồng đầy đủ kèm sơ đồ, rollback và vị trí của Terraform: [cloud/deploy-flow.md](../cloud/deploy-flow.md). Terraform **không** chạy trong pipeline, người chạy `terraform apply` bằng tay sau khi TV1 duyệt plan.
+
 | Bước | Công cụ | Trạng thái |
 |---|---|---|
 | Bảo vệ `dev`, `main` | GitHub ruleset (chỉ qua PR, 1 duyệt của code owner, chỉ nhóm trưởng bỏ qua), CODEOWNERS | ✅ |
