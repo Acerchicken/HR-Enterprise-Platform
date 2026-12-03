@@ -39,6 +39,9 @@ staging đặt 1) bật `trust proxy` từ 25/11 (F5 trong [staging-readiness](.
    phải báo lỗi từ trigger (trigger chạy theo từng dòng, nên câu lệnh phải chạm ít nhất một dòng).
 3. Nhân viên gọi `GET /audit-logs`: 403.
 
+**Kết quả kiểm tra staging (02/12/2026):**
+- **F5 (IP thật của client) đạt:** Với cấu hình `TRUST_PROXY=2` (CloudFront + ALB), trang `/audit` ghi nhận dòng `LEAVE_SUBMIT` với IP public thật của máy kiểm thử (`2402:800:…:xxxx`) và `traceId` `4966accb-1083-48ba-99fd-de02ea8edef9` ([ảnh f5-audit-ip.png](../../cloud/evidence/f5-audit-ip.png), đã che phần đuôi IP).
+
 ## 6. Rollback và sự cố
 
 - Rollback image không ảnh hưởng audit. Không revert `InitSchemas` trên môi trường có dữ liệu.

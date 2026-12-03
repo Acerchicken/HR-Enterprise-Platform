@@ -43,7 +43,7 @@ trên staging là phần của TV3 (mục 3).
 | Local | Worker đặt `IDP_ADMIN_DRIVER=keycloak` và biến Keycloak | `docker-compose.yml` |
 | Staging | User pool: `user_pool_tier = "ESSENTIALS"`, `allow_admin_create_user_only = true`, `require_uppercase = true`, `mfa_configuration = "ON"` + `software_token_mfa_configuration`, `account_recovery_setting` (`verified_email`), `email_configuration` qua SES, `temporary_password_validity_days = 7` (đã cấu hình trong `infra/idp-hardening`) | `infra/staging/cognito.tf` |
 | Staging | App client: `callback_urls` thêm `/callback` (localhost và CloudFront), `explicit_auth_flows = ["ALLOW_REFRESH_TOKEN_AUTH"]`, token 15 phút / refresh 10 giờ (`token_validity_units`) (đã cấu hình trong `infra/idp-hardening`) | `infra/staging/cognito.tf` |
-| Staging | Managed Login (domain `managed_login_version = 2`, branding logo HRHelper) (đã cấu hình trong `infra/idp-hardening`) | `infra/staging/cognito.tf` |
+| Staging | Managed Login (domain `managed_login_version = 2`); Terraform AWS provider `5.100.0` chưa hỗ trợ resource branding nên bật default branding qua AWS CLI/API (`create-managed-login-branding --use-cognito-provided-values`, branding ID `da12da18-6839-4f2d-bcbf-b3623e9bc3c3`). Biến `VITE_OIDC_LOGOUT_URL` giữ URL gốc `/logout` (không nối sẵn query để tránh trùng `client_id` khi frontend điều hướng) | `infra/staging/cognito.tf`, `infra/staging/outputs.tf` |
 | Staging | SQS `identity-sync` + DLQ (5 lần), subscription SNS `hr-events` lọc `event_type` `EmployeeCreated`, `EmployeeTerminated`, `EmployeeReinstated`, `EmployeeEmailChanged`, `AccountInviteRequested`, `RoleGranted`, `RoleRevoked` (spec mục 9.2) | `infra/staging/sqs_worker.tf` |
 | Staging | IAM worker: `cognito-idp:AdminCreateUser`, `AdminUpdateUserAttributes`, `AdminAddUserToGroup`, `AdminRemoveUserFromGroup`, `AdminDisableUser`, `AdminEnableUser`, `AdminUserGlobalSignOut`, `AdminGetUser`, `ListUsers` trên ARN user pool | `infra/staging/sqs_worker.tf` |
 | Staging | Lambda Post-authentication → SNS `hr-events` (nhánh `infra/idp-auth-events`) | đề xuất `infra/staging/cognito_triggers.tf` |
@@ -73,6 +73,12 @@ trên staging là phần của TV3 (mục 3).
 4. HR tạo nhân viên thử: trong 1 phút có thư mời; cho nghỉ việc: đăng nhập lại bị từ chối.
 5. ADMIN cấp `HR` cho một người trên trang Phân quyền: người đó vào được trang HR ngay; trong 1 phút có trong nhóm `hr` trên IdP.
 6. `aws cognito-idp describe-user-pool-client`: `ExplicitAuthFlows` chỉ có `ALLOW_REFRESH_TOKEN_AUTH`.
+
+**Kết quả kiểm tra staging (02–03/12/2026 trên `https://d2lu1u91xvflv5.cloudfront.net`):**
+- Đạt mục 1–2 (kiểm `1/4` tài khoản demo là `hr@hr.local`, đồng thời đã đặt lại TOTP bằng `admin-delete-software-token` ngày 03/12 và tạo tài khoản staging riêng cho TV2/TV4 tự quét QR): sau khi bật default branding cho Managed Login v2 và sửa `VITE_OIDC_LOGOUT_URL` bỏ query lặp, trang đăng nhập không có nút Đăng ký ([cognito-login-no-signup.png](evidence/cognito-login-no-signup.png)), lần đầu hiển thị QR TOTP ([cognito-mfa-1-qr.png](evidence/cognito-mfa-1-qr.png), đã che mã QR), nhập sai `000000` bị từ chối `Invalid input: Invalid or expired code entered. Try again.` ([cognito-mfa-2-invalid.png](evidence/cognito-mfa-2-invalid.png)), nhập đúng mã 6 số vào trang chủ thành công ([cognito-mfa-3-success.png](evidence/cognito-mfa-3-success.png)).
+- Đạt mục 6: `ExplicitAuthFlows = ["ALLOW_REFRESH_TOKEN_AUTH"]`.
+- Ghi chú RDS: đã cấp quyền `LOGIN` và đặt mật khẩu cho `assistant_svc`, `notification_svc` từ Secrets Manager; 24 tài khoản seed ban đầu đã có trong `iam.user_account`, cộng thêm các tài khoản staging riêng cấp cho TV2/TV4.
+- SES (mục 3 / F1): `<email người gửi staging>` đã đạt trạng thái `Success` ngày `03/12/2026` và gửi thử thư qua SQS → `notification` ECS → SESv2 thành công (`SentLast24Hours = 1.0`; môi trường sandbox vẫn cần xác minh email người nhận nếu thử gửi tới địa chỉ thật).
 
 ## 6. Rollback và sự cố
 
