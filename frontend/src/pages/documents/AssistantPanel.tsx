@@ -92,7 +92,11 @@ export function AssistantPanel() {
   const endRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
 
-  useEffect(() => endRef.current?.scrollIntoView?.({ block: 'nearest' }), [turns]);
+  // Thân hàm có ngoặc nhọn: Chrome mới cho scrollIntoView trả Promise, React coi giá trị trả về là hàm dọn dẹp và crash
+  // ("destroy is not a function") ngay khi danh sách câu hỏi đổi.
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [turns]);
 
   const question = text.trim();
   const canSend = !busy && cooldown === 0 && question.length > 0 && question.length <= MAX;
