@@ -463,6 +463,7 @@ Thành viên khác giữ hạn riêng. Phân việc từng người: [`progress/
 ## 7. Kịch bản demo cho các Required Demonstrations
 
 Chạy trên staging nếu N1 xong, nếu không thì trên local (`docker compose up`). Mỗi bước ghi kết quả mong đợi để người xem đối chiếu.
+Kịch bản chi tiết từng thao tác, mốc thời gian, lời dẫn, dự phòng và checklist chuẩn bị: [kich-ban-demo.md](kich-ban-demo.md).
 Tài khoản demo theo seed: `employee`, `manager`, `hr`, `admin`.
 
 **D1 – Role-based access (3 phút)**
