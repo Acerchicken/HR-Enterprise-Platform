@@ -43,7 +43,7 @@ code được ghi riêng, không mặc nhiên kết luận đó là lỗi.
 | Vai trò được cấp | Cấp | `POST /api/v1/admin/role-assignments` | — | — | — | ✓ | Không cho chính mình (403); người chưa có tài khoản, đã nghỉ (400); đã có (409); audit `ROLE_GRANT`, event `RoleGranted` cùng giao dịch | AC-8.7.1, 8.7.3, 8.7.6, 8.7.7 |
 | Vai trò được cấp | Thu hồi | `DELETE /api/v1/admin/role-assignments/{userId}/{role}` | — | — | — | ✓ | ADMIN cuối cùng còn hoạt động (409, kiểm trước); của chính mình (403); không có dòng (404); audit `ROLE_REVOKE` có lý do | AC-8.7.2, 8.7.4 |
 
-### Cấu hình trợ lý (UC6 FR-6.4, ADR-16; chưa có)
+### Trợ lý chính sách và cấu hình (UC6 FR-6.3, FR-6.4, ADR-16)
 
 | Tài nguyên | Thao tác | API | EMPLOYEE | MANAGER | HR | ADMIN | Điều kiện theo dữ liệu | Nguồn |
 |---|---|---|---:|---:|---:|---:|---|---|
@@ -148,11 +148,10 @@ Các mục dưới đây ghi nhận quyết định nghiệp vụ đã thống n
 3. **Đọc tổ chức/chức danh và loại phép/ngày lễ:** hiện mở cho mọi role đã đăng nhập. Ma trận ghi nhận hành vi code; các
    bảng này không phải hồ sơ cá nhân theo UC2 và UC6; đây là phạm vi đọc công khai cho người dùng đã đăng nhập và là quyết
    định có chủ ý.
-4. **BR-06 chưa được triển khai:** nghiệp vụ đã chốt người duyệt thay; API chưa có phân công thay thế. Ngoại lệ CEO trong
-   BR-05 (HR duyệt đơn CEO) đã có từ tuần 10, kèm e2e.
-5. **BR-12 chưa được triển khai:** API tạo đơn hiện chỉ nhận chủ đơn là người gọi; chưa hỗ trợ HR tạo hộ mọi nhân viên hoặc
-   MANAGER tạo hộ cấp dưới trực tiếp. Cần hỗ trợ phân biệt người tạo và chủ đơn trong request, history/audit, tính số dư theo
-   chủ đơn và gửi email cho chủ đơn. Quản lý được chấp nhận vừa tạo hộ vừa duyệt đơn đó theo BR-05.
+4. **BR-06 (người duyệt thay)** đã triển khai ở UC3/UC4 (#120): `GET`, `POST /leave-delegations`, `POST /leave-delegations/{id}/end`
+   (mục Nghỉ phép). Ngoại lệ CEO trong BR-05 (HR duyệt đơn CEO) đã có từ tuần 10, kèm e2e.
+5. **BR-12 (tạo đơn hộ)** đã triển khai ở UC3 (#120): `POST /leave-requests` nhận chủ đơn, ghi riêng người tạo và chủ đơn. Quản lý
+   được chấp nhận vừa tạo hộ vừa duyệt đơn đó theo BR-05.
 7. **HR với hồ sơ của chính mình (lệch với thiết kế):** ma trận thiết kế ghi HR gửi yêu cầu cập nhật cho hồ sơ của mình như
    nhân viên và không tự duyệt yêu cầu của mình. Code hiện xét vai trò HR trước quan hệ chủ hồ sơ (`relationTo` trong
    `profile-sections.ts`), nên HR xem hồ sơ của mình ở mức HR, **ghi thẳng** được (kể cả tài khoản ngân hàng của mình) và không
@@ -164,8 +163,9 @@ Các mục dưới đây ghi nhận quyết định nghiệp vụ đã thống n
 
 ## Phạm vi đối chiếu
 
-Ma trận bao phủ **27/27 operation** có trong `docs/openapi.yaml` tại thời điểm viết: health (1), audit (1), organization
-(6), employee (7), leave (12). Các đường dẫn lược tiền tố chung `/api/v1`. Khi thêm hoặc đổi endpoint, cập nhật ma trận
+Ma trận bao phủ các operation trong `docs/openapi.yaml`: bản đầu (tuần 9) có 27 operation; từ UC1 → UC8 file hiện có hơn
+80 operation (health, audit, vai trò, tài khoản, tổ chức, hồ sơ, nghỉ phép, kho tài liệu, trợ lý), mỗi nhóm có mục riêng ở trên.
+Các đường dẫn lược tiền tố chung `/api/v1`. Khi thêm hoặc đổi endpoint, cập nhật ma trận
 cùng PR API và kiểm tra lại các ô quyền với `@Roles(...)` cùng kiểm tra trong service.
 
 Nguồn code chính: `backend/src/health.controller.ts`; `backend/src/modules/{audit,employee,identity,leave,organization}/`;

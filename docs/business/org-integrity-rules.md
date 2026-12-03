@@ -72,6 +72,15 @@ Yêu cầu chỉ ở trạng thái chờ; dữ liệu hồ sơ không đổi cho
 3. Đồng bộ SRS NFR-6.3 thành 5 năm theo BR-13; lập phương án retention trước production.
 4. Chuẩn hóa tham chiếu hạn HR xử lý về FR-1.9/AC-1.9.13; xác minh lịch ngày làm việc.
 
+## Tình trạng các việc trên (đối chiếu `dev` ngày 3/12/2026)
+
+| # | Việc | Tình trạng |
+|---|---|---|
+| 1 | ADR-14 chấp nhận; luật loại đơn vị, trưởng/phó, `acting`, kiêm nhiệm, số phó tối đa | ✅ ADR-14 đã chấp nhận (PR #83). Code UC2 kiểm loại cha con (`unit-rules.ts`), số phó tối đa theo loại (`UNIT_LABEL.maxDeputies`), trưởng/phó phải thuộc chính đơn vị hoặc đơn vị cha (`OrganizationService`, AC-2.4.7, AC-2.9.1) |
+| 2 | Không lưu giá trị `employeeCode` trong audit | ✅ `employee-audit.ts`: chỉ năm trường tổ chức giữ giá trị, `employeeCode` ghi `***` |
+| 3 | SRS NFR-6.3 = 5 năm | ✅ SRS 1.7 (22/11/2026). Quy trình archive/hủy hết hạn vẫn chưa có (làm trước production) |
+| 4 | Hạn HR xử lý tham chiếu FR-1.9/AC-1.9.13; lịch ngày làm việc | 🟡 Tham chiếu đã đúng. Hàm `workdaysBetween` (`profile-change.service.ts`) mới **bỏ cuối tuần, chưa bỏ ngày lễ**; cần TV2 chốt có trừ ngày lễ không (BRD mục 15, vấn đề còn mở) |
+
 ## Tài liệu đối chiếu
 
 - [ADR-14 – Cây đơn vị tổ chức có loại đơn vị](../architecture/adr/ADR-14-org-unit-types.md)

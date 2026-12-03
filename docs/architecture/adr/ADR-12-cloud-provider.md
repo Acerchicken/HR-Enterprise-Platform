@@ -15,6 +15,9 @@
 - Tuần 8: bản đề xuất đầu tiên (PR #12) bị đóng vì còn 2 điểm cần sửa; ADR chưa chốt trong tuần 8.
 - 8/11/2026: bản sửa được merge (PR #52) và được chấp nhận. Nội dung dưới đây là bản này.
 - 10/11/2026: chỉ tạo tài nguyên AWS ở tuần 12–13 để giảm chi phí ([tuần 10, mục 3](../../progress/tuan-10/README.md#lùi-thời-điểm-chạy-staging-trên-aws-sang-tuần-1213-10112026)). Lựa chọn AWS không đổi.
+- 30/11/2026: AWS không cho tài khoản mới tạo App Runner, nên API chuyển sang ECS Fargate + ALB sau CloudFront theo
+  [ADR-19](ADR-19-api-compute-ecs-alb.md). Các đoạn nhắc App Runner và VPC Connector bên dưới chỉ còn giá trị lịch sử; lựa chọn
+  AWS và các dịch vụ khác không đổi. Không sửa nội dung quyết định (quy tắc 3 của [README](README.md)).
 
 ## Nội dung quyết định
 

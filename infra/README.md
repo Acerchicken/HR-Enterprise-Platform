@@ -24,7 +24,7 @@ infra/
     ├── terraform.tfvars.example # File mẫu cấu hình biến
     ├── outputs.tf           # Các đầu ra (URLs, IDs, ARNs - không lộ secret)
     ├── network.tf           # VPC, 2 Public Subnets, 2 Private Subnets, IGW, NAT instance t4g.nano
-    ├── security_groups.tf   # Security Groups cho App Runner, RDS, ECS Worker
+    ├── security_groups.tf   # Security Groups cho ALB, API, RDS, worker, notification, assistant
     ├── kms_secrets.tf       # KMS Key, random DB password, random FIELD_ENCRYPTION_KEY, Secrets Manager
     ├── rds.tf               # RDS PostgreSQL 16 db.t4g.micro, automated backup 7 ngày
     ├── ecr.tf               # ECR Repositories (hr-api, hr-web) & lifecycle policies
@@ -107,16 +107,16 @@ terraform apply plan.tfplan
 
 | Tài nguyên | Dịch vụ AWS | Cấu hình & Ghi chú |
 |---|---|---|
-| **Mạng (Network)** | VPC, Subnets, IGW, NAT | 1 VPC (`10.0.0.0/16`), 2 Public Subnets, 2 Private Subnets. 1 NAT instance `t4g.nano` (Amazon Linux 2023 ARM, IMDSv2, không SSH key) tại Public Subnet 1 thay cho NAT Gateway để giữ chi phí dưới hạn mức (ADR-12, phương án B2); cho App Runner VPC Connector gọi Cognito JWKS, Secrets Manager, SQS và Fargate worker ra ngoài. |
+| **Mạng (Network)** | VPC, Subnets, IGW, NAT | 1 VPC (`10.0.0.0/16`), 2 Public Subnets, 2 Private Subnets. 1 NAT instance `t4g.nano` (Amazon Linux 2023 ARM, IMDSv2, không SSH key) tại Public Subnet 1 thay cho NAT Gateway để giữ chi phí dưới hạn mức (ADR-12, phương án B2); cho các task ECS Fargate (API, worker, notification, assistant) gọi Cognito JWKS, Secrets Manager, SQS, SES và LLM API ra ngoài. |
 | **Cơ sở dữ liệu** | RDS PostgreSQL 16 | Instance `db.t4g.micro`, 20 GB gp3 SSD, Single-AZ trong Private Subnet, Backup tự động lưu 7 ngày. |
 | **Quản lý khóa & bí mật** | Secrets Manager & KMS | 1 Customer Managed KMS Key. Mật khẩu DB và khóa `FIELD_ENCRYPTION_KEY` (32 bytes base64) sinh ngẫu nhiên bảo mật, lưu trực tiếp vào Secrets Manager. |
 | **Container Registry** | Amazon ECR | 1 Repository `hr-api` (API và worker dùng chung image), bật scan lỗ hổng khi push image, giữ tối đa 10 tags mới nhất. Web build tĩnh lên S3, không cần ECR. Trợ lý chính sách cần thêm `hr-assistant` (chưa có, F4). Notification service: `hr-notification` (F6, `notification.tf`). |
-| **Backend API Compute** | AWS App Runner | Cấu hình 0.5 vCPU, 1 GB RAM, gắn VPC Connector nối trực tiếp RDS trong Private Subnet; nạp secrets từ Secrets Manager. |
+| **Backend API Compute** | Amazon ECS Fargate + Application Load Balancer (ADR-19, thay App Runner) | 0.5 vCPU, 1 GB RAM, 1–5 task tự co giãn theo CPU 70%, đặt trong Private Subnet nối RDS; ALB ở Public Subnet chỉ nhận từ CloudFront; nạp secrets từ Secrets Manager. |
 | **Async Worker Compute** | ECS Fargate & SQS | Từ 26/11 (ADR-15 bước 1, F6): 2 SQS Standard Queue + DLQ (maxReceiveCount = 5): `leave-notifications` cho notification service (gửi email qua SES), `identity-sync` cho worker (đồng bộ Cognito). ECS Cluster chạy 2 Task Fargate 24/7, mỗi task 0.25 vCPU, 0.5 GB RAM: worker (`node dist/worker/main.js`, image `hr-api`) và notification (image `hr-notification`, thêm khoảng 9 USD/tháng nếu chạy 24/7, tắt cùng worker ngoài giờ demo theo mục 5.3). |
 | **Frontend Web & Docs** | S3 & CloudFront | 2 S3 Buckets (Web SPA và Docs) chặn 100% public access. CloudFront OAC phân phối HTTPS toàn cầu, định tuyến SPA (rewrite 403/404 về `/index.html`). |
 | **Định danh & Phân quyền** | Cognito User Pool | User Pool OIDC với Authorization Code + PKCE. 3 nhóm `employee`, `hr`, `admin` (chỉ để bắt MFA theo vai trò; quyền lấy từ database, ADR-18; quản lý suy ra từ cây tổ chức) và 4 tài khoản demo. |
 | **Giám sát ngân sách** | AWS Budgets | Cảnh báo tự động gửi email tới ban quản trị khi chi phí chạm mốc **25 USD (50%)**, **40 USD (80%)**, và **50 USD (100%)**. |
-| **CI/CD Deployment** | IAM OIDC Provider | Xác thực GitHub Actions qua OIDC Federation (không tạo static access keys lâu dài), cấp quyền tối thiểu để push ECR, update App Runner, ECS, và S3. |
+| **CI/CD Deployment** | IAM OIDC Provider | Xác thực GitHub Actions qua OIDC Federation (không tạo static access keys lâu dài), cấp quyền tối thiểu để push ECR, cập nhật ECS, đồng bộ S3 và xóa cache CloudFront. |
 
 ### 4.1. Lưu ý về Amazon SES Sandbox & Kiểm thử Email trên Staging
 

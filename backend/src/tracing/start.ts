@@ -23,13 +23,19 @@ export function startTracing(defaultServiceName: string, env: NodeJS.ProcessEnv 
     logRecordProcessors: [],
     instrumentations: [
       // Bỏ healthcheck để không đầy trace vô ích.
-      new HttpInstrumentation({ ignoreIncomingRequestHook: (req) => (req.url ?? '').includes('/health') }),
+      new HttpInstrumentation({
+        ignoreIncomingRequestHook: (req) => (req.url ?? '').includes('/health'),
+        // Gọi ra ngoài không nằm trong request/event nào (long-poll SQS 20 s, lấy JWKS…) không thành trace gốc riêng.
+        requireParentforOutgoingSpans: true,
+      }),
       // fetch() của Node (API gọi assistant service): span con và header traceparent sang service.
       new UndiciInstrumentation(),
       new ExpressInstrumentation(),
       new NestInstrumentation(),
       // Chỉ ghi câu lệnh có tham số ($1...), không ghi giá trị tham số (có thể là dữ liệu cá nhân).
-      new PgInstrumentation({ enhancedDatabaseReporting: false }),
+      // requireParentSpan: câu SQL ngoài request/event (vòng quét outbox mỗi giây) không thành trace gốc riêng. Trước đây mỗi
+      // giây sinh ~4 trace (pool.connect, START, SELECT, COMMIT), khoảng 250.000 trace/ngày, ~1,2 USD/ngày X-Ray trên staging.
+      new PgInstrumentation({ enhancedDatabaseReporting: false, requireParentSpan: true }),
     ],
   });
   sdk.start();

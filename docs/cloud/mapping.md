@@ -72,32 +72,47 @@ Bảng dự toán chi phí ước tính tại region **ap-southeast-1 (Singapore
 | **Amazon SQS** | 3 Queues chính + 3 DLQ tương ứng (outbox, identity, assistant) | **$0.00** | Miễn phí trong gói Always Free 1,000,000 requests/tháng |
 | **Amazon CloudWatch** | Logs ingestion + 5 CloudWatch Alarms + 1 Dashboard SLI | **$3.50** | 5 GB log đầu tiên được miễn phí; Dashboard $3.00/tháng |
 | **Amazon Route 53 (Cloud Map)** | 1 private hosted zone của namespace Cloud Map `internal` (API gọi assistant qua DNS nội bộ) | **$0.50** | Phí cố định $0.50/hosted zone/tháng, tính cả khi tắt dịch vụ; truy vấn DNS trong VPC miễn phí (thấy trong Cost Explorer 01/12) |
+| **AWS X-Ray (Distributed Tracing)** | ADOT Collector sidecar trong 4 ECS tasks (`OTEL_EXPORTER_OTLP_ENDPOINT`); `$5.00 / 1 triệu traces` đầu ghi (sau 100k free/tháng) | **~$0.00 – $1.50** *(sau PR #177)* | **Trước 03/12:** phát sinh `~246.000 traces/ngày` (~$1.06–$1.84/ngày, ~$38–$55/tháng nếu để 24/7) và **không có trong dự toán ban đầu**. Sau PR #177 (`94d282c`), chỉ trace request/SQS thật |
 | **AWS Secrets Manager & KMS** | 4 secrets (DB, app, assistant, demo) + 1 KMS Customer Managed Key | **$2.60** | $0.40/secret/tháng + $1.00/KMS key |
 | **Chi phí truyền dữ liệu (Data Transfer)** | Data Transfer Out ra ngoài Internet (~10 GB) | **$1.00** | – |
-| **TỔNG CỘNG DỰ TOÁN (NẾU CHẠY 24/7)** | | **~$94.02 / tháng** | **VƯỢT ngưỡng Budgets 50 USD và hạn mức thẻ 60 USD nếu bật 24/7 liên tục!** |
-| **TỔNG CHI PHÍ THỰC TẾ (CÓ TỐI ƯU DỪNG NGOÀI GIỜ)** | Chi phí cố định không thể tắt (~$32.90) + Chi phí hoạt động ~40–80h demo (~$3.35–$6.70) | **~$36.25 – $39.60 / tháng** | **HOÀN TOÀN AN TOÀN**, nằm dưới ngưỡng Budgets $50 và hạn mức thẻ $60 |
+| **TỔNG CỘNG DỰ TOÁN BAN ĐẦU (24/7, CHƯA GỒM X-RAY & TAX)** | | **~$94.02 / tháng** | **VƯỢT ngưỡng Budgets 50 USD và hạn mức thẻ 60 USD nếu bật 24/7 liên tục!** |
+| **TỔNG DỰ TOÁN KHI TỐI ƯU DỪNG NGOÀI GIỜ** | Chi phí cố định không thể tắt (~$32.90) + Chi phí hoạt động ~40–80h demo (~$3.35–$6.70) | **~$36.25 – $39.60 / tháng** | Chỉ đạt được sau khi chặn orphan traces X-Ray (PR #177) và tắt tài nguyên compute ngoài giờ demo |
 
 > [!WARNING]
-> **Giải trình chênh lệch dự toán & Chiến lược kiểm soát chi phí thực tế:**
-> - Nếu để toàn bộ tài nguyên chạy 24/7 không quản lý, chi phí danh định sẽ chạm mốc **~94.02 USD/tháng**, vượt ngưỡng ngân sách AWS Budgets (**50 USD**) và hạn mức thẻ Debit (**~60 USD**).
-> - Nhóm phân tích chi phí thành 2 nhóm rõ ràng:
+> **Giải trình chênh lệch Dự toán vs Thực tế & Chiến lược kiểm soát chi phí (cập nhật 03/12/2026):**
+> - Nếu để toàn bộ tài nguyên chạy 24/7 không tắt, tổng chi phí thực tế trước khi sửa X-Ray đạt **`$5.57 – $6.54 USD/ngày`** (tức **~$167 – $196 USD/tháng** nếu giữ 24/7 cả tháng, gần gấp đôi mức dự toán 24/7 ban đầu `$94.02/tháng`).
+> - Nhóm phân tích 2 cấu phần và bảng đối chiếu chi tiết theo ngày bên dưới:
 >   1. **Nhóm chi phí cố định vẫn duy trì khi tắt dịch vụ (~$32.90/tháng):**
 >      - ALB ($16.20) và 2 Public IPv4 của ALB ($7.30) (giữ nguyên để tránh mất cấu hình DNS và CloudFront target).
 >      - Dung lượng lưu trữ ổ đĩa RDS gp3 20 GB ($2.30/tháng) ngay cả khi DB stopped.
 >      - 4 Secrets trong Secrets Manager và 1 KMS Key ($2.60/tháng).
 >      - CloudWatch Dashboard và lưu trữ log ($3.50/tháng), S3 static assets ($0.50/tháng).
 >      - Route 53 private hosted zone của namespace Cloud Map ($0.50/tháng).
->   2. **Nhóm chi phí biến đổi được tối ưu triệt để bằng quy trình tắt ngoài giờ:**
->      - **Task Assistant (2 GB RAM):** Luôn duy trì `desired_count = 0` (tiết kiệm hoàn toàn ~$22.50/tháng danh định).
+>   2. **Nhóm chi phí biến đổi được tối ưu bằng quy trình tắt ngoài giờ + lọc trace X-Ray:**
+>      - **Task Assistant (2 GB RAM):** Đặt `desired_count = 0` khi không demo (những ngày verify M3 `02/12–03/12` bật `desired_count = 1` nên ECS tăng từ `$1.48` lên `$1.79/ngày`).
 >      - **Tắt NAT Instance ngoài giờ:** Dừng EC2 NAT instance (`aws ec2 stop-instances`) giúp tiết kiệm toàn bộ phí compute và phí public IPv4 nhàn rỗi.
->      - **Tạm dừng RDS PostgreSQL ngoài giờ:** Sử dụng `aws rds stop-db-instance` giúp tiết kiệm toàn bộ phí compute ~$15.70/tháng. **Lưu ý quan trọng:** AWS RDS chỉ cho phép dừng tối đa **7 ngày liên tục**, sau 7 ngày AWS sẽ **tự động khởi động lại DB instance**. Do đó nếu tạm ngưng dài ngày cần theo dõi và dừng lại định kỳ (hoặc chạy `terraform destroy` ngay sau bảo vệ) để tránh phát sinh chi phí compute ngoài dự toán.
->      - **Scale ECS Tasks về 0 ngoài giờ:** Scale `hr-platform-staging-api`, `worker`, `notification` về `desired_count = 0` giúp tiết kiệm ~$36.12/tháng compute.
->   3. Nhờ chỉ bật chạy các tài nguyên tính toán trong các đợt kiểm thử tải và demo (~40–80 giờ trong tháng), chi phí phần biến đổi chỉ tốn thêm **~$3.35 – $6.70 USD**, đưa tổng hóa đơn thực tế dự kiến xuống mức **~$36.25 – $39.60/tháng**, đảm bảo hoàn toàn nằm trong ngân sách 50 USD và hạn mức thẻ 60 USD (~1.500.000 VNĐ).
->   4. **Số liệu AWS Cost Explorer thực tế theo ngày ([`cost-explorer-daily.csv`](cost-explorer-daily.csv), cập nhật 02/12/2026):**
->      - **30/11/2026 (finalized):** **`$3.85 USD`** (ECS `$1.00`, AWS X-Ray `$1.06`, RDS `$0.51`, ALB `$0.45`, VPC IPv4 `$0.25`, EC2 NAT `$0.13`, Secrets/KMS `$0.08`, Tax `$0.36`).
->      - **01/12/2026 (estimated, đủ 24h):** **`$5.72 USD`** (ECS `$1.48`, AWS X-Ray `$1.26`, RDS `$0.69`, ALB `$0.60`, Route 53 `$0.50` phí tháng cố định, VPC IPv4 `$0.36`, EC2 NAT `$0.16`, Secrets/KMS `$0.10`, Tax `$0.56`).
->      - **02/12/2026 (estimated, chưa chốt cuối ngày):** `$0.39 USD`.
->      - **Lưu ý phát hiện từ Cost Explorer:** AWS X-Ray đang chiếm **~$1.06 – $1.26/ngày** (~22% tổng hóa đơn) do OTel mặc định lấy mẫu 100% mọi request `/api/v1/health` và SQS polling định kỳ. Sau khi hoàn tất xác minh X-Ray ở M3, nên hạ tỷ lệ lấy mẫu (`OTEL_TRACES_SAMPLER_ARG`) hoặc tắt khi không cần để giữ chi phí sát mức dự toán ~2–3 USD/ngày.
+>      - **Tạm dừng RDS PostgreSQL ngoài giờ:** Sử dụng `aws rds stop-db-instance` giúp tiết kiệm toàn bộ phí compute ~$15.70/tháng. **Lưu ý:** AWS RDS chỉ cho phép dừng tối đa **7 ngày liên tục**, sau 7 ngày AWS sẽ **tự động khởi động lại DB instance**. Do đó nếu tạm ngưng dài ngày cần theo dõi và dừng lại định kỳ (hoặc chạy `terraform destroy` ngay sau bảo vệ).
+>      - **Scale ECS Tasks về 0 ngoài giờ:** Scale `hr-platform-staging-api`, `worker`, `notification`, `assistant` về `desired_count = 0` giúp tiết kiệm chi phí compute ECS.
+>   3. **Đối chiếu Dự toán vs Thực tế theo ngày ([`cost-explorer-daily.csv`](cost-explorer-daily.csv), lấy tới 03/12/2026 — chạy 24/7 để verify tuần 13):**
+>
+> | Dịch vụ AWS | Dự toán 24/7 (`/ngày` = `/30`) | Thực tế `01/12` *(24h, Est.)* | Thực tế `02/12` *(24h, Est.)* | Giải thích nguyên nhân chênh lệch |
+> |---|---|---|---|---|
+> | **Amazon ECS Fargate** | `$1.19` *($36.12/tháng)* | **`$1.48`** | **`$1.79`** | `01/12` cao hơn `$0.29/ngày` do mỗi task có thêm **ADOT collector sidecar container**; `02/12` tăng thêm do bật **`assistant` (`desired_count = 1`, 2 GB RAM)** cho T5 |
+> | **AWS X-Ray** | `$0.00` *(chưa có trong dự toán)* | **`$1.48`** *(30/11: `$1.06`)* | **`$1.84`** | **Nguyên nhân xác minh thật trên X-Ray** (`aws xray get-trace-summaries` khung `10:24–10:39 UTC` `03/12`, trước PR #177): **0 trace `/api/v1/health`** (đã bỏ qua bằng `ignoreIncomingRequestHook`), thay vào đó là **`2.570 traces / 15 phút` (~`246.000 traces/ngày`)** gồm `pg-pool.connect` (`641`), `pg.query:COMMIT/SELECT/START` (`594–624` mỗi loại do `OutboxPublisher` quét 1 giây/lần) và `POST sqs` (`92` do long-poll 20s) |
+> | **Amazon RDS** | `$0.60` *($18.00/tháng)* | `$0.69` | `$0.69` | Bật 24/7 không stop (`db.t4g.micro` + 20 GB gp3 + I/O) |
+> | **ALB** | `$0.54` *($16.20/tháng)* | `$0.60` | `$0.60` | Bật 24/7 trong 2 Public Subnet |
+> | **VPC Public IPv4** | `$0.24` *(riêng ALB; NAT gộp EC2)* | `$0.36` | `$0.36` | Gồm 2 IP ALB (`$0.24`) + 1 IP NAT (`$0.12`) hiển thị chung dưới mục VPC |
+> | **EC2 NAT + EBS** | `$0.15` *(chưa tính IP NAT)* | `$0.16` | `$0.17` | `t4g.nano` (`$0.13`) + EBS 8 GB (`$0.03–$0.04`) |
+> | **Route 53 (Cloud Map)** | `$0.50/tháng` | `$0.50` *(1 lần đầu tháng)* | `$0.00` | Phí cố định private hosted zone tính vào ngày 01 |
+> | **KMS, Secrets, ECR, S3, CE** | `$0.10` | `$0.11` | `$0.12` | 4 secrets + KMS CMK + Cost Explorer API |
+> | **Tax (VAT ~10%)** | *(chưa gộp vào bảng gốc)* | `$1.16` | *(chưa kết chuyển ngày 02)* | AWS áp dụng thuế trên hóa đơn |
+> | **Tổng ngày** | **`~$3.13/ngày`** *(chưa X-Ray/Tax)* | **`$6.54`** | **`$5.57`** *(chưa Tax)* | Ngày `30/11` chốt (`Estimated=False`) là **`$3.85`**; **`03/12` mới hiện `$0.50` (`Estimated`) là số chưa đầy đủ** do Cost Explorer trễ ~24 giờ |
+>
+>   4. **Dự báo tổng tới hết 07/12 so với Budgets `$50 USD` & Hành động giảm X-Ray:**
+>      - **Đã chi thực tế (AWS Budgets `hr-platform-staging-monthly-budget` tính tới `03/12 19:13`):** **`$12.61 USD`** (trên ngưỡng `$50.00`).
+>      - **Hành động 1 — Đã triển khai (`TV1`, `03/12`, [PR #177](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/177) `94d282c`, đã deploy staging `20cb89c`):** Bỏ tạo root trace cho SQL (`pg-pool.connect`, `pg.query`) và HTTP ngoài incoming request. Kiểm chứng lại ngay trên AWS X-Ray khung `15:19–15:39 UTC` ngày `03/12`: giảm từ `2.570 traces / 15 phút` xuống còn **`1 trace / 20 phút`** (`Create Nest App`), triệt tiêu ~$1.06–$1.84/ngày tiền X-Ray nền.
+>      - **Hành động 2 — Hạ lấy mẫu khi chạy tải cao M5 (`TV3`, hạn `T6 4/12`):** Trước khi TV4 chạy k6 50–250 RPS, đặt biến môi trường `OTEL_TRACES_SAMPLER=parentbased_traceidratio` và `OTEL_TRACES_SAMPLER_ARG=0.1` trong Terraform (`infra/staging/tracing.tf`) để X-Ray không tăng lại khi có tải lớn; ghi lại số Cost Explorer các ngày `04–06/12` trong báo cáo M7 để chứng minh mức giảm thực tế.
+>      - **Dự báo tới 07/12:** Với 5 ngày còn lại (`03/12–07/12`), khi đã cắt X-Ray nền (~`$3.5–$4.2/ngày` lúc bật + tắt `assistant` sau M6 và dừng toàn bộ staging ở M12 tối `07/12`), ước tính phát sinh thêm **`~$18–$21 USD`** → **Tổng cả đợt tới 07/12 khoảng `$30–$34 USD`**, **an toàn dưới ngưỡng AWS Budgets `$50.00 USD`** và hạn mức thẻ `$60`.
 
 ---
 

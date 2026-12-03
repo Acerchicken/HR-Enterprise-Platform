@@ -10,7 +10,9 @@ Bản nháp đầu do TV4 (Duy) viết ở PR #13; bản này sửa theo review 
 của `employee`), `hr`, `admin`. `hr` không phải quản lý trực tiếp của `employee`.
 
 **API** (tiền tố `/api/v1`): `POST /leave-requests` (header `Idempotency-Key`), `POST /leave-requests/{id}/approve | reject |
-cancel | complete` với body `{ version, comment? }`. Lỗi trả về `{ code, message, traceId }`.
+cancel | complete` với body `{ version, comment? }`. Từ UC3/UC4 (#120) có thêm `hr-approve`, `hr-reject` (BR-16),
+`cancel-request`, `cancel-request/approve | reject` (BR-08), `recalculate` (BR-19), `GET /leave-requests/pending-hr` và
+`/leave-delegations` (BR-06); danh sách đầy đủ ở [`openapi.yaml`](../openapi.yaml). Lỗi trả về `{ code, message, traceId }`.
 
 **Điều kiện đầu:** số dư phép năm (`ANNUAL`) năm 2026 của `employee` còn ít nhất 3 ngày, chưa có đơn nào trong các khoảng ngày
 dưới đây. Các ca dùng ngày năm 2026.
@@ -62,9 +64,11 @@ dưới đây. Các ca dùng ngày năm 2026.
 | TC-21 | HR hoàn tất đơn chưa duyệt | BR-10 | `hr` | Đơn `SUBMITTED` | 409, đơn giữ `SUBMITTED` |
 | TC-22 | Không phải HR hoàn tất | BR-10 | `employee`, `manager` | Đơn `APPROVED` | 403 |
 
-## 6. Các quy tắc được chốt bổ sung (chờ triển khai UC3/UC4)
+## 6. Các quy tắc được chốt bổ sung (đã code ở UC3/UC4, PR #120)
 
-Các ca dưới đây là tiêu chí nghiệm thu cho các quy tắc vừa được TV2 chốt; chúng **chưa được tính là test tự động đã chạy**.
+Các ca dưới đây là tiêu chí nghiệm thu cho các quy tắc TV2 chốt ngày 21/11/2026. Code đã có trên `dev` (#120); ca nào đã có
+e2e thì ghi ở `test.md` của [UC3](../features/UC3-create-leave-request/test.md) và [UC4](../features/UC4-approve-leave-request/test.md),
+bảng này không tự tính là đã chạy.
 
 | Mã | Tên ca | BR | Tài khoản | Đầu vào | Kết quả mong đợi |
 |---|---|---|---|---|---|
@@ -83,6 +87,6 @@ Các ca dưới đây là tiêu chí nghiệm thu cho các quy tắc vừa đư�
 
 - TC-01 → TC-22 đã có e2e test tương ứng trong `backend/test/app.e2e-spec.ts` (nhóm "workflow nghỉ phép"); TC-04, TC-21, TC-22
   bổ sung ở nhánh `test/access-control-e2e` (tuần 9).
-- TC-23 → TC-32 là ca nghiệm thu nghiệp vụ mới, chưa có nghĩa là code/test tương ứng đã được triển khai; cập nhật trạng thái khi TV1/TV4 hoàn thành.
-- BR-06 (người duyệt thay) chưa có trong hệ thống nên chưa có ca kiểm thử.
+- TC-23 → TC-32: code đã có (#120); kết quả chạy ghi ở biên bản kiểm thử, không ghi ở đây.
+- BR-06 (người duyệt thay) đã có từ #120 (`/leave-delegations`) nhưng bảng này chưa có ca riêng; TV4 bổ sung.
 - Khi có màn hình nghỉ phép (`feat/leave-ui`), chạy lại các ca trên qua giao diện và ghi kết quả vào `test-report-tuan-08.md`.

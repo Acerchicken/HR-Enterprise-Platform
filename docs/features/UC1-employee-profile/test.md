@@ -79,7 +79,7 @@ npm run test:e2e               # cần docker compose (db, keycloak) đã chạy
 - NFR-1.1: `GET /employees/{id}` trong load test tuần 11, p95 < 300 ms.
 - NFR-5.18: tìm giá trị CCCD, lương, số tài khoản, mã số thuế người phụ thuộc và tên file mẫu trong log API và bảng audit sau
   khi chạy e2e: không được có.
-- NFR-5.21: đo giới hạn tần suất (AC-1.14.x) trên staging, kể cả khi App Runner chạy 2 instance.
+- NFR-5.21: đo giới hạn tần suất (AC-1.14.x) trên staging, kể cả khi API chạy nhiều task ECS (co giãn 1–5 task).
 
 ## 7. Ca còn thiếu (TV4)
 

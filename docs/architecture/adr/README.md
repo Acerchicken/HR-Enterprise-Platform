@@ -36,9 +36,10 @@ Thư mục này giữ **mỗi ADR một file**, theo cách làm của Michael Ny
 | [ADR-16](ADR-16-policy-assistant.md) | Trợ lý chính sách: truy hồi lai full-text và pgvector trong PostgreSQL; ADMIN chọn nhà cung cấp LLM (Claude, Gemini, DeepSeek) trong ứng dụng qua adapter | Cả hai | Đã chấp nhận | 23/11/2026 (PR #128) | TV1 (Dương) |
 | [ADR-17](ADR-17-authentication.md) | Đăng nhập, MFA, quên mật khẩu, vòng đời tài khoản qua identity provider managed (Keycloak local, Cognito staging) | Cả hai | Đã chấp nhận | 18/11/2026 (PR #99) | TV1 (Dương) |
 | [ADR-18](ADR-18-authorization.md) | Phân quyền: RBAC ở controller, kiểm theo dữ liệu ở service, vai trò HR/ADMIN lấy từ database và đồng bộ sang IdP | Phần mềm | Đã chấp nhận | 18/11/2026 (PR #100) | TV1 (Dương) |
+| [ADR-19](ADR-19-api-compute-ecs-alb.md) | Tầng tính toán API: chuyển từ AWS App Runner sang Amazon ECS Fargate + ALB sau CloudFront | Hệ thống | Đã chấp nhận | 30/11/2026 (PR #165) | TV3 (Bảo) |
 
 Số thứ tự không trùng với thứ tự thời gian. ADR-00 → ADR-04 được đánh số ngay khi ra quyết định; ADR-05 → ADR-11 được ghi lại
-sau theo cùng khung. ADR tiếp theo là **ADR-19**.
+sau theo cùng khung. ADR tiếp theo là **ADR-20**.
 
 ## Trạng thái
 

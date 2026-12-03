@@ -6,7 +6,7 @@
 
 Đánh giá các luồng: đăng nhập OIDC; hồ sơ nhân viên; nghỉ phép/email; kho tài liệu UC5; trợ lý chính sách UC6; và hạ tầng AWS staging. Đối chiếu mã nguồn trên `dev` ngày 26/11/2026. Đây là đánh giá thiết kế và cấu hình trong repository, không phải kiểm thử xâm nhập hay xác nhận trạng thái AWS đang chạy.
 
-Kho tài liệu và trợ lý đã có API/service trong `dev`; notification service xử lý email nghiệp vụ theo #148; Cognito, S3, SQS, App Runner, ECS, Secrets Manager và KMS được mô tả bằng Terraform ở `infra/staging`. Hiệu lực thực tế của cấu hình cloud cần được xác nhận ở tài khoản AWS. Local dùng Keycloak, S3Mock, PostgreSQL, RabbitMQ và Mailpit. T-19 → T-23 ghi nhận rủi ro UC6; T-24 → T-33 bổ sung UC5, prompt injection và các rủi ro cloud.
+Kho tài liệu và trợ lý đã có API/service trong `dev`; notification service xử lý email nghiệp vụ theo #148; Cognito, S3, SQS, ALB, ECS Fargate, Secrets Manager và KMS được mô tả bằng Terraform ở `infra/staging`. Hiệu lực thực tế của cấu hình cloud cần được xác nhận ở tài khoản AWS. Local dùng Keycloak, S3Mock, PostgreSQL, RabbitMQ và Mailpit. T-19 → T-23 ghi nhận rủi ro UC6; T-24 → T-33 bổ sung UC5, prompt injection và các rủi ro cloud.
 
 ## Sơ đồ luồng dữ liệu và ranh giới tin cậy
 
@@ -22,7 +22,7 @@ flowchart LR
     end
 
     subgraph PublicAPI["Ranh giới API: ingress công khai"]
-        API["NestJS API / App Runner\nAuthGuard, RBAC/ABAC"]
+        API["NestJS API / ECS Fargate\nAuthGuard, RBAC/ABAC"]
         Publisher["Outbox publisher"]
     end
 
@@ -127,7 +127,7 @@ TV1 (API/web/worker), TV3 (cloud/IaC/CI), TV2 (nghiệp vụ).
 | T-29 | Trợ lý chính sách (UC6) | Information disclosure | LLM có thể suy diễn ngoài bằng chứng, gắn trích dẫn hợp lệ vào ý sai hoặc tạo thông tin nhạy cảm dù truy hồi không lấy tài liệu ngoài scope. | Chỉ gửi tối đa các đoạn truy hồi đã lọc; máy chủ loại citation không thuộc danh sách nguồn; không có citation hợp lệ thì fallback; G2 che số PII ngoài đoạn nguồn (#131). | Citation có thật không đảm bảo nội dung được trích dẫn hỗ trợ kết luận. Chấm đúng ý và citation riêng theo bộ đánh giá; không trả lời tình huống cá nhân, bổ sung kiểm tra độ hỗ trợ trước production nếu tỷ lệ bịa đáng kể. | Cao | TV1, TV4 |
 | T-30 | Cognito (AWS staging) | Spoofing | Tự đăng ký tài khoản làm tăng tài khoản rác hoặc tạo danh tính không gắn với nhân viên, dò luồng API và tiêu thụ tài nguyên. | IaC trong #150 đặt `allow_admin_create_user_only = true` (tắt public self-sign-up, chỉ luồng cấp tài khoản qua Admin API) và bật MFA TOTP bắt buộc; API yêu cầu email xác minh khi liên kết danh tính; không có hồ sơ đang làm việc thì UC6 không gọi assistant service. | #150 đã merge nhưng chưa xác nhận trên tài khoản AWS sau `apply`; kiểm tra self-sign-up bị tắt và MFA TOTP thực sự bắt buộc, đồng thời phát hiện cấu hình drift trước khi mở staging cho người dùng. | Thấp | TV1, TV3 |
 | T-31 | S3 tài liệu (AWS staging) | Information disclosure | Cấu hình bucket hoặc policy sai làm tài liệu HR tải công khai, vượt qua phân quyền ứng dụng. | `aws_s3_bucket_public_access_block` bật đủ bốn chặn; bucket tài liệu (từ 2/12, L1) và bucket file hồ sơ (#151) mã hóa SSE-KMS bằng `aws_kms_key.main`, CORS chỉ `PUT`; không phát link tải S3 cho nhân viên; quyền đọc qua API/service role (`s3_cloudfront.tf`). | SSE-KMS đã khai báo (L1), chờ `apply`; object tải lên trước đó vẫn SSE-S3. Còn: giới hạn quyền dùng KMS key theo từng role, rà bucket policy/ACL và cảnh báo truy cập công khai trước production. IaC cũng cần được xác nhận trên tài khoản thật sau apply. | Cao | TV3 |
-| T-32 | IAM / AWS staging | Elevation of privilege | Role App Runner/ECS bị chiếm có thể đọc secret, tài liệu hoặc giải mã dữ liệu vượt nhu cầu tối thiểu. | Role tách theo API, assistant, worker; một số quyền giới hạn ARN secret, queue và bucket; assistant task chỉ nhận một queue và quyền S3/KMS khai báo trong `assistant.tf`. | API role đọc nhiều secret, assistant role đọc object trong cả bucket và dùng KMS key chung. Tách secret/key theo workload, bó hẹp S3 prefix, rà trust policy và quyền CI deploy; kiểm tra policy thực tế định kỳ. | Cao | TV3 |
+| T-32 | IAM / AWS staging | Elevation of privilege | Role task ECS bị chiếm có thể đọc secret, tài liệu hoặc giải mã dữ liệu vượt nhu cầu tối thiểu. | Role tách theo API, assistant, worker; một số quyền giới hạn ARN secret, queue và bucket; assistant task chỉ nhận một queue và quyền S3/KMS khai báo trong `assistant.tf`. | API role đọc nhiều secret, assistant role đọc object trong cả bucket và dùng KMS key chung. Tách secret/key theo workload, bó hẹp S3 prefix, rà trust policy và quyền CI deploy; kiểm tra policy thực tế định kỳ. | Cao | TV3 |
 | T-33 | Secrets và Terraform state (AWS staging) | Information disclosure | Lộ state, log CI hoặc quyền đọc Secrets Manager có thể làm lộ DB password, token nội bộ, khóa mã hóa LLM và thông tin nhà cung cấp. | Giá trị secret lấy từ random resource, truyền bằng secret reference cho runtime, lưu trong Secrets Manager mã hóa KMS; không đưa giá trị secret ra Terraform outputs (`assistant.tf`, `kms_secrets.tf`). | Terraform quản lý secret version nên state có thể chứa giá trị nhạy cảm. Bảo vệ backend state bằng mã hóa, IAM tối thiểu, locking và audit; cấm lưu state trong repo/artifact/log; có quy trình rotate toàn bộ credential sau sự cố. | Cao | TV3 |
 
 ## Việc cần làm tiếp
@@ -152,7 +152,7 @@ TV1 (API/web/worker), TV3 (cloud/IaC/CI), TV2 (nghiệp vụ).
   `services/notification/src/{handler,templates}.ts`, `services/notification/src/mail/sender.ts` (từ 26/11, ADR-15 bước 1).
 - Kho tài liệu: `backend/src/modules/document/{document.service,document-rules}.ts`, `backend/src/common/s3-bucket.ts`, `infra/staging/s3_cloudfront.tf`.
 - Trợ lý: `services/assistant/src/guardrails/`, `services/assistant/src/rag/retriever.ts`, `backend/src/modules/assistant/`.
-- Cloud/identity/secret: `infra/staging/{cognito,assistant,app_runner,s3_cloudfront,iam_oidc,kms_secrets}.tf`.
+- Cloud/identity/secret: `infra/staging/{cognito,assistant,api,s3_cloudfront,iam_oidc,kms_secrets}.tf`.
 - Ranh giới local hiện tại: `backend/src/bootstrap.ts`, `backend/src/config/config.ts`, `docker-compose.yml`.
 - Nghiệp vụ/quyết định: `docs/business/leave-rules.md`, `docs/progress/tuan-07/README.md` (ADR-08/09/10),
   `docs/security/access-control-matrix.md`.
