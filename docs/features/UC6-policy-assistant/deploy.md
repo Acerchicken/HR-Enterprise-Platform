@@ -81,6 +81,11 @@ Không dùng auto scaling theo lịch: lịch demo không cố định, bật ta
 4. Hỏi 11 câu trong một phút: câu thứ 11 nhận 429.
 5. Grep log của API và assistant service: không có nội dung câu hỏi, không có API key.
 
+**Kết quả kiểm tra staging (02/12/2026):**
+- Đã cấp `LOGIN` cho `assistant_svc` và bật ECS `hr-platform-staging-assistant` (`desiredCount = 1`): task chạy ổn định (`RUNNING`), nạp `embeddinggemma-300m` (`768` dims), nghe SQS và cổng `3100`.
+- **Indexing & F7 X-Ray đạt:** Tài liệu `policy-demo.pdf` từ UC5 được lập chỉ mục qua SQS; trace `hr-assistant` `1-4eac3784-c8477b40b6c49860c5807576` (`0.48s`).
+- **Mục 3 (API `fallback = true`) đạt:** `POST /api/v1/assistant/questions` trả HTTP 200 với `{"answer":"Trợ lý đang bận, đây là các tài liệu liên quan.","citations":[],"fallback":true,"masked":false,"documents":[{"documentId":"e6f127e1-7a48-4e02-a694-dfd4069248a2","title":"Quy định nghỉ phép năm 2026 (Staging L1)"}]}` (chưa cấu hình LLM API key trong `LLM_CONFIG`). Lỗi React trắng trang (`TypeError: n is not a function`) khi render kết quả đã được TV1 sửa trong [PR #175](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/175) và deploy lên staging (`20cb89c`); mục 1–2 sẽ kiểm tiếp khi dán API key LLM trên `/admin/assistant`.
+
 ## 6. Rollback và sự cố
 
 - Rollback assistant service không ảnh hưởng UC5: module document vẫn ghi outbox, event chờ trong queue và được xử lý khi service

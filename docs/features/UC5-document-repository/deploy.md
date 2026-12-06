@@ -52,6 +52,10 @@ Các điểm từng lệch giữa Terraform và yêu cầu (đã hoàn tất x�
 3. Nhân viên trong phạm vi tải được đúng nội dung; nhân viên ngoài phạm vi nhận 404.
 4. Mở thẳng URL object trên S3 không kèm chữ ký: bị từ chối (bucket không public).
 
+**Kết quả kiểm tra staging (02/12/2026):**
+- Đạt mục 1–3 & L1: tài khoản `hr@hr.local` tải lên tài liệu `"Quy định nghỉ phép năm 2026 (Staging L1)"` (`policy-demo.pdf`, `v1`, `Đang hiện`, [ảnh uc5-documents-l1.png](../../cloud/evidence/uc5-documents-l1.png)) và tải xuống HTTP 200 (`887 B`).
+- `head_object` trên S3 `hr-platform-staging-docs-cvvomt` key `documents/e6f127e1-7a48-4e02-a694-dfd4069248a2/7bdd36d9-aca0-42ea-8801-8fb74c5e829d.pdf` xác nhận `ServerSideEncryption: aws:kms`, `BucketKeyEnabled: True`.
+
 ## 6. Rollback và sự cố
 
 - Storage lỗi: chỉ API tài liệu lỗi, chức năng khác chạy tiếp (NFR-3.4).
