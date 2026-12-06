@@ -79,7 +79,7 @@ npm run test:e2e               # cần docker compose (db, keycloak) đã chạy
 - NFR-1.1: `GET /employees/{id}` trong load test tuần 11, p95 < 300 ms.
 - NFR-5.18: tìm giá trị CCCD, lương, số tài khoản, mã số thuế người phụ thuộc và tên file mẫu trong log API và bảng audit sau
   khi chạy e2e: không được có.
-- NFR-5.21: đo giới hạn tần suất (AC-1.14.x) trên staging, kể cả khi App Runner chạy 2 instance.
+- NFR-5.21: đo giới hạn tần suất (AC-1.14.x) trên staging, kể cả khi API chạy nhiều task ECS (co giãn 1–5 task).
 
 ## 7. Ca còn thiếu (TV4)
 
@@ -91,3 +91,4 @@ npm run test:e2e               # cần docker compose (db, keycloak) đã chạy
 - AC-1.10.x: ca bảo mật file trong `docs/security-test-cases-week11` (TV4), chạy khi `feat/profile-files` xong.
 - AC-1.14.x: ca rate limit trong `docs/security-test-cases-week11`.
 - AC-1.3.4, AC-1.4.3, AC-1.4.4, AC-1.6.2, AC-1.6.3, AC-1.7.1, AC-1.7.2: viết khi `fix/employee-org-integrity` xong.
+- Ngoại lệ bổ sung [spec mục 6.1](spec.md#61-ngoại-lệ-bổ-sung-rà-24112026) (E23 → E32): mỗi mã ít nhất một ca e2e hoặc unit. Với E29, tạo yêu cầu cập nhật rồi cho nhân viên nghỉ việc: yêu cầu tự `CANCELLED` với reason `TERMINATED`, vẫn xem được lịch sử/audit, HR duyệt yêu cầu cũ nhận 409. **E29 đã có e2e** ("nghỉ việc hủy yêu cầu sửa hồ sơ đang chờ…", chạy xanh 25/11); các mã khác còn chờ TV4.

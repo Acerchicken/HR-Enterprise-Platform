@@ -33,7 +33,7 @@ code được ghi riêng, không mặc nhiên kết luận đó là lỗi.
 
 | Tài nguyên | Thao tác | API | EMPLOYEE | MANAGER | HR | ADMIN | Điều kiện theo dữ liệu | Nguồn |
 |---|---|---|---:|---:|---:|---:|---|---|
-| Audit log | Tìm kiếm/xem | `GET /api/v1/audit-logs` | — | — | ✓ | ✓ | Có thể lọc theo loại đối tượng, ID đối tượng, người thao tác, thời gian; phân trang. Log chỉ được thêm, không có API sửa/xóa. | UC7, ADR-09 |
+| Audit log | Tìm kiếm/xem | `GET /api/v1/audit-logs` | — | — | ✓ | ✓ | Có thể lọc theo loại đối tượng, ID đối tượng, người thao tác, hành động, thời gian; phân trang. Log chỉ được thêm, không có API sửa/xóa. Người chỉ có `ADMIN` không thấy audit `leave_request`, `leave_balance` (UC7 D1, BR-14; chưa code) | UC7, ADR-09 |
 
 ### Vai trò (UC8 FR-8.7, ADR-18)
 
@@ -42,6 +42,15 @@ code được ghi riêng, không mặc nhiên kết luận đó là lỗi.
 | Vai trò được cấp | Xem danh sách | `GET /api/v1/admin/role-assignments` | — | — | — | ✓ | Chỉ dòng `HR`, `ADMIN`; tên, đơn vị ở mức danh bạ; lọc, phân trang trong SQL | UC8 AC-8.7.5, AC-8.7.8; `RoleAdminController` |
 | Vai trò được cấp | Cấp | `POST /api/v1/admin/role-assignments` | — | — | — | ✓ | Không cho chính mình (403); người chưa có tài khoản, đã nghỉ (400); đã có (409); audit `ROLE_GRANT`, event `RoleGranted` cùng giao dịch | AC-8.7.1, 8.7.3, 8.7.6, 8.7.7 |
 | Vai trò được cấp | Thu hồi | `DELETE /api/v1/admin/role-assignments/{userId}/{role}` | — | — | — | ✓ | ADMIN cuối cùng còn hoạt động (409, kiểm trước); của chính mình (403); không có dòng (404); audit `ROLE_REVOKE` có lý do | AC-8.7.2, 8.7.4 |
+
+### Trợ lý chính sách và cấu hình (UC6 FR-6.3, FR-6.4, ADR-16)
+
+| Tài nguyên | Thao tác | API | EMPLOYEE | MANAGER | HR | ADMIN | Điều kiện theo dữ liệu | Nguồn |
+|---|---|---|---:|---:|---:|---:|---|---|
+| Trợ lý chính sách | Hỏi | `POST /api/v1/assistant/questions` | ✓ | ✓ | ✓ | ✓ | Chỉ dùng đoạn văn của tài liệu khớp phạm vi như "Xem danh sách" tài liệu, lọc trong SQL trước khi gửi LLM; tài khoản không có hồ sơ đang làm việc luôn nhận "không tìm thấy"; 10 câu/phút, 100 câu/ngày | DR-02, DR-06, DR-08, ADR-16, `feat/policy-assistant` |
+| Cấu hình nhà cung cấp AI | Xem | `GET /api/v1/admin/assistant-config` | — | — | — | ✓ | Chỉ trả 4 ký tự cuối của API key | `feat/assistant-config` |
+| Cấu hình nhà cung cấp AI | Sửa | `PUT /api/v1/admin/assistant-config` | — | — | — | ✓ | Đổi nhà cung cấp phải nhập khóa mới; `version` cũ 409; audit `ASSISTANT_CONFIG_UPDATE` không chứa khóa | `feat/assistant-config` |
+| Cấu hình nhà cung cấp AI | Tải danh sách model, kiểm tra kết nối | `POST /api/v1/admin/assistant-config/models`, `POST /api/v1/admin/assistant-config/test` | — | — | — | ✓ | Không lưu khóa gửi kèm; audit `ASSISTANT_CONFIG_TEST`; 20 lượt/giờ (nhóm `assistant-config`) | `feat/assistant-config` |
 
 ### Tài khoản đăng nhập của nhân viên (UC8 FR-8.6)
 
@@ -95,21 +104,24 @@ code được ghi riêng, không mặc nhiên kết luận đó là lỗi.
 | Loại phép | Xem danh sách | `GET /api/v1/leave-types` | ✓ | ✓ | ✓ | ✓ | Yêu cầu đăng nhập; hiện không giới hạn theo role. | UC3 |
 | Ngày lễ | Xem danh sách theo năm | `GET /api/v1/leave-holidays` | ✓ | ✓ | ✓ | ✓ | Yêu cầu đăng nhập; nếu không truyền năm, dùng năm hiện tại. | BR-03 |
 | Số dư phép | Xem số dư của mình | `GET /api/v1/leave-balances/me` | ✓ | ✓ | ✓ | ✓ | Tài khoản phải gắn với nhân viên; chỉ trả số dư của `employeeId` trong token, không có tham số chọn nhân viên khác. | BR-01; `LeaveController.myBalances` |
-| Đơn nghỉ phép | Tạo/gửi (tự tạo hoặc tạo hộ) | `POST /api/v1/leave-requests` | ✓ chỉ cho mình | ✓ cho mình hoặc cấp dưới trực tiếp | ✓ cho mình hoặc mọi nhân viên | ✓ chỉ cho mình | Tạo hộ phải chỉ rõ chủ đơn: MANAGER chỉ được chỉ định cấp dưới trực tiếp (không tính quan hệ chỉ được giao duyệt thay theo BR-06); HR được chỉ định mọi nhân viên. Chủ đơn là người nghỉ và là chủ số dư; BR-01–04 áp dụng theo chủ đơn. `Idempotency-Key` bắt buộc. History/audit phải ghi riêng người tạo và chủ đơn; email gửi cho chủ đơn. Manager tạo hộ cho cấp dưới vẫn có thể tự duyệt theo BR-05 — trade-off đã chấp nhận. Đây là nghiệp vụ yêu cầu, hiện API chưa hỗ trợ tạo hộ. | BR-01–04, BR-11, BR-12 |
+| Đơn nghỉ phép | Tạo/gửi (tự tạo hoặc tạo hộ) | `POST /api/v1/leave-requests` | ✓ chỉ cho mình | ✓ cho mình hoặc cấp dưới trực tiếp | ✓ cho mình hoặc mọi nhân viên | ✓ chỉ cho mình | Tạo hộ phải chỉ rõ chủ đơn: MANAGER chỉ được chỉ định cấp dưới trực tiếp (không tính quan hệ chỉ được giao duyệt thay theo BR-06); HR được chỉ định mọi nhân viên. Chủ đơn là người nghỉ và là chủ số dư; BR-01–04 áp dụng theo chủ đơn. `Idempotency-Key` bắt buộc. History/audit phải ghi riêng người tạo và chủ đơn; email gửi cho chủ đơn. Manager tạo hộ cho cấp dưới vẫn có thể tự duyệt theo BR-05 — trade-off đã chấp nhận. Trường `employeeId` của body (UC3 13.1). | BR-01–04, BR-11, BR-12 |
 | Đơn nghỉ phép | Xem đơn của mình | `GET /api/v1/leave-requests/me` | ✓ | ✓ | ✓ | ✓ | Tài khoản phải gắn với nhân viên; chỉ trả đơn của `employeeId` người gọi; có thể lọc trạng thái và phân trang. | UC3; `LeaveService.mine` |
-| Đơn nghỉ phép | Xem danh sách chờ duyệt | `GET /api/v1/leave-requests/pending-approval` | — | ✓ | ✓ đơn của CEO | — | MANAGER thấy đơn `SUBMITTED` của cấp dưới trực tiếp; HR thấy đơn `SUBMITTED` của CEO (issue #22); trong thời hạn phân công BR-06, người duyệt thay thấy đơn của cấp dưới trực tiếp của quản lý được thay. Code chưa có phần người duyệt thay (BR-06). | UC4, BR-05, BR-06; `LeaveService.pendingApproval` |
+| Đơn nghỉ phép | Xem danh sách chờ duyệt | `GET /api/v1/leave-requests/pending-approval` | — | ✓ | ✓ đơn của CEO | — | MANAGER thấy đơn `SUBMITTED` của cấp dưới trực tiếp; HR thấy đơn `SUBMITTED` của CEO (issue #22); trong thời hạn phân công BR-06, người duyệt thay thấy đơn của cấp dưới trực tiếp của quản lý được thay. Cộng đơn `APPROVED` có đề nghị hủy mà người gọi xác nhận được. Quản lý gián tiếp, trưởng, phó không thấy (AC-4.7.5). | UC4, BR-05, BR-06; `LeaveService.pendingApproval` |
 | Đơn nghỉ phép | Xem danh sách toàn hệ thống | `GET /api/v1/leave-requests` | — | — | ✓ | — | Chỉ HR; có thể lọc trạng thái và phân trang; mặc định chỉ đơn `APPROVED` chờ HR hoàn tất. | BR-10; `LeaveService.all` |
-| Đơn nghỉ phép | Xem chi tiết | `GET /api/v1/leave-requests/{id}` | ✓ | ✓ | ✓ | ✓ | Chỉ chủ đơn, quản lý trực tiếp hiện tại của chủ đơn, hoặc HR; điều kiện chủ đơn/quản lý áp dụng cho mọi role, gồm ADMIN. Người khác bị từ chối. | BR-05; `LeaveService.get` |
-| Đơn nghỉ phép | Duyệt | `POST /api/v1/leave-requests/{id}/approve` | — | ✓ | ✓ chỉ đơn của CEO | — | MANAGER phải là quản lý trực tiếp hiện tại hoặc người duyệt thay hợp lệ theo BR-06; HR chỉ duyệt đơn của CEO. Đơn phải ở `SUBMITTED`; thay đổi trạng thái yêu cầu `version` hiện tại; thao tác lặp cùng quyết định không tạo side effect. Code đã có HR duyệt đơn CEO (tuần 10); chưa có người duyệt thay (BR-06). | UC4, BR-05, BR-06, BR-11 |
-| Đơn nghỉ phép | Từ chối | `POST /api/v1/leave-requests/{id}/reject` | — | ✓ | ✓ chỉ đơn của CEO | — | MANAGER phải là quản lý trực tiếp hiện tại hoặc người duyệt thay hợp lệ theo BR-06; HR chỉ từ chối đơn của CEO. Đơn phải ở `SUBMITTED`; thay đổi trạng thái yêu cầu `version` hiện tại; thao tác lặp cùng quyết định không tạo side effect. Code đã có HR từ chối đơn CEO (tuần 10); chưa có người duyệt thay (BR-06). | UC4, BR-05, BR-06, BR-09, BR-11 |
+| Đơn nghỉ phép | Xem chi tiết | `GET /api/v1/leave-requests/{id}` | ✓ | ✓ | ✓ | ✓ | Chủ đơn, quản lý trực tiếp hiện tại của chủ đơn, người duyệt thay đang hiệu lực (BR-06), hoặc HR. Quản lý gián tiếp, trưởng, phó đơn vị không phải quản lý trực tiếp, ADMIN không có HR nhận 403 (AC-4.7.5). Lý do nghỉ ốm, thai sản chỉ chủ đơn và HR thấy; HR đọc thì có audit `VIEW_LEAVE_REASON` (BR-14). | BR-05, BR-06, BR-14; `leave-access.ts` |
+| Đơn nghỉ phép | Duyệt | `POST /api/v1/leave-requests/{id}/approve` | — | ✓ | ✓ chỉ đơn của CEO | — | MANAGER phải là quản lý trực tiếp hiện tại hoặc người duyệt thay hợp lệ theo BR-06; HR chỉ duyệt đơn của CEO. Đơn phải ở `SUBMITTED`; thay đổi trạng thái yêu cầu `version` hiện tại; thao tác lặp cùng quyết định không tạo side effect. Không phải chủ đơn. Đơn loại cần HR (BR-16) sang `PENDING_HR`. | UC4, BR-05, BR-06, BR-11 |
+| Đơn nghỉ phép | Từ chối | `POST /api/v1/leave-requests/{id}/reject` | — | ✓ | ✓ chỉ đơn của CEO | — | MANAGER phải là quản lý trực tiếp hiện tại hoặc người duyệt thay hợp lệ theo BR-06; HR chỉ từ chối đơn của CEO. Đơn phải ở `SUBMITTED`; thay đổi trạng thái yêu cầu `version` hiện tại; thao tác lặp cùng quyết định không tạo side effect. Lý do bắt buộc (E12). | UC4, BR-05, BR-06, BR-09, BR-11 |
 | Đơn nghỉ phép | Hủy | `POST /api/v1/leave-requests/{id}/cancel` | ✓ | ✓ | ✓ | ✓ | Chỉ chủ đơn; đơn phải ở `SUBMITTED` (thiết kế 18/11: thêm `PENDING_HR`, và hôm nay trước `startDate`). Role không thay thế điều kiện sở hữu; không tự hủy đơn đã duyệt (dùng đề nghị hủy). | BR-07, BR-08 |
-| Đơn nghỉ phép | HR hoàn tất | `POST /api/v1/leave-requests/{id}/complete` | — | — | ✓ | — | Role HR; đơn phải ở `APPROVED`; thay đổi trạng thái yêu cầu `version` hiện tại. Chỉ HR được hoàn tất. | BR-10, BR-11 |
-| Số dư phép | Xem số dư của người khác *(thiết kế 18/11)* | `GET /api/v1/leave-balances?employeeId=` | — | ✓ cấp dưới trực tiếp | ✓ | — | MANAGER chỉ cấp dưới trực tiếp, không thấy `baseDays`, `note`; dùng cho tạo đơn hộ (BR-12) | UC3 FR-3.8, AC-3.8.4 |
-| Số dư phép | Chỉnh mức nền phép năm, hạn mức nghỉ ốm *(thiết kế 18/11)* | `PUT /api/v1/leave-balances/{employeeId}/{leaveType}/{year}` | — | — | ✓ | — | Chỉ HR; `version` hiện tại; audit `LEAVE_BALANCE_ADJUST` | UC3 FR-3.8, BR-18 |
-| Đơn nghỉ phép | Đề nghị hủy đơn đã duyệt *(thiết kế 18/11)* | `POST /api/v1/leave-requests/{id}/cancel-request` | ✓ | ✓ | ✓ | ✓ | Chỉ chủ đơn; đơn `APPROVED`, trước `startDate`, chưa có đề nghị | BR-08, UC3 AC-3.6.6 |
-| Đơn nghỉ phép | Xác nhận, bác đề nghị hủy *(thiết kế 18/11)* | `POST /api/v1/leave-requests/{id}/cancel-request/approve`, `/reject` | — | ✓ | ✓ | — | Quản lý trực tiếp hiện tại, người duyệt thay hoặc HR; đơn đã qua HR duyệt thêm (BR-16) thì chỉ HR; không phải chủ đơn | BR-08, UC4 13.4 |
-| Ngày lễ | Thêm, xóa *(thiết kế 18/11)* | `POST /api/v1/leave-holidays`, `DELETE /api/v1/leave-holidays/{date}` | — | — | ✓ | — | Chỉ HR; không tự sửa đơn đã gửi | BR-19, UC4 FR-4.9 |
-| Đơn nghỉ phép | Xem đơn bị ảnh hưởng bởi lịch lễ, tính lại *(thiết kế 18/11)* | `GET /api/v1/leave-requests/affected-by-holidays`, `POST /api/v1/leave-requests/{id}/recalculate` | — | — | ✓ | — | Chỉ HR; đơn `SUBMITTED`, `PENDING_HR`, `APPROVED`; không vượt số dư | BR-19, UC4 13.6 |
+| Đơn nghỉ phép | Xem đơn chờ HR duyệt thêm | `GET /api/v1/leave-requests/pending-hr` | — | — | ✓ | — | Chỉ HR; đơn `PENDING_HR` và mọi đề nghị hủy đơn đã duyệt; không gồm đơn của chính mình | UC4 FR-4.8, BR-16 |
+| Đơn nghỉ phép | HR duyệt thêm, từ chối | `POST /api/v1/leave-requests/{id}/hr-approve`, `/hr-reject` | — | — | ✓ | — | Role HR và không phải chủ đơn (AC-4.8.5); đơn `PENDING_HR`; từ chối bắt buộc lý do | UC4 FR-4.8, BR-16 |
+| Phân công duyệt thay | Xem, tạo, kết thúc | `GET`, `POST /api/v1/leave-delegations`, `POST /api/v1/leave-delegations/{id}/end` | — | — | ✓ | — | Chỉ HR; người thay đang làm việc, đang có cấp dưới; không chồng lấn khoảng ngày của cùng quản lý; audit `DELEGATION_CREATE`, `DELEGATION_END` | UC4 FR-4.3, BR-06 |
+| Đơn nghỉ phép | HR hoàn tất | `POST /api/v1/leave-requests/{id}/complete` | — | — | ✓ | — | Role HR, không phải chủ đơn; đơn phải ở `APPROVED` và hôm nay (giờ Việt Nam) sau `endDate`; `version` hiện tại. | BR-10, BR-11 |
+| Số dư phép | Xem số dư của người khác | `GET /api/v1/leave-balances?employeeId=` | — | ✓ cấp dưới trực tiếp | ✓ | — | MANAGER chỉ cấp dưới trực tiếp, không thấy `baseDays`, `note`; dùng cho tạo đơn hộ (BR-12) | UC3 FR-3.8, AC-3.8.4 |
+| Số dư phép | Chỉnh mức nền phép năm, hạn mức nghỉ ốm | `PUT /api/v1/leave-balances/{employeeId}/{leaveType}/{year}` | — | — | ✓ | — | Chỉ HR; `version` hiện tại; audit `LEAVE_BALANCE_ADJUST` | UC3 FR-3.8, BR-18 |
+| Đơn nghỉ phép | Đề nghị hủy đơn đã duyệt | `POST /api/v1/leave-requests/{id}/cancel-request` | ✓ | ✓ | ✓ | ✓ | Chỉ chủ đơn; đơn `APPROVED`, trước `startDate`, chưa có đề nghị | BR-08, UC3 AC-3.6.6 |
+| Đơn nghỉ phép | Xác nhận, bác đề nghị hủy | `POST /api/v1/leave-requests/{id}/cancel-request/approve`, `/reject` | — | ✓ | ✓ | — | Quản lý trực tiếp hiện tại, người duyệt thay hoặc HR; đơn đã qua HR duyệt thêm (BR-16) thì chỉ HR; không phải chủ đơn | BR-08, UC4 13.4 |
+| Ngày lễ | Thêm, xóa | `POST /api/v1/leave-holidays`, `DELETE /api/v1/leave-holidays/{date}` | — | — | ✓ | — | Chỉ HR; không tự sửa đơn đã gửi | BR-19, UC4 FR-4.9 |
+| Đơn nghỉ phép | Xem đơn bị ảnh hưởng bởi lịch lễ, tính lại | `GET /api/v1/leave-requests/affected-by-holidays`, `POST /api/v1/leave-requests/{id}/recalculate` | — | — | ✓ | — | Chỉ HR; đơn `SUBMITTED`, `PENDING_HR`, `APPROVED`; không vượt số dư | BR-19, UC4 13.6 |
 
 ### Kho tài liệu (tuần 10, `document-rules.md`)
 
@@ -136,22 +148,24 @@ Các mục dưới đây ghi nhận quyết định nghiệp vụ đã thống n
 3. **Đọc tổ chức/chức danh và loại phép/ngày lễ:** hiện mở cho mọi role đã đăng nhập. Ma trận ghi nhận hành vi code; các
    bảng này không phải hồ sơ cá nhân theo UC2 và UC6; đây là phạm vi đọc công khai cho người dùng đã đăng nhập và là quyết
    định có chủ ý.
-4. **BR-06 chưa được triển khai:** nghiệp vụ đã chốt người duyệt thay; API chưa có phân công thay thế. Ngoại lệ CEO trong
-   BR-05 (HR duyệt đơn CEO) đã có từ tuần 10, kèm e2e.
-5. **BR-12 chưa được triển khai:** API tạo đơn hiện chỉ nhận chủ đơn là người gọi; chưa hỗ trợ HR tạo hộ mọi nhân viên hoặc
-   MANAGER tạo hộ cấp dưới trực tiếp. Cần hỗ trợ phân biệt người tạo và chủ đơn trong request, history/audit, tính số dư theo
-   chủ đơn và gửi email cho chủ đơn. Quản lý được chấp nhận vừa tạo hộ vừa duyệt đơn đó theo BR-05.
+4. **BR-06 (người duyệt thay)** đã triển khai ở UC3/UC4 (#120): `GET`, `POST /leave-delegations`, `POST /leave-delegations/{id}/end`
+   (mục Nghỉ phép). Ngoại lệ CEO trong BR-05 (HR duyệt đơn CEO) đã có từ tuần 10, kèm e2e.
+5. **BR-12 (tạo đơn hộ)** đã triển khai ở UC3 (#120): `POST /leave-requests` nhận chủ đơn, ghi riêng người tạo và chủ đơn. Quản lý
+   được chấp nhận vừa tạo hộ vừa duyệt đơn đó theo BR-05.
 7. **HR với hồ sơ của chính mình (lệch với thiết kế):** ma trận thiết kế ghi HR gửi yêu cầu cập nhật cho hồ sơ của mình như
    nhân viên và không tự duyệt yêu cầu của mình. Code hiện xét vai trò HR trước quan hệ chủ hồ sơ (`relationTo` trong
    `profile-sections.ts`), nên HR xem hồ sơ của mình ở mức HR, **ghi thẳng** được (kể cả tài khoản ngân hàng của mình) và không
    gửi được yêu cầu (403); cũng chưa có kiểm "không tự duyệt". Cần quyết định và sửa ở một nhánh riêng.
-6. **UC5 (Document repository) và các API tài liệu/tìm kiếm chưa xuất hiện trong `docs/openapi.yaml`:** không có endpoint
-   hiện tại để đưa vào ma trận; bổ sung khi API được thiết kế.
+6. **UC5 (kho tài liệu):** đã có trong `docs/openapi.yaml` và ở mục "Kho tài liệu" phía trên (11 operation, PR #64). Ô "Xem"
+   của mọi vai trò cần tài khoản gắn hồ sơ chưa nghỉ việc; tài khoản chỉ có vai trò ADMIN, không hồ sơ, nhận danh sách rỗng.
+   API trợ lý `POST /assistant/questions` (UC6) đã ghi ở mục "Cấu hình trợ lý" phía trên, theo thiết kế; kiểm lại khi
+   `feat/policy-assistant` merge.
 
 ## Phạm vi đối chiếu
 
-Ma trận bao phủ **27/27 operation** có trong `docs/openapi.yaml` tại thời điểm viết: health (1), audit (1), organization
-(6), employee (7), leave (12). Các đường dẫn lược tiền tố chung `/api/v1`. Khi thêm hoặc đổi endpoint, cập nhật ma trận
+Ma trận bao phủ các operation trong `docs/openapi.yaml`: bản đầu (tuần 9) có 27 operation; từ UC1 → UC8 file hiện có hơn
+80 operation (health, audit, vai trò, tài khoản, tổ chức, hồ sơ, nghỉ phép, kho tài liệu, trợ lý), mỗi nhóm có mục riêng ở trên.
+Các đường dẫn lược tiền tố chung `/api/v1`. Khi thêm hoặc đổi endpoint, cập nhật ma trận
 cùng PR API và kiểm tra lại các ô quyền với `@Roles(...)` cùng kiểm tra trong service.
 
 Nguồn code chính: `backend/src/health.controller.ts`; `backend/src/modules/{audit,employee,identity,leave,organization}/`;

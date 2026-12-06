@@ -8,12 +8,15 @@
 |---|---|---|---|
 | 1.0 | 13/11/2026 | TV1 Duong | Bản đầu: 7 schema, 17 bảng, theo 4 migration tới `Documents` (tuần 10) |
 | 1.1 | 18/11/2026 | TV1 Duong | UC1: thêm `iam.rate_limit_counter`, `employee.profile_item`, `employee.profile_change_request`, `employee.profile_file`, cột `employee.avatar_file_id` (3 migration, #85 → #87); đọc, ghi chéo schema trong code (mục 9) |
+| 1.2 | 25/11/2026 | TV1 Duong (Claude viết) | Migration `ExceptionGuards`: trigger `trg_audit_no_truncate`, cột `employee.profile_change_request.cancel_reason` (UC7 E10, UC1 E29) |
 
 ## 1. Tổng quan
 
 - **Một PostgreSQL 16, mỗi module một schema** (ADR-01 modular monolith, ADR-02 data ownership). Chạy local bằng
   docker-compose, staging dùng Amazon RDS.
-- Extension: `pgcrypto` (hàm `gen_random_uuid()` sinh khóa uuid), `pg_trgm` (index trigram cho tìm kiếm danh bạ).
+- Extension: `pgcrypto` (hàm `gen_random_uuid()` sinh khóa uuid), `pg_trgm` (index trigram cho tìm kiếm danh bạ), `vector`
+  (pgvector, embedding của trợ lý UC6), `unaccent` (full-text không dấu). Local dùng image `infra/postgres-pgvector`
+  (postgres:16-alpine thêm pgvector).
 - Bảng tạo và đổi **chỉ qua migration** TypeORM (`npm run migration:run`), xem [mục 11](#11-lịch-sử-migration).
 
 | Schema | Module sở hữu (`backend/src/modules/`) | Bảng | Tạo ở migration |
@@ -22,9 +25,10 @@
 | `org` | `organization` | `department`, `department_deputy`, `position` | InitSchemas, OrgUnitTypes, OrgUnitRoles |
 | `employee` | `employee` | `employee`, `employee_sensitive`, `profile_item`, `profile_change_request`, `profile_file`, `employment_assignment` | InitSchemas, ProfileChangeRequests, ProfileFiles, EmploymentAssignment |
 | `leave` | `leave` | `leave_type`, `leave_balance`, `leave_request`, `leave_request_history`, `holiday`, `outbox` | InitSchemas, LeaveWorkflow, LeaveOutbox |
-| `notification` | `worker` (notification worker) | `processed_event` | LeaveOutbox |
+| `notification` | Notification service (`services/notification/`, ngoài backend, user `notification_svc`); worker backend ghi mốc job và event tài khoản | `processed_event` | LeaveOutbox, NotificationServiceRole |
 | `audit` | `audit` | `audit_log` | InitSchemas |
 | `document` | `document` | `document`, `document_scope`, `document_version` | Documents |
+| `assistant` | Assistant service (`services/assistant/`, ngoài backend) | `document`, `chunk`, `chunk_embedding`, `processed_event` | AssistantSchema |
 
 ## 2. Quy tắc thiết kế
 
@@ -153,7 +157,7 @@ Index `ix_role_assignment_role (role)` cho trang Phân quyền. API chỉ ghi `H
 ### `iam.rate_limit_counter`
 
 Bộ đếm giới hạn tần suất theo **ngày** (NFR-5.21, UC1 FR-1.14). Giới hạn theo phút, giờ đếm trong bộ nhớ từng instance; giới
-hạn ngày cần đúng khi App Runner chạy nhiều instance nên đếm ở đây (ADR-07 không dùng Redis). Không có dữ liệu nghiệp vụ;
+hạn ngày cần đúng khi API chạy nhiều task ECS nên đếm ở đây (ADR-07 không dùng Redis). Không có dữ liệu nghiệp vụ;
 `RateLimitService` thỉnh thoảng xóa cửa sổ cũ hơn 2 ngày.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
@@ -305,6 +309,7 @@ erDiagram
     uuid submitted_by
     uuid reviewed_by
     varchar reject_reason
+    varchar cancel_reason "TERMINATED"
     varchar idempotency_key
   }
   profile_file {
@@ -407,6 +412,7 @@ Yêu cầu cập nhật hồ sơ (FR-1.9): nhân viên đề xuất, HR duyệt 
 | `reviewed_by`, `reviewed_at` | uuid, timestamptz | | HR duyệt, từ chối |
 | `reject_reason` | varchar(500) | | Chỉ chủ hồ sơ và HR thấy; **không** vào audit |
 | `acknowledged_at` | timestamptz | | Nhân viên đã đóng thông báo bị từ chối |
+| `cancel_reason` | varchar(20) | | `TERMINATED` khi hệ thống hủy vì chủ hồ sơ nghỉ việc (UC1 E29, migration `ExceptionGuards`); NULL khi người gửi tự hủy |
 | `idempotency_key` | varchar(100) | NN, UQ `(submitted_by, idempotency_key)` | Gửi lại cùng khóa trả yêu cầu cũ (AC-1.9.12) |
 
 Index:
@@ -531,10 +537,11 @@ erDiagram
     timestamptz published_at
     int attempts
     varchar last_error
+    varchar trace_context
   }
 ```
 
-> **Đã thiết kế, chưa có migration (18/11/2026):** UC3, UC4 thêm `leave.leave_request_allocation` (số ngày của đơn theo từng
+> **Đã có migration `1732500000000-LeaveRules` (21/11/2026, `feat/leave-uc3-uc4`), theo thiết kế 18/11:** UC3, UC4 thêm `leave.leave_request_allocation` (số ngày của đơn theo từng
 > năm), đổi số dư sang `numeric(5,2)`, thêm `carried_in` (phép năm chuyển từ năm trước, chốt 21/11), thêm `quota_kind` cho loại phép, `event_date`, `requires_hr_approval`, trạng thái
 > `PENDING_HR`, các cột đề nghị hủy và nhắc đơn cho `leave_request`, cột `action` cho lịch sử, `kind` cho ngày lễ. Bảng đủ ở
 > [UC3 spec mục 13.6](../features/UC3-create-leave-request/spec.md#136-thiết-kế-dữ-liệu-chung-uc3-uc4), mỗi cột ghi nhánh code
@@ -623,6 +630,7 @@ RabbitMQ (SQS trên staging), nên không có chuyện đơn đã duyệt mà m�
 | `published_at` | timestamptz | | NULL là chưa gửi |
 | `attempts` | integer | NN, mặc định 0 | Số lần gửi thử |
 | `last_error` | varchar(500) | | Lỗi lần gửi gần nhất |
+| `trace_context` | varchar(64) | | W3C `traceparent` của request đã ghi event (ADR-15 bước 4), ghi bằng `writeOutbox`; NULL khi chưa bật tracing |
 
 Index một phần: `ix_leave_outbox_unpublished (id) WHERE published_at IS NULL` – publisher chỉ quét dòng chưa gửi, bảng
 lớn dần cũng không chậm.
@@ -631,7 +639,13 @@ lớn dần cũng không chậm.
 
 ### `notification.processed_event`
 
-Notification worker ghi event đã xử lý để bỏ qua bản trùng (hàng đợi giao **ít nhất một lần**).
+Ghi event đã xử lý để bỏ qua bản trùng (hàng đợi giao **ít nhất một lần**). Người ghi:
+
+- Notification service (user `notification_svc`, chỉ có quyền trên schema này): id event, `<id>#<nhóm>` cho từng nhóm người nhận
+  đã gửi, dòng `ProfileHrDigest` (`profile-digest-<khoảng>`) khi gửi email gộp cho HR (AC-1.9.13).
+- Worker của backend (user chính): id event tài khoản đã đồng bộ sang IdP, mốc ngày của job (`LeaveJob`).
+
+Chỉ mục `ix_processed_event_type_at (event_type, processed_at)` cho câu tìm email gộp gần nhất.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
@@ -656,23 +670,26 @@ erDiagram
   }
 ```
 
-Append-only (ADR-09): trigger `trg_audit_append_only` gọi hàm `audit.forbid_change()` và báo lỗi với mọi `UPDATE`/`DELETE`.
+Append-only (ADR-09): trigger `trg_audit_append_only` (theo dòng) gọi hàm `audit.forbid_change()` và báo lỗi với mọi
+`UPDATE`/`DELETE`; trigger `trg_audit_no_truncate` (theo câu lệnh, migration `ExceptionGuards`, UC7 E10) chặn `TRUNCATE`. Chủ
+bảng vẫn tắt được trigger (seed `--reset` ở dev làm vậy trong giao dịch); tách quyền database là NFR-5.14.
 Ghi trong cùng transaction với thao tác nghiệp vụ (`AuditService.record(entry, manager)`).
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
 | `id` | bigserial | PK | |
 | `actor_id` | uuid | ref → `employee.employee.id` | Người thực hiện; NULL với tác vụ hệ thống |
-| `action` | varchar(50) | NN | Ví dụ `CREATE`, `UPDATE`, `VIEW_SENSITIVE`, `LEAVE_SUBMIT`, `DOCUMENT_PUBLISH` |
-| `entity_type` | varchar(50) | NN | Loại đối tượng bị tác động |
+| `action` | varchar(50) | NN | Ví dụ `CREATE`, `UPDATE`, `VIEW_SENSITIVE`, `TRANSFER`, `LEAVE_SUBMIT`, `DOCUMENT_PUBLISH`, `ROLE_GRANT`. Danh sách đủ: [UC7 spec mục 2](../features/UC7-audit-log/spec.md#2-tác-nhân-và-quyền) |
+| `entity_type` | varchar(50) | NN | `employee`, `department`, `position`, `leave_request`, `leave_balance` (`entity_id` là id nhân viên), `holiday` (`entity_id` là ngày), `approval_delegation`, `document`, `user_account`, `role_assignment` |
 | `entity_id` | varchar(64) | NN | Id đối tượng (chuỗi để chứa được cả uuid và số) |
 | `changed_fields` | jsonb | | Trường đã đổi; với trường nhạy cảm chỉ ghi tên, không ghi giá trị |
 | `ip` | varchar(64) | | IP client |
-| `trace_id` | varchar(64) | | Trùng `traceId` trong log và response lỗi, để lần theo một request |
+| `trace_id` | varchar(64) | | Trùng `traceId` trong log và response lỗi, để lần theo một request. NULL với job, worker |
 | `at` | timestamptz | NN, mặc định `now()` | |
 
 Index: `ix_audit_entity (entity_type, entity_id, at)` – lịch sử một đối tượng; `ix_audit_actor (actor_id, at)` – việc một
-người đã làm.
+người đã làm. `ix_audit_at` BRIN `(at)` – tra cứu chỉ theo khoảng thời gian (migration `AuditTimeIndex`, UC7 D2). Lưu 5 năm
+(BR-13); worker `identity-sync` và lệnh `grant-admin` ghi bằng SQL thẳng.
 
 ### Schema `document` – kho tài liệu HR (UC5)
 
@@ -753,6 +770,67 @@ Index: `ix_document_scope_value (kind, value)` – lọc tài liệu người d�
 | `created_at` | timestamptz | NN, mặc định `now()` | |
 | `ready_at` | timestamptz | | Thời điểm chuyển `READY` |
 
+### Schema `assistant` – index của trợ lý chính sách (UC6)
+
+Thuộc assistant service (ADR-15, ADR-16), backend không đọc, ghi. Migration nằm ở backend vì chỉ user migration tạo được
+extension và role. Service kết nối bằng role `assistant_svc` (tạo `NOLOGIN`, staging đặt mật khẩu ngoài migration), chỉ có
+`SELECT, INSERT, UPDATE, DELETE` trên bảng của schema này (cả bảng tạo sau, nhờ `ALTER DEFAULT PRIVILEGES`; chỉ đúng khi migration luôn chạy bằng cùng một user, xem UC6 deploy bước 1). Dữ liệu ghi theo event tài liệu (UC5 spec 13.2), dựng lại được bằng
+`npm run assistant:sync` ở backend.
+
+**`assistant.document`** – bản sao metadata và phạm vi xem của tài liệu UC5, ghi đè theo event.
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `id` | uuid | PK | Trùng `document.document.id` (không FK, khác chủ sở hữu) |
+| `title`, `type` | text, varchar(20) | NN | |
+| `version_id`, `version_no` | uuid, int | | Phiên bản `READY` đang index; event phiên bản nhỏ hơn bị bỏ qua |
+| `hidden` | boolean | NN | Tài liệu ẩn không dùng để trả lời |
+| `scope_all`, `scope_department_ids`, `scope_roles` | boolean, uuid[], text[] | NN | Phạm vi xem (DR-06) |
+| `index_status` | varchar(10) | CHECK `PENDING`, `INDEXED`, `FAILED` | `FAILED`: file không trích được chữ |
+| `meta_event_id` | bigint | NN, mặc định 0 | Id outbox của event gần nhất đã ghi tiêu đề, loại, phạm vi; event id nhỏ hơn không ghi đè |
+| `visibility_event_id` | bigint | NN, mặc định 0 | Id outbox của event gần nhất đã ghi `hidden` |
+| `updated_at` | timestamptz | NN | |
+
+**`assistant.chunk`** – đoạn văn bản của phiên bản đang index, khoảng 1.500 ký tự, không vượt ranh giới mục, điều.
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `id` | bigserial | PK | |
+| `document_id` | uuid | NN, FK → `assistant.document` `ON DELETE CASCADE`; UQ `(document_id, ord)` | |
+| `version_id` | uuid | NN | |
+| `ord` | int | NN | Thứ tự trong tài liệu |
+| `heading` | text | NN | Mục, điều hoặc trang, dùng để trích dẫn |
+| `content` | text | NN | |
+| `tsv` | tsvector | NN, GIN `ix_chunk_tsv` | `to_tsvector('simple', unaccent(heading ‖ ' ' ‖ content))`, tính lúc ghi |
+
+**`assistant.chunk_embedding`** – vector theo model; cột `vector` không cố định số chiều để đổi model không phải sửa cột.
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `chunk_id` | bigint | PK `(chunk_id, model)`, FK → `assistant.chunk` `ON DELETE CASCADE` | |
+| `model` | varchar(64) | | `id` của embedder, ví dụ `embeddinggemma-300m` |
+| `embedding` | vector | NN | Đã chuẩn hóa độ dài 1 |
+
+Mỗi model một chỉ mục HNSW một phần trên biểu thức ép kiểu, ví dụ
+`ix_chunk_embedding_gemma USING hnsw ((embedding::vector(768)) vector_cosine_ops) WHERE model = 'embeddinggemma-300m'`.
+Truy vấn phải viết đúng biểu thức và điều kiện đó thì mới dùng chỉ mục.
+
+**`assistant.processed_event`** – `event_id` (PK), `event_type`, `processed_at`: chống xử lý trùng (queue giao ít nhất một lần).
+
+**`assistant.llm_config`** – nhà cung cấp AI đang dùng, ADMIN chọn trên `/admin/assistant` (UC6 FR-6.4). Một dòng duy nhất.
+
+| Cột | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| `id` | smallint | PK, CHECK `id = 1` | |
+| `provider`, `model` | varchar(30), varchar(100) | NN | `id` trong registry nhà cung cấp (`services/assistant/src/llm/providers.ts`), model do ADMIN chọn |
+| `base_url` | text | | Dự phòng cho nhà cung cấp tương thích OpenAI tự host; hiện luôn NULL (dùng URL mặc định của registry) |
+| `api_key_ciphertext` | text | NN | `v1:` + base64(iv, tag, bản mã) AES-256-GCM bằng `ASSISTANT_CONFIG_KEY`, AAD là `provider` (ADR-08) |
+| `api_key_last4` | varchar(4) | NN | Để hiển thị `••••abcd` (AC-6.4.4) |
+| `enabled` | boolean | NN | Tắt thì nhân viên chỉ nhận danh sách tài liệu (AC-6.4.7) |
+| `version` | int | NN | Tăng mỗi lần lưu; gửi `version` cũ thì 409 |
+| `updated_by` | uuid | | `employee.employee.id` của ADMIN (không FK) |
+| `updated_at` | timestamptz | NN | |
+
 ## 9. Tham chiếu logic chéo schema
 
 Không có foreign key, nên **service của module sở hữu cột** phải kiểm tra đối tượng tồn tại (qua service được `exports` của
@@ -789,15 +867,18 @@ nghỉ việc chuyển `TERMINATED`), nên không phát sinh tham chiếu treo.
 | `TransferService.apply` | Đọc | `org.department.status` | Job kiểm đơn vị đích còn hoạt động ngay trong transaction áp dụng điều chuyển, không qua cache (AC-2.7.8) |
 | `ProfileChangeService.computed` (`long-leaves`) | Đọc | `leave.leave_request`, `leave.leave_type` | Ngày nghỉ dài (AC-1.13.3); Leave phụ thuộc Employee nên không gọi ngược |
 | `ProfileChangeService` (outbox) | Ghi | `leave.outbox` | Event email của yêu cầu cập nhật hồ sơ dùng chung outbox và publisher hiện có. **Nợ kỹ thuật:** quy tắc 3 của [hợp đồng event](event-contract.md#6-quy-tắc-khi-đổi-hợp-đồng) yêu cầu `employee.outbox` riêng |
-| Worker `handleProfile` | Đọc | `iam.user_account`, `iam.role_assignment` | Lấy email HR để báo có yêu cầu mới |
 | `RoleAdminService` (`list`, `grant`, `revoke`) | Đọc | `employee.employee` (`full_name`, `status`, `department_id`), `org.department.name` | Trang Phân quyền hiện tên, đơn vị (mức danh bạ); chặn cấp cho người đã nghỉ (UC8 E13), đếm ADMIN còn hoạt động (E12). Identity đã phụ thuộc Employee nhưng cần lọc, phân trang trong một câu SQL |
 | `RoleAdminService`, `grant-admin.ts` | Ghi | `leave.outbox` | Event `RoleGranted`, `RoleRevoked` (cùng nợ kỹ thuật như dòng outbox ở trên) |
+| `LeaveBalanceService.employeeFacts`, `LeaveService.facts`, `LeaveJobsService` | Đọc | `employee.employee` (`hire_date`, `status`, `manager_id`, `updated_at`), `employee.employment_assignment.effective_to` | Tính phép năm (BR-01), quản lý hiện tại lúc xử lý (BR-05), job hủy đơn của người đã nghỉ việc (UC3 AC-3.1.7) không dựa vào event `EmployeeTerminated` của UC8 |
+| `TransferService.terminationImpact` | Đọc | `leave.leave_request` | Hộp xác nhận nghỉ việc nêu số đơn sẽ bị hủy (UC3 AC-3.1.7); Leave phụ thuộc Employee nên không gọi ngược |
+| `NotificationRecipients` (Leave, trong outbox publisher) | Đọc | `leave.approval_delegation`, `iam.user_account`, `iam.role_assignment`, `employee.employee.status` | Gắn email người nhận vào event (ADR-15 bước 1): người duyệt thay đang hiệu lực, nhóm HR đang làm việc. Notification service không đọc schema nào ngoài `notification` |
 
 ## 10. Ràng buộc nghiệp vụ ở database
 
 | Ràng buộc | Bảng | Bảo vệ điều gì |
 |---|---|---|
-| `used + pending <= entitled`, `used >= 0`, `pending >= 0` | `leave.leave_balance` | Không xin/duyệt quá số dư, kể cả khi code lỗi hoặc request song song |
+| `used + pending <= entitled + carried_in`, các số `>= 0` (`ck_leave_balance_amounts`) | `leave.leave_balance` | Không xin/duyệt quá số dư, kể cả khi code lỗi hoặc request song song (BR-01, chuyển phép AC-3.1.8) |
+| `ux_leave_request_event (employee_id, leave_type_id, event_date)` có điều kiện | `leave.leave_request` | Mỗi sự kiện một đơn còn hiệu lực (AC-3.2.6) |
 | `end_date >= start_date`, `days > 0` | `leave.leave_request` | Đơn có khoảng ngày hợp lệ |
 | `half_day` chỉ khi một ngày | `leave.leave_request` | Nửa ngày không áp cho đơn nhiều ngày |
 | UQ `(employee_id, idempotency_key)` | `leave.leave_request` | Gửi trùng không tạo hai đơn |
@@ -805,7 +886,7 @@ nghỉ việc chuyển `TERMINATED`), nên không phát sinh tham chiếu treo.
 | UQ một phần `ux_department_company`, CHECK `ck_department_company_root` | `org.department` | Đúng một Công ty, và Công ty là gốc duy nhất của cây (ADR-14) |
 | UQ một phần `ux_assignment_active`, `ux_assignment_scheduled` | `employee.employment_assignment` | Mỗi người một dòng đang hiệu lực, tối đa một điều chuyển chờ |
 | CHECK `effective_to >= effective_from - 1`, CHECK `reason`, `status` | `employee.employment_assignment` | Quá trình công tác không có khoảng ngày âm |
-| Trigger `trg_audit_append_only` | `audit.audit_log` | Không sửa, không xóa log |
+| Trigger `trg_audit_append_only`, `trg_audit_no_truncate` | `audit.audit_log` | Không sửa, xóa, `TRUNCATE` log |
 | UQ `(document_id, version_no)` | `document.document_version` | Không có hai file cùng số phiên bản |
 | UQ một phần `uq_profile_change_pending_place`, `uq_profile_change_pending_main` | `employee.profile_change_request` | Mỗi trường hoặc dòng chỉ một yêu cầu đang chờ |
 | UQ `(submitted_by, idempotency_key)` | `employee.profile_change_request` | Gửi trùng không tạo hai yêu cầu |
@@ -826,6 +907,15 @@ nghỉ việc chuyển `TERMINATED`), nên không phát sinh tham chiếu treo.
 | `1732000000000-OrgUnitTypes` | 11 | `org.department`: `unit_type`, `status`, CHECK, index một Công ty; điền loại cho dữ liệu cũ (`feat/org-unit-types`) |
 | `1732100000000-OrgUnitRoles` | 11 | `org.department.head_acting`, `org.department_deputy`, `org.position.active`, `is_system` (`feat/department-admin-ui`) |
 | `1732200000000-EmploymentAssignment` | 11 | `employee.employment_assignment`; mỗi nhân viên đang có một dòng `HIRE` (`feat/employee-transfer`) |
+| `1732300000000-RoleAssignmentAudit` | 11 | `iam.role_assignment`: `granted_by`, `granted_at`, `reason` (UC8 `feat/uc8-role-admin`) |
+| `1732400000000-AccountLifecycle` | 11 | Trạng thái tài khoản trên IdP ở `iam.user_account` (UC8 `feat/uc8-account-lifecycle`) |
+| `1732500000000-LeaveRules` | 11 | Loại phép theo `quota_kind`, seed loại mới, số dư thập phân, phân bổ theo năm, `PENDING_HR`, đề nghị hủy, ngày lễ có loại, duyệt thay (UC3, UC4 `feat/leave-uc3-uc4`) |
+| `1732600000000-AuditTimeIndex` | 12 | Chỉ mục BRIN `audit.ix_audit_at (at)` (UC7 D2, `feat/audit-ui`) |
+| `1732700000000-AssistantSchema` | 12 | Extension `vector`, `unaccent`; schema `assistant` (4 bảng), HNSW cho EmbeddingGemma, role `assistant_svc` (UC6 `feat/assistant-service`) |
+| `1732750000000-AssistantEventOrder` | 12 | `assistant.document.meta_event_id`, `visibility_event_id` (thứ tự event); quyền mặc định của schema `assistant` cho `assistant_svc` |
+| `1732800000000-AssistantLlmConfig` | 12 | Bảng `assistant.llm_config`: nhà cung cấp AI, khóa API đã mã hóa (UC6 FR-6.4, `feat/assistant-config`) |
+| `1733000000000-NotificationServiceRole` | 12 | Role `notification_svc` (NOLOGIN) chỉ có quyền trên schema `notification`, kể cả bảng thêm sau; chỉ mục `ix_processed_event_type_at` (ADR-15 bước 1, `feat/notification-service`) |
+| `1733100000000-OutboxTraceContext` | 12 | `leave.outbox.trace_context` (W3C `traceparent`, ADR-15 bước 4, `feat/tracing-otel`) |
 
 Lệnh: `npm run migration:run` (dev, ts-node), `npm run migration:run:prod` (bản build, dùng trên staging),
 `npm run migration:revert` (lùi một migration). Dữ liệu mẫu: `npm run seed`.

@@ -41,6 +41,9 @@ Môi trường: **L** = local (Keycloak), **S** = staging (Cognito). Không ghi 
   Khi gọi API chỉ dành cho HR hoặc quản lý. Thì 403: vai trò chỉ lấy từ database và sơ đồ tổ chức (ADR-18).
 - **AC-8.1.11** Giả sử `/callback` thiếu `code`, sai `state` hoặc IdP trả `error`. Thì web hiện "Đăng nhập không thành
   công" kèm nút "Thử lại", không lưu token, không lặp chuyển hướng (E1).
+- **AC-8.1.12** Giả sử token hợp lệ nhưng IdP chưa xác minh email (`email_verified` khác true hoặc không có) và chưa có
+  tài khoản nào gắn `subject` này. Khi gọi API. Thì 401, không tạo tài khoản, không gắn `subject` hay hồ sơ theo email
+  (threat model T-02, NFR-5.9, E3). Tài khoản đã gắn `subject` từ trước vẫn đăng nhập bình thường.
 
 ### FR-8.2 Quên mật khẩu (M, chưa có)
 
@@ -70,12 +73,12 @@ Môi trường: **L** = local (Keycloak), **S** = staging (Cognito). Không ghi 
   đăng nhập lại bị từ chối.
 - **AC-8.4.3** *(đạt ở L; S chờ `infra/idp-account-lifecycle`)* Giả sử HR khôi phục nhân viên đã nghỉ. Thì tài khoản được mở lại và người đó đăng nhập bằng mật khẩu cũ.
 
-### FR-8.5 Xác thực hai lớp TOTP (M, chưa có)
+### FR-8.5 Xác thực hai lớp TOTP (M, đạt ở L, S chờ kiểm chứng trên staging)
 
-- **AC-8.5.1** *(chưa có)* Giả sử tài khoản HR hoặc ADMIN chưa đăng ký TOTP. Khi đăng nhập. Thì IdP hiện mã QR bắt đăng ký trước khi vào.
-- **AC-8.5.2** *(chưa có)* Giả sử đã đăng ký TOTP. Khi đăng nhập. Thì phải nhập mã 6 số; mã sai thì không vào được.
-- **AC-8.5.3** *(chưa có, L)* Giả sử tài khoản nhân viên. Thì không bị hỏi TOTP trừ khi tự bật trong trang tài khoản Keycloak.
-- **AC-8.5.4** *(chưa có, S)* Giả sử tài khoản bất kỳ. Thì phải đăng ký và nhập TOTP (pool bật MFA bắt buộc, ADR-17 mục 2).
+- **AC-8.5.1** *(đạt ở L: PR #163)* Giả sử tài khoản HR hoặc ADMIN chưa đăng ký TOTP. Khi đăng nhập qua Keycloak. Thì IdP hiện mã QR bắt đăng ký TOTP trước khi vào hệ thống (thông qua composite role `mfa-required` và luồng `browser-conditional-otp`). Người dùng có cả hai vai trò HR và ADMIN chỉ bị yêu cầu cấu hình một lần.
+- **AC-8.5.2** *(đạt ở L: PR #163)* Giả sử đã đăng ký TOTP. Khi đăng nhập qua Keycloak. Thì phải nhập mã TOTP 6 số (30s, HMAC-SHA1); nhập mã sai bị từ chối đăng nhập.
+- **AC-8.5.3** *(đạt ở L: PR #163)* Giả sử tài khoản nhân viên (`employee`). Thì không bị hỏi TOTP trừ khi tự bật trong trang quản lý tài khoản Keycloak (thông qua execution `conditional-user-configured`).
+- **AC-8.5.4** *(chờ kiểm chứng trên staging: PR #165 đã apply)* Giả sử tài khoản bất kỳ trên môi trường Staging. Thì phải đăng ký và nhập TOTP (Cognito User Pool cấu hình `mfa_configuration = "ON"`, ADR-17 mục 2, đã apply thành công trên AWS Staging, chờ đăng nhập kiểm chứng thực tế có ảnh).
 - **AC-8.5.5** *(chưa chốt cách làm ở S)* Giả sử người dùng mất điện thoại. Khi ADMIN đặt lại MFA. Thì lần đăng nhập sau phải đăng ký TOTP mới.
 
 ### FR-8.6 HR xem trạng thái tài khoản, gửi lại lời mời (S, đã có)

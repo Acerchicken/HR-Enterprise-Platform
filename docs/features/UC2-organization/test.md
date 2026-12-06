@@ -25,6 +25,7 @@ thuật toán chặn vòng; e2e kiểm cây, quy tắc một quản lý; ca SEC 
 | AC-2.1.4 | – | Cần thêm (`size = 101`) | Chưa |
 | AC-2.2.1, AC-2.2.3 | "cây tổ chức có 1 gốc loại Công ty, mỗi đơn vị có loại, trưởng, số người" | – | Có |
 | AC-2.1.5 | "lọc danh bạ theo đơn vị mặc định gồm đơn vị con" | – | Có |
+| AC-2.1.6 → AC-2.1.9 | – (ô tìm trên nav bar, frontend AC-0.1.2) | Ca tay: gợi ý 5 người, Enter, thẻ xem nhanh | Ca tay |
 | AC-2.4.8, AC-2.4.9 | "luật loại cha, loại con"; unit test `organization.service.spec.ts` | – | Có |
 | AC-2.9.4 | "chi tiết đơn vị có đường dẫn từ gốc và trưởng"; phó ở "trưởng, phó thuộc đơn vị…" | Xem giao diện | Có |
 | AC-2.9.1, AC-2.9.5, AC-2.9.6 | "trưởng, phó thuộc đơn vị hoặc đơn vị cha, đang làm việc, không quá số phó" | – | Có |
@@ -76,3 +77,4 @@ npm run test:e2e
 - Dữ liệu test đã theo seed mới (gốc `HQ`, loại đơn vị ADR-14). Job điều chuyển chạy 5 phút một lần, nên điều chuyển hiệu lực ngày D được áp dụng trong khoảng 00:00–00:05 ngày D (giờ Việt Nam), trước mốc 00:15 của AC-2.7.2.
 - Các ca biên nghiệp vụ trước đây còn thiếu (nghỉ việc gỡ vai trò, ngừng đơn vị có trưởng kiêm nhiệm, bảo vệ chức danh `CEO`)
   đã có test e2e ở `feat/department-admin-ui`.
+- Ngoại lệ bổ sung [spec mục 6.1](spec.md#61-ngoại-lệ-bổ-sung-rà-24112026) (E14 → E22): bổ sung ca E18 cho ngày hiệu lực đúng mốc một năm (được nhận) và ngày sau mốc (400); bổ sung ca E22 cho người có điều chuyển tương lai sang đơn vị khác (gán trưởng trả 409), rồi hủy/đổi điều chuyển và thử lại. **E18, E22 đã có e2e** (chạy xanh 25/11); unit test `transferHorizon` có ca 29/2.

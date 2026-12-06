@@ -47,7 +47,7 @@ resource "aws_subnet" "private" {
 }
 
 # NAT Instance t4g.nano (ADR-12, phương án B2) thay cho NAT Gateway (~32 USD/tháng)
-# Cung cấp đường ra Internet cho App Runner VPC Connector (Cognito JWKS, Secrets Manager, SQS) và ECS worker.
+# Cung cấp đường ra Internet cho các task ECS trong private subnet (Cognito JWKS, Secrets Manager, SQS, SES, LLM API).
 # Dùng public IP tự cấp (không dùng Elastic IP) để khi stop instance ngoài giờ demo thì không bị tính phí IPv4.
 
 # Amazon Linux 2023 ARM64 (Graviton) mới nhất
@@ -61,7 +61,7 @@ resource "aws_security_group" "nat" {
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description = "All traffic from private subnets (App Runner connector, worker)"
+    description = "All traffic from private subnets (ECS tasks: API, worker, notification, assistant)"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
@@ -104,9 +104,20 @@ resource "aws_instance" "nat" {
   user_data = <<-EOF
     #!/bin/bash
     set -euxo pipefail
-    dnf install -y iptables-services
+
+    # Setup swap to prevent OOM on t4g.nano (512MB RAM) during dnf package indexing
+    fallocate -l 1G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=1024
+    chmod 600 /swapfile
+    mkswap /swapfile
+    swapon /swapfile
+    echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+    # Enable IPv4 routing
     echo "net.ipv4.ip_forward = 1" > /etc/sysctl.d/90-nat.conf
     sysctl -p /etc/sysctl.d/90-nat.conf
+
+    # Install iptables-services and configure NAT masquerade
+    dnf install -y iptables-services
     systemctl enable --now iptables
     IFACE=$(ip route show default | awk '{print $5}' | head -n1)
     iptables -t nat -A POSTROUTING -o "$IFACE" -s ${var.vpc_cidr} -j MASQUERADE

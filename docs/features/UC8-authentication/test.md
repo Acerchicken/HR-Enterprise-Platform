@@ -40,9 +40,10 @@
 | AC-8.3.x | Unit `identity-sync.spec.ts`, `keycloak-admin.spec.ts`; e2e tạo hồ sơ sinh event | HR tạo nhân viên, nhận thư mời, đặt mật khẩu qua link | Tự động có; tay qua docker-compose chưa (driver đã chạy với Keycloak thật) |
 | AC-8.4.1 | e2e `TERMINATED` → 403 | – | Có |
 | AC-8.4.2, 8.4.3 | Unit `identity-sync.spec.ts`; e2e nghỉ việc, khôi phục sinh event | Cho nghỉ việc rồi đăng nhập lại; khôi phục | Tự động có; tay chưa |
-| AC-8.5.x | – | HR, ADMIN bị hỏi TOTP; nhân viên (local) không bị hỏi | Chưa |
+| AC-8.5.x | – | HR, ADMIN bị hỏi TOTP qua 2 subflow loại trừ nhau (`otp-by-role` dùng composite role `mfa-required`, `otp-self-enrolled` dùng `negate: true` + `conditional-user-configured`); nhân viên vào thẳng trừ khi tự bật ở Account Console; người có cả 2 vai trò chỉ bị hỏi 1 lần. Bằng chứng chạy thật 01/12/2026 (`keycloak:26.0.7`): [QR lần đầu](evidence/mfa-1-hr-qr.png), [nhập sai OTP](evidence/mfa-2-hr-otp-invalid.png), [employee vào thẳng](evidence/mfa-3-employee-direct.png), [employee tự bật OTP](evidence/mfa-4-employee-self-otp.png) | Đạt ở local (AC-8.5.1 → AC-8.5.3, có ảnh chụp chạy thật, PR #163); AC-8.5.4 chờ kiểm chứng đăng nhập TOTP trên staging |
 | AC-8.1.10 | Unit `identity.service.spec.ts` (token có `hr`, `manager`, `admin` mà database không có → chỉ `EMPLOYEE`) | Đăng nhập `manager@hr.local` sau khi import lại realm: vẫn là MANAGER nhờ có cấp dưới | Có |
 | AC-8.1.11 | – | Sửa `state` trong URL `/callback` | Có ở local (chạy tay 18/11) |
+| AC-8.1.12 | Unit `identity.service.spec.ts` (chưa xác minh: 401, không tạo, không gắn; đã xác minh: gắn hồ sơ; đã có `subject`: vào được), `token-verifier.spec.ts` (`email_verified` boolean của Keycloak, chuỗi `"true"` của Cognito userinfo, thiếu claim là chưa xác minh) | Keycloak: bỏ tick "Email verified" của một user mới rồi đăng nhập | Có (unit, 25/11) |
 | AC-8.3.6 | e2e đổi email đổi `iam.user_account.email`, sinh `EmployeeEmailChanged`; driver đổi email trên Keycloak thật | Đổi email, đăng nhập bằng email mới | Tự động có; tay chưa |
 | AC-8.6.x | e2e `UC8 FR-8.3, FR-8.6` | Xem trạng thái, gửi lại | Có |
 | AC-8.7.1 → 8.7.7 | e2e `UC8 FR-8.7` trong `app.e2e-spec.ts` (5 ca); unit `role-access.spec.ts` | ADMIN cấp HR rồi người đó đăng nhập lại bị hỏi TOTP (cần `identity-sync`) | Có; đồng bộ nhóm: unit `identity-sync.spec.ts`; TOTP chờ `infra/idp-mfa` |
@@ -70,3 +71,4 @@ Unit, e2e theo README chung. Ca tay: local `docker compose up -d --build`, Mailp
 
 Toàn bộ ca tay ở mục 3 cột "Chưa", nhánh `docs/test-cases-uc8` (tuần 12). Ca MFA, khóa, tự đăng ký đã giao ở
 `docs/security-test-cases-week11` thì dẫn chiếu sang, không viết lại.
+- Ngoại lệ bổ sung [spec mục 6.1](spec.md#61-ngoại-lệ-bổ-sung-rà-24112026) (E15 → E21): mỗi mã ít nhất một ca e2e hoặc unit. ca của E16, E17, E20 xác nhận code đã đúng, sai thì chuyển sang "Chưa đạt" trong spec.

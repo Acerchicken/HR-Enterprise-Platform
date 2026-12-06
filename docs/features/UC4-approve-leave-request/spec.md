@@ -8,7 +8,7 @@
 | Yêu cầu (SRS) | FR-4.1 → FR-4.9 |
 | Quy tắc | [BR-05 → BR-11, BR-14 → BR-19](../../business/leave-rules.md), ADR-03, ADR-09, ADR-10 |
 | Mức ưu tiên | M (FR-4.3, FR-4.4 là S) |
-| Trạng thái | Đã có luồng duyệt, hoàn tất; FR-4.3, FR-4.8, FR-4.9 và các quy tắc 13.4 → 13.6 kế hoạch tuần 12 (sau UC8) |
+| Trạng thái | Đã có toàn bộ FR-4.1 → FR-4.9 (`feat/leave-uc3-uc4`, 21/11/2026) |
 | Phiên bản | 1.3 – 18/11/2026 (sơ đồ luồng `flows/`, hợp đồng API 9.3, thiết kế 13.4 → 13.7: xác nhận đề nghị hủy, nhắc đơn chờ, lịch lễ, quyền xử lý). 1.2 – 17/11/2026 (chốt hạn hoàn tất, hủy sau duyệt, nhắc đơn chờ; BR-08, BR-10, BR-17) |
 
 ## 1. Mô tả ngắn
@@ -76,6 +76,30 @@ stateDiagram-v2
 | 6 | | Kiểm `version`; ghi trạng thái, lịch sử, audit, event outbox trong một giao dịch |
 | 7 | Thấy đơn đã duyệt, biến khỏi danh sách chờ | Trả đơn; worker gửi email cho nhân viên (FR-4.6) |
 
+**Giao diện và sơ đồ luồng**
+
+Chạy từng bước: [f1](flows/flows.html#f1), [g1](flows/flows.html#g1), [g2](flows/flows.html#g2) (mở `flows.html` bằng trình duyệt).
+
+*Màn hình: quản lý duyệt đơn nghỉ*
+
+![quản lý duyệt đơn nghỉ](mockups/uc4-manager.png)
+
+*Màn hình: duyệt trên điện thoại, từ chối bắt buộc ghi chú*
+
+![duyệt trên điện thoại, từ chối bắt buộc ghi chú](mockups/uc4-mobile.png)
+
+*Sơ đồ f1: duyệt, từ chối đơn (luồng chính, A1, A5)*
+
+![duyệt, từ chối đơn (luồng chính, A1, A5)](flows/uc4-f1.png)
+
+*Sơ đồ g1: trạng thái đơn nghỉ*
+
+![trạng thái đơn nghỉ](flows/uc4-g1.png)
+
+*Sơ đồ g2: ai được xử lý đơn*
+
+![ai được xử lý đơn](flows/uc4-g2.png)
+
 ## 5. Luồng thay thế
 
 - **A1 (bước 3), từ chối:** gọi `POST /leave-requests/{id}/reject`. Đơn sang `REJECTED`, trả số ngày khỏi `pending` (BR-09).
@@ -112,7 +136,77 @@ stateDiagram-v2
   sửa đơn. HR mở danh sách đơn bị ảnh hưởng và bấm "Tính lại" từng đơn, kèm lý do (13.6).
 - **A5 (bước 5), bấm duyệt hai lần:** lần hai trả lại đơn, không đổi số dư, không gửi email lần nữa (BR-11).
 
+**Minh họa luồng thay thế: A2**
+
+Chạy từng bước: [f4](flows/flows.html#f4) (mở `flows.html` bằng trình duyệt).
+
+*Màn hình: HR, tab "Hoàn tất đơn nghỉ"*
+
+![HR, tab "Hoàn tất đơn nghỉ"](mockups/uc4-complete.png)
+
+*Sơ đồ f4: hoàn tất đơn (A2)*
+
+![hoàn tất đơn (A2)](flows/uc4-f4.png)
+
+**Minh họa luồng thay thế: A3, A6**
+
+Chạy từng bước: [f2](flows/flows.html#f2) (mở `flows.html` bằng trình duyệt).
+
+*Màn hình: HR, tab "Đơn nghỉ": đơn chờ HR duyệt*
+
+![HR, tab "Đơn nghỉ": đơn chờ HR duyệt](mockups/uc4-hr.png)
+
+*Sơ đồ f2: HR duyệt thêm (A3, A6)*
+
+![HR duyệt thêm (A3, A6)](flows/uc4-f2.png)
+
+**Minh họa luồng thay thế: A4**
+
+Chạy từng bước: [f6](flows/flows.html#f6) (mở `flows.html` bằng trình duyệt).
+
+*Màn hình: phân công duyệt thay /approvals/delegations*
+
+![phân công duyệt thay /approvals/delegations](mockups/uc4-delegation.png)
+
+*Sơ đồ f6: người duyệt thay (A4)*
+
+![người duyệt thay (A4)](flows/uc4-f6.png)
+
+**Minh họa luồng thay thế: A7**
+
+Chạy từng bước: [f3](flows/flows.html#f3) (mở `flows.html` bằng trình duyệt).
+
+*Màn hình: xác nhận hoặc bác đề nghị hủy*
+
+![xác nhận hoặc bác đề nghị hủy](mockups/uc4-cancel-request.png)
+
+*Sơ đồ f3: xác nhận hoặc bác đề nghị hủy (A7)*
+
+![xác nhận hoặc bác đề nghị hủy (A7)](flows/uc4-f3.png)
+
+**Minh họa luồng thay thế: A8**
+
+Chạy từng bước: [f5](flows/flows.html#f5) (mở `flows.html` bằng trình duyệt).
+
+*Sơ đồ f5: nhắc đơn chờ (A8)*
+
+![nhắc đơn chờ (A8)](flows/uc4-f5.png)
+
+**Minh họa luồng thay thế: A9**
+
+Chạy từng bước: [f7](flows/flows.html#f7) (mở `flows.html` bằng trình duyệt).
+
+*Màn hình: lịch nghỉ lễ và đơn bị ảnh hưởng*
+
+![lịch nghỉ lễ và đơn bị ảnh hưởng](mockups/uc4-holidays.png)
+
+*Sơ đồ f7: sửa lịch lễ, tính lại đơn (A9)*
+
+![sửa lịch lễ, tính lại đơn (A9)](flows/uc4-f7.png)
+
 ## 6. Ngoại lệ
+
+Ngoại lệ chung của mọi API không lặp lại ở đây ([error-codes.md](../../development/error-codes.md#lỗi-chung)): 401 chưa đăng nhập hoặc token hết hạn; 403 tài khoản đã nghỉ việc (UC8 E4); 400 khi gửi trường lạ (chống gán hàng loạt) hoặc ID không phải UUID; 413 body quá 64 KiB; 500 kèm `traceId`. Cách rà ngoại lệ: [README mục "Rà ngoại lệ"](../README.md#rà-ngoại-lệ).
 
 | Mã | Tình huống | Hệ thống phản hồi |
 |---|---|---|
@@ -134,6 +228,21 @@ stateDiagram-v2
 | E17 | Xác nhận, bác khi đơn không có đề nghị hủy, không còn `APPROVED`, hoặc đã tới `startDate` | 409 `CONFLICT` |
 | E18 | Tính lại đơn `COMPLETED`, `CANCELLED`, `REJECTED`; số ngày mới bằng 0; số ngày tăng mà không đủ số dư | 409 `CONFLICT` |
 | E9 | Queue hoặc dịch vụ email lỗi | Quyết định vẫn được lưu; event chờ trong outbox hoặc vào DLQ (NFR-3.4) |
+
+### 6.1 Ngoại lệ bổ sung (rà 24/11/2026)
+
+Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** chưa đối chiếu, test phải xác nhận; **Chưa đạt** code chưa làm đúng (mục 12); **Đề xuất** cần TV2 chốt nghiệp vụ.
+
+| Mã | Nhóm | Tình huống | Hệ thống phản hồi | Code |
+|---|---|---|---|---|
+| E19 | Phân quyền | Người duyệt thay xử lý ngoài khoảng ngày phân công, hoặc sau khi phân công đã kết thúc | 403 `FORBIDDEN` | Cần kiểm |
+| E20 | Dữ liệu vào | Phân công duyệt thay cho chính mình, ngày kết thúc trước ngày bắt đầu, chồng khoảng ngày với phân công khác của cùng người | 400 hoặc 409 kèm `fields` | Cần kiểm |
+| E21 | Phân quyền | Người duyệt thay xử lý đơn của chính mình | 403 `FORBIDDEN` | Cần kiểm |
+| E22 | Vòng đời dữ liệu | Quản lý bị cho nghỉ việc hoặc điều chuyển khi còn đơn chờ | Đơn chuyển sang quản lý trực tiếp mới (người duyệt tính lúc duyệt); không có quản lý thì như E8 | Có |
+| E23 | Dữ liệu vào | Ghi chú, lý do quá 500 ký tự | 400 `BAD_REQUEST` `fields.comment` | Cần kiểm |
+| E24 | Gửi trùng | Job nhắc đơn chờ chạy hai lần (hai task, deploy lại) | Không nhắc hai lần cùng một mốc (đánh dấu đã nhắc trong giao dịch) | Cần kiểm |
+| E25 | Dữ liệu vào | Thêm ngày lễ đã có; xóa ngày lễ không có | 409 `CONFLICT`; 404 `NOT_FOUND` | Cần kiểm |
+| E26 | Tranh chấp | Duyệt khi số dư đã không đủ (HR vừa giảm hạn mức sau khi gửi) | Duyệt vẫn lưu; hệ thống ghi `LEAVE_BALANCE_OVERDRAWN` và HR thấy cảnh báo (BR-18) | Cần kiểm |
 
 ## 7. Quy tắc áp dụng
 
@@ -229,7 +338,7 @@ Quy ước như [UC3 mục 9.3](../UC3-create-leave-request/spec.md#93-hợp-đ�
 | API | Ai gọi | Vào | Ra | Lỗi |
 |---|---|---|---|---|
 | `GET /leave-requests/pending-approval?page=&size=` | Quản lý trực tiếp, người duyệt thay; HR (đơn của CEO) | – | Trang đơn `SUBMITTED` **và** đơn `APPROVED` có đề nghị hủy mà người gọi được xác nhận; mỗi dòng có `kind: DECISION \| CANCEL_REQUEST`, `viaDelegation`, `overdue` | E2 |
-| `GET /leave-requests/pending-hr?page=&size=` | HR | – | Đơn `PENDING_HR` và đơn có đề nghị hủy chỉ HR xác nhận (BR-16) | E2 |
+| `GET /leave-requests/pending-hr?page=&size=` | HR | – | Đơn `PENDING_HR` và mọi đơn có đề nghị hủy (HR xác nhận được mọi đề nghị; đơn đã qua HR, đơn của CEO thì chỉ HR), trừ đơn của chính mình | E2 |
 | `POST /leave-requests/{id}/approve`, `/reject` | Như hiện nay | `{version, comment?}` (`comment` bắt buộc khi từ chối, AC-0.6.3) | 200 đơn | E1 → E5 |
 | `POST /leave-requests/{id}/hr-approve`, `/hr-reject` | HR, không phải chủ đơn | `{version, comment?}` | 200 đơn | E11 → E13 (13.3) |
 | `POST /leave-requests/{id}/cancel-request/approve` | Quản lý trực tiếp hiện tại, người duyệt thay hoặc HR; đơn có `requiresHrApproval` thì chỉ HR | `{version, comment?}` | 200 đơn `CANCELLED` | E16, E17, E5 |
@@ -262,23 +371,21 @@ Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [te
 
 | Nội dung | Trạng thái | Việc còn lại |
 |---|---|---|
-| Danh sách chờ, duyệt, từ chối, hoàn tất, lịch sử, email | Đã có | – |
-| HR duyệt đơn của CEO | Đã có (PR #60) | – |
-| Người duyệt thay (FR-4.3, BR-06) | Chưa có | TV1, nhánh `feat/leave-delegation`, mức 3 tuần 10 |
-| Ẩn lý do nghỉ ốm với quản lý (BR-14) | Chưa có | TV1 |
-| Email chỉ báo chung, không chi tiết (BR-15) | Chưa có: email, payload outbox có loại phép, ngày, số ngày, ghi chú | TV1, `feat/leave-privacy` |
-| Audit không chứa ghi chú tự do (BR-14) | Code chưa đúng: audit duyệt, từ chối có `comment` | TV1, `feat/leave-privacy` |
-| Email "có đơn mới" của CEO gửi tới HR (E8) | Code chưa có: worker bỏ qua vì CEO không có quản lý | TV1, `feat/leave-privacy` (cùng chỗ sửa worker) |
-| Chỉ hoàn tất sau ngày kết thúc (A2 bước 4, E10/E14, BR-10) | Code chưa có: hoàn tất được bất kỳ lúc nào | TV1 chặn hoàn tất đến ngày kế tiếp `endDate` theo giờ Việt Nam; kiểm giấy tờ |
-| Hủy đơn đã duyệt trước ngày bắt đầu (A7, BR-08) | Chưa có luồng quản lý/HR xác nhận hủy; nhân viên tự hủy `APPROVED` tiếp tục bị chặn | TV1 triển khai theo UC3 AC-3.6.2 → AC-3.6.4 |
-| Hủy đơn chờ từ ngày bắt đầu trở đi (BR-07, UC3 A7) | Chưa phân biệt hủy tự phục vụ trước/sau `startDate` | TV1 chặn tự hủy muộn; HR xác minh thực tế nghỉ và điều chỉnh có audit |
-| HR duyệt thêm theo loại phép (FR-4.8, BR-16, A6) | Chưa có: chưa có trạng thái `PENDING_HR`, cấu hình loại phép, API `pending-hr`, `hr-approve`, `hr-reject` | TV1, nhánh `feat/leave-hr-approval`, tuần 12. Xem 13.3 |
-| Nhắc đơn chờ quá một ngày làm việc (BR-17, AC-4.6.6) | Chưa có | TV1 gửi một email chung cho người đang có quyền duyệt/nhóm HR theo từng giai đoạn chờ |
+| Danh sách chờ, duyệt, từ chối (bắt buộc lý do), hoàn tất sau `endDate`, lịch sử có `action` | Đã có | – |
+| HR duyệt đơn của CEO; email "có đơn" của CEO tới nhóm HR (E8) | Đã có | – |
+| Người duyệt thay (FR-4.3, BR-06), trang `/approvals/delegations` | Đã có | Danh sách chọn người thay chưa đưa phó đơn vị lên đầu (UC2 AC-2.9.3) |
+| HR duyệt thêm theo loại phép (FR-4.8, BR-16) | Đã có | Chưa có màn HR đổi cấu hình loại phép (`LEAVE_TYPE_UPDATE`); đổi bằng migration |
+| Xác nhận, bác đề nghị hủy (BR-08, 13.4) | Đã có | – |
+| Nhắc đơn chờ (BR-17), nhãn "Quá hạn" | Đã có (`LeaveJob`) | – |
+| Lịch lễ, tính lại đơn (FR-4.9, BR-19) | Đã có | UC1 hạn 2 ngày làm việc (AC-1.9.13) vẫn dùng `workdaysBetween` chưa bỏ ngày lễ |
+| Email chung, payload tối thiểu, audit không chứa ghi chú (BR-14, BR-15) | Đã có | – |
+| Trang "Việc cần duyệt" gộp đơn nghỉ, hoàn tất; link cũ `/leave/approvals`, `/leave/hr` chuyển tiếp (AC-0.6.4) | Đã có | – |
 | Đo MT-2 (thời gian gửi → quyết định) | Chưa có báo cáo | Truy vấn trên `leave_request_history` khi có dữ liệu staging |
+| Ngoại lệ bổ sung mục 6.1 (E19 → E26) | Rà 24/11/2026 | cần kiểm: E19, E20, E21, E23, E24, E25, E26. TV4 viết test cho cả bảng, sửa code ca chưa đạt |
 
-## 13. Thiết kế đề xuất cho phần chưa có
+## 13. Thiết kế
 
-> Đề xuất để có chỗ bám khi code. TV1 chốt trong PR `feat/leave-delegation` và `feat/leave-privacy`.
+> Đã code trong PR #120 (`feat/leave-uc3-uc4`, 21/11/2026). Đổi thiết kế thì sửa mục này cùng PR code.
 
 ### 13.1 Người duyệt thay (FR-4.3, BR-06)
 
@@ -297,8 +404,8 @@ Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [te
 
 ### 13.2 Riêng tư đơn nghỉ (BR-14, BR-15)
 
-- **Ẩn lý do:** với loại phép ốm, thai sản, `reason` chỉ trả cho chủ đơn và HR ở chi tiết, danh sách, lịch sử. HR đọc lý do thì
-  ghi audit `VIEW_LEAVE_REASON` (chỉ ID đơn, không giá trị).
+- **Ẩn lý do:** với loại phép ốm, thai sản, `reason` chỉ trả cho chủ đơn và HR ở chi tiết, danh sách, lịch sử. HR mở chi tiết đơn thì
+  ghi audit `VIEW_LEAVE_REASON` (chỉ ID đơn, không giá trị); response sau một thao tác không ghi thêm.
 - **Audit:** bỏ `comment` khỏi `changedFields` của duyệt, từ chối, hủy, hoàn tất; ghi chú vẫn nằm trong lịch sử đơn.
 - **Outbox và email:** payload chỉ còn `eventId`, `eventType`, `requestId`, `employeeId`, `occurredAt`. Email: tiêu đề và nội dung
   chung, link `/leave` hoặc `/approvals?type=leave` (không có mã đơn). Đổi [hợp đồng event](../../architecture/event-contract.md)
@@ -369,7 +476,7 @@ Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [te
 
 ### 13.7 Quyền xử lý đơn (ADR-18)
 
-Gom vào `leave-access.ts` (đề xuất ở [authorization.md](../../security/authorization.md)), một hàm `relation(actor, request)`
+Gom vào `leave-access.ts` (đã có, [authorization.md](../../security/authorization.md)), một hàm `relation(actor, request)`
 trả về tập quan hệ: `OWNER`, `DIRECT_MANAGER`, `DELEGATE`, `HR`. Mỗi endpoint kiểm theo bảng:
 
 | Thao tác | Được khi |

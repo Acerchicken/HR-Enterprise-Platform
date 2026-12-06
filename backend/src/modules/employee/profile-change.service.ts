@@ -22,6 +22,7 @@ import { ProfileEventType } from './profile-events';
 import { onLeavePeriods, seniority } from './profile-computed';
 import { CONTRACT_LABEL, FieldSpec, SECTION_SCHEMAS, SectionSchema, validateSection } from './profile-schema';
 import { canSeeLevel, findSection, relationTo, resolveRelation } from './profile-sections';
+import { writeOutbox } from '../../messaging/outbox';
 
 /** Mỗi nhân viên tối đa 20 yêu cầu đang chờ (AC-1.9.7, E21). */
 export const MAX_PENDING = 20;
@@ -65,6 +66,8 @@ export interface RequestView {
   submittedAt: Date;
   reviewedAt: Date | null;
   rejectReason?: string | null;
+  /** `TERMINATED`: hệ thống hủy vì chủ hồ sơ nghỉ việc (UC1 E29). */
+  cancelReason: string | null;
   fileIds: string[];
   files?: FileView[];
 }
@@ -123,6 +126,16 @@ export class ProfileChangeService {
       [employeeId],
     );
     return new Map(rows.map((r) => [r.section, Number(r.n)]));
+  }
+
+  /** Số yêu cầu của chính mình bị HR từ chối mà chưa đóng thông báo (dải "Việc cần làm", frontend.md 2.2, AC-0.2.2). */
+  rejectedUnacknowledged(employeeId: string): Promise<number> {
+    return this.requests.count({ where: { employeeId, status: 'REJECTED', acknowledgedAt: IsNull() } });
+  }
+
+  /** Số yêu cầu của chính mình đang chờ HR ("2 yêu cầu cập nhật hồ sơ chờ HR" ở dải "Việc cần làm"). */
+  ownPending(employeeId: string): Promise<number> {
+    return this.requests.count({ where: { employeeId, status: 'PENDING' } });
   }
 
   /** Yêu cầu đang chờ và yêu cầu bị từ chối chưa đóng của một mục (AC-1.9.2). Người khác (kể cả quản lý) không thấy. */
@@ -739,6 +752,7 @@ export class ProfileChangeService {
       proposedSensitive: Object.fromEntries(keys.map((k) => [k, { hasValue: true, value: null }])),
       submittedAt: r.submittedAt,
       reviewedAt: r.reviewedAt,
+      cancelReason: r.cancelReason ?? null,
       fileIds: r.fileIds ?? [],
       ...(withReason ? { rejectReason: r.rejectReason } : {}),
     };
@@ -933,11 +947,13 @@ export class ProfileChangeService {
 
   /** Event cho worker gửi email (outbox dùng chung `leave.outbox`, ghi cùng giao dịch). Payload không có giá trị hồ sơ. */
   private async outbox(m: EntityManager, type: ProfileEventType, r: ProfileChangeRequest) {
-    await m.query(`INSERT INTO leave.outbox (event_type, aggregate_id, payload) VALUES ($1, $2, $3)`, [
-      type,
-      r.id,
-      JSON.stringify({ requestId: r.id, employeeId: r.employeeId, section: r.section, status: r.status, occurredAt: new Date().toISOString() }),
-    ]);
+    await writeOutbox(m, type, r.id, {
+      requestId: r.id,
+      employeeId: r.employeeId,
+      section: r.section,
+      status: r.status,
+      occurredAt: new Date().toISOString(),
+    });
   }
 }
 

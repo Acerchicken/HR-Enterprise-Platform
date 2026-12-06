@@ -8,34 +8,42 @@
 | Thành phần | Phần của UC5 |
 |---|---|
 | API | `backend/src/modules/document` (metadata, phạm vi, phiên bản, presigned URL tải lên, stream tải xuống; `object-storage.ts`) |
-| Web | Chưa có (nhánh `feat/document-ui`) |
+| Web | Đang làm (nhánh `feat/document-ui`) |
 | Database | Schema `document` (`document`, `document_scope`, `document_version`); migration `1731300000000-Documents` |
-| Dịch vụ ngoài | Object storage: MinIO (local), S3 (staging) |
+| Dịch vụ ngoài | Object storage: S3Mock (local), S3 (staging) |
+| Queue (sau ADR-15) | Event `document.*` qua outbox chung cho assistant service của UC6 (spec 13.2, ADR-16, `feat/assistant-service`); lần đầu chạy `npm run assistant:sync` |
 
 ## 2. Biến môi trường
 
-| Biến | Local (MinIO) | Staging (S3) | Thiếu thì sao |
+| Biến | Local (S3Mock) | Staging (S3) | Thiếu thì sao |
 |---|---|---|---|
-| `STORAGE_BUCKET` | Tên bucket, ví dụ `hr-documents` | Bucket do Terraform tạo | Mọi API tài liệu trả 503; chức năng khác vẫn chạy |
-| `STORAGE_ENDPOINT` | `http://minio:9000` | Để trống | – |
-| `STORAGE_PUBLIC_ENDPOINT` | `http://localhost:9000` (trình duyệt PUT file vào đây) | Để trống | Trình duyệt không PUT được |
-| `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | Tài khoản MinIO | Để trống, dùng IAM role của App Runner | – |
+| `STORAGE_BUCKET` | `hr-documents` | Bucket do Terraform tạo (`api.tf` / `s3_cloudfront.tf`) | Tạo, thêm phiên bản, xác nhận, tải xuống trả 503; danh sách, chi tiết, quản lý metadata vẫn 200; chức năng khác vẫn chạy |
+| `STORAGE_ENDPOINT` | `http://s3mock:9090` (hoặc `http://localhost:9090` khi chạy ngoài Docker) | Để trống | – |
+| `STORAGE_PUBLIC_ENDPOINT` | `http://localhost:9090` (trình duyệt PUT file vào đây) | Để trống | Trình duyệt không PUT được |
+| `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | `test` / `test` (với S3Mock local) | Để trống, dùng ECS task role của API (`api_task_role`) | – |
 | `STORAGE_REGION` | Mặc định | `AWS_REGION` | – |
 
 ## 3. Hạ tầng
 
 | Môi trường | Tài nguyên | File |
 |---|---|---|
-| Local | MinIO trong docker-compose | Nhánh `chore/minio-local` (chưa merge) |
-| Staging | Bucket S3 tài liệu: chặn public (NFR-5.19), mã hóa KMS (NFR-5.16), CORS cho domain web với `PUT`; IAM cho App Runner: `GetObject`, `PutObject`, `DeleteObject` trên bucket | Nhánh `infra/documents-email` (chưa merge) |
+| Local | S3Mock trong docker-compose (cổng 9090, tự tạo sẵn bucket `hr-documents` và `hr-profile-files-local`) | `docker-compose.yml` (PR #68) |
+| Staging | Bucket S3 tài liệu (`hr-platform-staging-docs-*`): chặn public (NFR-5.19), SSE-KMS + Bucket Key (L1, đã `apply` 2/12), CORS chỉ `PUT` cho domain CloudFront; IAM cho ECS API (`api_task_role`): `GetObject`, `PutObject`, `DeleteObject`, `ListBucket`, `kms:GenerateDataKey`; ECS worker & assistant: `GetObject`, `kms:Decrypt` | `infra/staging/s3_cloudfront.tf`, `api.tf`, `assistant.tf` |
+
+Các điểm từng lệch giữa Terraform và yêu cầu (đã hoàn tất xử lý & `apply` 2/12):
+
+- Mã hóa: từ 2/12 là SSE-KMS (`aws:kms` với `aws_kms_key.main`, `bucket_key_enabled = true`, L1, NFR-5.16); đã `apply` và xác minh `head-object` trả `ServerSideEncryption: aws:kms`. Quyền `kms:GenerateDataKey`, `kms:Decrypt` cho role task API, worker, assistant đã có.
+- CORS chỉ cho phép `PUT` từ domain CloudFront (ADR-13; tải xuống đi qua API) — đã `apply` 2/12.
+- `force_destroy = true` xóa cả file khi `terraform destroy`; chấp nhận được cho staging, ghi rõ để không mang lên môi trường thật.
+- Bucket file hồ sơ (`PROFILE_STORAGE_BUCKET`, UC1; F3) và queue `assistant.document` / `SQS_ASSISTANT_QUEUE_URL` (F4) đã bổ sung và `apply` đủ trên staging.
 
 ## 4. Các bước
 
-- **Local:** khi chưa có `chore/minio-local`, tự chạy MinIO, tạo bucket, đặt các biến ở mục 2 cho API.
+- **Local:** docker-compose đã có `s3mock` (cổng 9090) tự khởi tạo bucket `hr-documents` và `hr-profile-files-local`. API tự kết nối qua mạng nội bộ Docker (`http://s3mock:9090`) và cấp presigned URL với `http://localhost:9090` cho trình duyệt.
 - **Staging:**
-  1. Merge `infra/documents-email`, `terraform plan` rồi TV1 duyệt, `apply` (tuần 12).
-  2. Thêm `STORAGE_BUCKET` vào biến môi trường App Runner (`app_runner.tf`).
-  3. Kiểm CORS bucket cho phép origin CloudFront của web.
+  1. Đã hoàn tất sửa L1, `terraform apply` (2/12) và xác minh `head-object` trả về `ServerSideEncryption: aws:kms`.
+  2. Kiểm `STORAGE_BUCKET`, `STORAGE_REGION` đã có trong biến môi trường ECS task API sau khi apply.
+  3. Kiểm CORS bucket chỉ cho phép `PUT` từ origin CloudFront của web.
 
 ## 5. Kiểm tra sau deploy
 
@@ -52,5 +60,5 @@
 
 ## 7. Còn thiếu
 
-- MinIO local và Terraform bucket đang ở hai nhánh chưa merge (xem [configuration.md mục 5](../../development/configuration.md#5-điểm-còn-thiếu-trên-staging-13112026)).
+- Bucket tài liệu đã `apply` SSE-KMS và CORS chỉ `PUT` (2/12, L1); tiếp tục xác minh luồng upload/download thực tế qua API/Web trên staging trong M3.
 - Không dọn phiên bản `PENDING` bỏ dở (đánh đổi ADR-13); có thể đặt lifecycle rule xóa object chưa xác nhận sau 1 ngày.
