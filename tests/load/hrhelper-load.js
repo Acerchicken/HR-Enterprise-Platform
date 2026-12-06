@@ -3,10 +3,13 @@ import { check, group } from 'k6';
 import { Trend } from 'k6/metrics';
 
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:3000/api/v1';
-const KEYCLOAK_TOKEN_URL = __ENV.KEYCLOAK_TOKEN_URL || 'http://localhost:8080/realms/hr/protocol/openid-connect/token';
+const TOKEN_URL =
+  __ENV.OIDC_TOKEN_URL ||
+  __ENV.KEYCLOAK_TOKEN_URL ||
+  'http://localhost:8080/realms/hr/protocol/openid-connect/token';
 const CLIENT_ID = __ENV.OIDC_CLIENT_ID || 'hr-api-test';
 const PASSWORD = __ENV.TEST_PASSWORD || 'Passw0rd!';
-const PROFILE = __ENV.LOAD_PROFILE || 'nfr'; // smoke | nfr | spike
+const PROFILE = __ENV.LOAD_PROFILE || 'nfr'; // smoke | nfr | spike | stage_c
 
 const readLatency = new Trend('nfr_1_1_read_ms', true);     // NFR-1.1: p95 < 300 ms, p99 < 1000 ms
 const writeLatency = new Trend('nfr_1_2_write_ms', true);   // NFR-1.2: p95 < 500 ms, p99 < 1500 ms
@@ -32,6 +35,20 @@ const SCENARIOS = {
       { target: 50, duration: '1m' },
       { target: 50, duration: '15m' },
       { target: 0, duration: '30s' },
+    ],
+  },
+  stage_c: {
+    executor: 'ramping-arrival-rate',
+    startRate: 10,
+    timeUnit: '1s',
+    preAllocatedVUs: 150,
+    maxVUs: 600,
+    stages: [
+      { target: 10, duration: '2m' },
+      { target: 50, duration: '2m' },
+      { target: 100, duration: '2m' },
+      { target: 250, duration: '2m' },
+      { target: 0, duration: '15s' },
     ],
   },
   spike: {
@@ -62,41 +79,103 @@ export const options = {
   },
 };
 
-function fetchToken(username) {
-  const res = http.post(
-    KEYCLOAK_TOKEN_URL,
-    { client_id: CLIENT_ID, grant_type: 'password', username, password: PASSWORD },
-    { tags: { name: 'oidc_token' } },
-  );
+function requestToken(formBody, label) {
+  const res = http.post(TOKEN_URL, formBody, { tags: { name: 'oidc_token' } });
   if (res.status !== 200) {
-    throw new Error(`Token error (${username}): HTTP ${res.status} - ${res.body}`);
+    throw new Error(`Token error (${label}): HTTP ${res.status} - ${res.body}`);
   }
-  return res.json('access_token');
+  return {
+    accessToken: res.json('access_token'),
+    refreshToken: res.json('refresh_token') || null,
+    expiresIn: Number(res.json('expires_in') || 900),
+  };
 }
 
-function fetchAllTokens() {
-  return {
-    employee: fetchToken('employee'),
-    manager: fetchToken('manager'),
-    hr: fetchToken('hr'),
-    fetchedAt: Date.now(),
-  };
+function fetchInitialBundle(roleKey, username) {
+  const presetAccess = __ENV[`ACCESS_TOKEN_${roleKey}`];
+  const presetRefresh = __ENV[`REFRESH_TOKEN_${roleKey}`];
+  if (presetAccess) {
+    return {
+      accessToken: presetAccess,
+      refreshToken: presetRefresh || null,
+      expiresIn: 900,
+    };
+  }
+  if (presetRefresh) {
+    return requestToken(
+      { client_id: CLIENT_ID, grant_type: 'refresh_token', refresh_token: presetRefresh },
+      `${username}:refresh`,
+    );
+  }
+  return requestToken(
+    { client_id: CLIENT_ID, grant_type: 'password', username, password: PASSWORD },
+    `${username}:password`,
+  );
 }
 
 export function setup() {
   const health = http.get(`${BASE_URL}/health`);
   check(health, { 'API health 200': (r) => r.status === 200 });
-  return fetchAllTokens();
+
+  const empUser = __ENV.TEST_USER_EMPLOYEE || 'employee';
+  const mgrUser = __ENV.TEST_USER_MANAGER || 'manager';
+  const hrUser = __ENV.TEST_USER_HR || 'hr';
+
+  return {
+    employee: fetchInitialBundle('EMPLOYEE', empUser),
+    manager: fetchInitialBundle('MANAGER', mgrUser),
+    hr: fetchInitialBundle('HR', hrUser),
+    fetchedAt: Date.now(),
+  };
 }
 
-let vuTokens = null;
+let vuState = null;
 
-function getTokens(initialTokens) {
-  if (!vuTokens) vuTokens = { ...initialTokens };
-  if (Date.now() - vuTokens.fetchedAt > 8 * 60 * 1000) {
-    vuTokens = fetchAllTokens();
+function getTokens(initialData) {
+  if (!vuState) {
+    const staggerMs = ((__VU * 17) % 180) * 1000;
+    const ttlSec = Math.min(
+      initialData.employee.expiresIn,
+      initialData.manager.expiresIn,
+      initialData.hr.expiresIn,
+    );
+    const refreshAfterMs = Math.max(60 * 1000, (ttlSec - 90) * 1000 - staggerMs);
+    vuState = {
+      employee: { ...initialData.employee },
+      manager: { ...initialData.manager },
+      hr: { ...initialData.hr },
+      fetchedAt: initialData.fetchedAt,
+      refreshAfterMs,
+    };
   }
-  return vuTokens;
+
+  if (Date.now() - vuState.fetchedAt > vuState.refreshAfterMs) {
+    vuState.fetchedAt = Date.now();
+    for (const role of ['employee', 'manager', 'hr']) {
+      const cur = vuState[role];
+      if (cur.refreshToken) {
+        try {
+          const next = requestToken(
+            { client_id: CLIENT_ID, grant_type: 'refresh_token', refresh_token: cur.refreshToken },
+            `${role}:refresh`,
+          );
+          vuState[role] = {
+            accessToken: next.accessToken,
+            refreshToken: next.refreshToken || cur.refreshToken,
+            expiresIn: next.expiresIn,
+          };
+        } catch (_) {
+          // Giữ token hiện tại nếu chưa hết hạn cứng
+        }
+      }
+    }
+  }
+
+  return {
+    employee: vuState.employee.accessToken,
+    manager: vuState.manager.accessToken,
+    hr: vuState.hr.accessToken,
+  };
 }
 
 function authHeaders(token, extra = {}) {
@@ -109,19 +188,44 @@ function authHeaders(token, extra = {}) {
   };
 }
 
-function weekday2026(vuId, iter) {
-  const slot = ((vuId - 1) * 37 + iter) % 240;
-  let weekOffset = Math.floor(slot / 5);
-  if (weekOffset >= 16) weekOffset += 1;
-  const dayOffset = slot % 5;
-  const d = new Date(Date.UTC(2026, 0, 5 + weekOffset * 7 + dayOffset));
-  return d.toISOString().slice(0, 10);
+const HOLIDAYS = new Set([
+  '2026-01-01', '2026-01-02',
+  '2026-02-14', '2026-02-15', '2026-02-16', '2026-02-17', '2026-02-18', '2026-02-19', '2026-02-20', '2026-02-21', '2026-02-22',
+  '2026-04-26', '2026-04-27', '2026-04-30', '2026-05-01',
+  '2026-09-01', '2026-09-02', '2026-09-03',
+  '2027-01-01',
+  '2027-02-04', '2027-02-05', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09', '2027-02-10', '2027-02-11',
+  '2027-04-16', '2027-04-30', '2027-05-01', '2027-05-03', '2027-09-02',
+]);
+
+const VALID_WORKDAYS = (() => {
+  const days = [];
+  const start = Date.UTC(2026, 0, 5);
+  for (let i = 0; i < 720; i++) {
+    const d = new Date(start + i * 86400000);
+    const dow = d.getUTCDay();
+    if (dow === 0 || dow === 6) continue;
+    if (d.getUTCFullYear() === 2026 && d.getUTCMonth() === 11) continue;
+    const iso = d.toISOString().slice(0, 10);
+    if (HOLIDAYS.has(iso)) continue;
+    days.push(iso);
+  }
+  return days;
+})();
+
+function pickWorkday(vuId, iter, roleIdx) {
+  const third = Math.floor(VALID_WORKDAYS.length / 3);
+  let stride = 47;
+  while (third % stride === 0) stride += 2;
+  const offset = ((vuId - 1) * stride + iter) % third;
+  return VALID_WORKDAYS[roleIdx * third + offset];
 }
 
-export default function (initialTokens) {
-  const tokens = getTokens(initialTokens);
+export default function (initialData) {
+  const tokens = getTokens(initialData);
   const userPool = [tokens.employee, tokens.manager, tokens.hr];
-  const activeToken = userPool[(__VU + __ITER) % userPool.length];
+  const roleIdx = (__VU + __ITER) % userPool.length;
+  const activeToken = userPool[roleIdx];
   const roll = Math.random();
 
   if (roll < 0.70) {
@@ -164,7 +268,7 @@ export default function (initialTokens) {
     });
   } else {
     group('NFR-1.2 Leave Create & Cancel', () => {
-      const day = weekday2026(__VU, __ITER);
+      const day = pickWorkday(__VU, __ITER, roleIdx);
       const idemKey = `k6-${__VU}-${__ITER}-${Date.now()}`;
       const createRes = http.post(
         `${BASE_URL}/leave-requests`,
