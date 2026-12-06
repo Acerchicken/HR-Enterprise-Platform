@@ -17,10 +17,10 @@
 
 | Biến | Local (S3Mock) | Staging (S3) | Thiếu thì sao |
 |---|---|---|---|
-| `STORAGE_BUCKET` | `hr-documents` | Bucket do Terraform tạo (`api.tf` đã đặt) | Tạo, thêm phiên bản, xác nhận, tải xuống trả 503; danh sách, chi tiết, quản lý metadata vẫn 200; chức năng khác vẫn chạy |
+| `STORAGE_BUCKET` | `hr-documents` | Bucket do Terraform tạo (`api.tf` / `s3_cloudfront.tf`) | Tạo, thêm phiên bản, xác nhận, tải xuống trả 503; danh sách, chi tiết, quản lý metadata vẫn 200; chức năng khác vẫn chạy |
 | `STORAGE_ENDPOINT` | `http://s3mock:9090` (hoặc `http://localhost:9090` khi chạy ngoài Docker) | Để trống | – |
 | `STORAGE_PUBLIC_ENDPOINT` | `http://localhost:9090` (trình duyệt PUT file vào đây) | Để trống | Trình duyệt không PUT được |
-| `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | `test` / `test` (với S3Mock local) | Để trống, dùng IAM role của task ECS | – |
+| `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | `test` / `test` (với S3Mock local) | Để trống, dùng ECS task role của API (`api_task_role`) | – |
 | `STORAGE_REGION` | Mặc định | `AWS_REGION` | – |
 
 ## 3. Hạ tầng
@@ -28,24 +28,22 @@
 | Môi trường | Tài nguyên | File |
 |---|---|---|
 | Local | S3Mock trong docker-compose (cổng 9090, tự tạo sẵn bucket `hr-documents` và `hr-profile-files-local`) | `docker-compose.yml` (PR #68) |
-| Staging | Bucket S3 tài liệu: chặn public (NFR-5.19), CORS cho domain CloudFront; IAM cho task API: `GetObject`, `PutObject`, `DeleteObject`, `ListBucket`; ECS worker: `GetObject` | `infra/staging/s3_cloudfront.tf`, `api.tf` (PR #70) |
+| Staging | Bucket S3 tài liệu (`hr-platform-staging-docs-*`): chặn public (NFR-5.19), SSE-KMS + Bucket Key (L1, đã `apply` 2/12), CORS chỉ `PUT` cho domain CloudFront; IAM cho ECS API (`api_task_role`): `GetObject`, `PutObject`, `DeleteObject`, `ListBucket`, `kms:GenerateDataKey`; ECS worker & assistant: `GetObject`, `kms:Decrypt` | `infra/staging/s3_cloudfront.tf`, `api.tf`, `assistant.tf` |
 
-Lệch giữa Terraform đã merge và yêu cầu (kiểm chéo 22/11, TV3 sửa trước khi apply):
+Các điểm từng lệch giữa Terraform và yêu cầu (đã hoàn tất xử lý & `apply` 2/12):
 
-- Mã hóa: từ 2/12 là SSE-KMS (`aws:kms` với `aws_kms_key.main`, `bucket_key_enabled = true`, L1, NFR-5.16); trước đó là SSE-S3. Quyền
-  `kms:GenerateDataKey`, `kms:Decrypt` cho role task API, worker, assistant đã có.
-- CORS chỉ cho phép `PUT` (ADR-13; tải xuống đi qua API).
+- Mã hóa: từ 2/12 là SSE-KMS (`aws:kms` với `aws_kms_key.main`, `bucket_key_enabled = true`, L1, NFR-5.16); đã `apply` và xác minh `head-object` trả `ServerSideEncryption: aws:kms`. Quyền `kms:GenerateDataKey`, `kms:Decrypt` cho role task API, worker, assistant đã có.
+- CORS chỉ cho phép `PUT` từ domain CloudFront (ADR-13; tải xuống đi qua API) — đã `apply` 2/12.
 - `force_destroy = true` xóa cả file khi `terraform destroy`; chấp nhận được cho staging, ghi rõ để không mang lên môi trường thật.
-- Chưa có bucket file hồ sơ (`PROFILE_STORAGE_BUCKET`, UC1; F3 trong [staging-readiness](../../cloud/staging-readiness.md)).
-- Chưa có queue `assistant.document` và `SQS_ASSISTANT_QUEUE_URL` cho API: event tài liệu bị bỏ qua trên staging (F4).
+- Bucket file hồ sơ (`PROFILE_STORAGE_BUCKET`, UC1; F3) và queue `assistant.document` / `SQS_ASSISTANT_QUEUE_URL` (F4) đã bổ sung và `apply` đủ trên staging.
 
 ## 4. Các bước
 
 - **Local:** docker-compose đã có `s3mock` (cổng 9090) tự khởi tạo bucket `hr-documents` và `hr-profile-files-local`. API tự kết nối qua mạng nội bộ Docker (`http://s3mock:9090`) và cấp presigned URL với `http://localhost:9090` cho trình duyệt.
 - **Staging:**
-  1. Sửa các điểm lệch ở mục 3, `terraform plan` rồi TV1 duyệt, `apply` (tuần 12).
-  2. Kiểm `STORAGE_BUCKET`, `STORAGE_REGION` đã có trong biến môi trường của task API (`api.tf`) sau khi apply.
-  3. Kiểm CORS bucket chỉ cho origin CloudFront của web.
+  1. Đã hoàn tất sửa L1, `terraform apply` (2/12) và xác minh `head-object` trả về `ServerSideEncryption: aws:kms`.
+  2. Kiểm `STORAGE_BUCKET`, `STORAGE_REGION` đã có trong biến môi trường ECS task API sau khi apply.
+  3. Kiểm CORS bucket chỉ cho phép `PUT` từ origin CloudFront của web.
 
 ## 5. Kiểm tra sau deploy
 
@@ -66,5 +64,5 @@ Lệch giữa Terraform đã merge và yêu cầu (kiểm chéo 22/11, TV3 sửa
 
 ## 7. Còn thiếu
 
-- Terraform bucket đã merge nhưng chưa apply, còn lệch KMS và CORS (mục 3; [configuration.md mục 5](../../development/configuration.md#5-điểm-còn-thiếu-trên-staging)).
+- Bucket tài liệu đã `apply` SSE-KMS và CORS chỉ `PUT` (2/12, L1); tiếp tục xác minh luồng upload/download thực tế qua API/Web trên staging trong M3.
 - Không dọn phiên bản `PENDING` bỏ dở (đánh đổi ADR-13); có thể đặt lifecycle rule xóa object chưa xác nhận sau 1 ngày.
