@@ -14,13 +14,13 @@
 ## 1. Mô tả ngắn
 
 Công ty được tổ chức thành cây đơn vị có loại (ADR-14): **Công ty** (Tổng Giám đốc, CEO) → **Trung tâm** (Giám đốc trung tâm) →
-**Phòng** (Trưởng phòng, Phó phòng) → **Nhóm** (Trưởng nhóm). Số cấp không cố định: phòng có thể nằm thẳng dưới Công ty (Pháp
-chế), phòng không bắt buộc có nhóm. Trong code và API, đơn vị vẫn là `department` (`/departments`).
+**Phòng** (Trưởng phòng, Phó phòng) → **Nhóm** (Trưởng nhóm). Số cấp không cố định: một phòng có thể nằm thẳng dưới Công ty (Pháp
+chế), và phòng không bắt buộc có nhóm. Trong code và API, đơn vị vẫn là `department` (`/departments`).
 
 Mọi người dùng xem được danh bạ, sơ đồ tổ chức, thành viên từng phòng ban, quản lý trực tiếp và cấp dưới của một người. Đây là
 danh bạ nội bộ có chủ ý: mọi tài khoản đã đăng nhập đều xem được, nhưng không bao giờ thấy trường nhạy cảm. HR và ADMIN
-tạo, sửa phòng ban. HR quản lý danh mục chức danh, gán trưởng phòng và phó phòng, điều chuyển nhân viên từ một ngày hiệu lực;
-mỗi lần điều chuyển thành một dòng trong quá trình công tác. Quan hệ quản lý trực tiếp quyết định ai duyệt đơn nghỉ (UC4) và
+được tạo, sửa phòng ban. HR quản lý danh mục chức danh, gán trưởng phòng và phó phòng, điều chuyển nhân viên từ một ngày hiệu lực;
+mỗi lần điều chuyển trở thành một dòng trong quá trình công tác. Quan hệ quản lý trực tiếp quyết định ai duyệt đơn nghỉ (UC4) và
 ai có vai trò MANAGER; trưởng, phó phòng là vai trò của phòng ban, không tự cho quyền duyệt.
 
 ## 2. Tác nhân và quyền
@@ -35,10 +35,10 @@ ai có vai trò MANAGER; trưởng, phó phòng là vai trò của phòng ban, k
 ## 3. Điều kiện
 
 - **Điều kiện trước:** người dùng đã đăng nhập; cây tổ chức có đúng một gốc (CEO).
-- **Kích hoạt:** mở "Danh bạ" hoặc "Sơ đồ tổ chức"; HR, ADMIN tạo hoặc sửa phòng ban.
+- **Kích hoạt:** người dùng mở "Danh bạ" hoặc "Sơ đồ tổ chức"; HR, ADMIN tạo hoặc sửa phòng ban.
 - **Điều kiện sau khi thành công (sửa phòng ban):**
   - Cây phòng ban vẫn có một gốc, không có vòng.
-  - Có audit `CREATE` hoặc `UPDATE` với `entityType = department`.
+  - Hệ thống ghi audit `CREATE` hoặc `UPDATE` với `entityType = department`.
   - Cache dữ liệu tham chiếu được xóa (ADR-07).
 - **Điều kiện sau khi thất bại:** cây phòng ban giữ nguyên.
 
@@ -52,13 +52,13 @@ ai có vai trò MANAGER; trưởng, phó phòng là vai trò của phòng ban, k
 | 2 | | Lọc nhân viên khác `TERMINATED`, tìm theo tên, email, mã; sắp xếp ổn định; tối đa 100 dòng mỗi trang |
 | 3 | Xem danh sách, bấm vào một người | Mở hồ sơ ở mức danh bạ (UC1, luồng A1) |
 
-Ô tìm đồng nghiệp trên nav bar (AC-2.1.6 → AC-2.1.9): gõ từ 2 ký tự, chờ 300 ms rồi gọi
-`GET /employees?q=&size=5`, hiện tối đa 5 người; chọn một người thì mở thẻ xem nhanh
-([giao diện chung 4.1](../frontend.md#41-thẻ-xem-nhanh)); Enter thì mở `/directory?q=`.
+Ô tìm đồng nghiệp trên nav bar (AC-2.1.6 → AC-2.1.9) hoạt động như sau: khi người dùng gõ từ 2 ký tự, ô chờ 300 ms rồi gọi
+`GET /employees?q=&size=5` và hiện tối đa 5 người; khi chọn một người, ứng dụng mở thẻ xem nhanh
+([giao diện chung 4.1](../frontend.md#41-thẻ-xem-nhanh)); khi nhấn Enter, ứng dụng mở `/directory?q=`.
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f1](flows/flows.html#f1) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f1](flows/flows.html#f1) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: danh bạ có ô tìm, lọc phòng ban, phân trang*
 
@@ -100,7 +100,7 @@ Chạy từng bước: [f1](flows/flows.html#f1) (mở `flows.html` bằng trìn
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f2](flows/flows.html#f2), [g1](flows/flows.html#g1) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f2](flows/flows.html#f2), [g1](flows/flows.html#g1) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: hộp thoại tạo, sửa đơn vị*
 
@@ -126,7 +126,7 @@ Chạy từng bước: [f2](flows/flows.html#f2), [g1](flows/flows.html#g1) (m�
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f4](flows/flows.html#f4), [f5](flows/flows.html#f5), [g2](flows/flows.html#g2), [g3](flows/flows.html#g3) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f4](flows/flows.html#f4), [f5](flows/flows.html#f5), [g2](flows/flows.html#g2), [g3](flows/flows.html#g3) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: form điều chuyển có ngày hiệu lực*
 
@@ -165,7 +165,7 @@ Chạy từng bước: [f4](flows/flows.html#f4), [f5](flows/flows.html#f5), [g2
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f3](flows/flows.html#f3) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f3](flows/flows.html#f3) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: dùng chung hộp thoại sửa đơn vị ở 4.3 (ô trưởng, phó, "Quyền trưởng").*
 
@@ -182,7 +182,7 @@ Chạy từng bước: [f3](flows/flows.html#f3) (mở `flows.html` bằng trìn
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f6](flows/flows.html#f6) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f6](flows/flows.html#f6) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: ngừng hoạt động đơn vị chưa trống bị chặn (AC-2.10.1)*
 
@@ -194,14 +194,14 @@ Chạy từng bước: [f6](flows/flows.html#f6) (mở `flows.html` bằng trìn
 
 ## 5. Luồng thay thế
 
-- **A1 (4.1 bước 1):** không nhập từ khóa. Trả toàn bộ danh bạ có phân trang.
-- **A2 (4.2 bước 3):** nhân viên là CEO. Không có quản lý trực tiếp; cấp dưới thường là các Phó Tổng Giám đốc, Giám đốc trung
+- **A1 (4.1 bước 1):** người dùng không nhập từ khóa. API trả toàn bộ danh bạ có phân trang.
+- **A2 (4.2 bước 3):** nhân viên là CEO. Người này không có quản lý trực tiếp; cấp dưới thường là các Phó Tổng Giám đốc, Giám đốc trung
   tâm và trưởng các phòng nằm thẳng dưới Công ty.
-- **A3 (4.2 bước 1):** cần cây con theo mã phòng ban. Ngoài phạm vi theo quyết định issue #21; dùng chi tiết phòng ban bằng UUID.
+- **A3 (4.2 bước 1):** người dùng cần cây con theo mã phòng ban. Trường hợp này nằm ngoài phạm vi theo quyết định ở issue #21; người dùng xem chi tiết phòng ban bằng UUID.
 
 **Minh họa thêm: nghỉ việc người đang là trưởng, phó**
 
-Chạy từng bước: [f7](flows/flows.html#f7) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f7](flows/flows.html#f7) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: xác nhận nghỉ việc với người đang là trưởng, phó*
 
@@ -239,7 +239,7 @@ Ngoại lệ chung của mọi API không lặp lại ở đây ([error-codes.md
 
 ### 6.1 Ngoại lệ bổ sung (rà 24/11/2026)
 
-Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** chưa đối chiếu, test phải xác nhận; **Chưa đạt** code chưa làm đúng (mục 12); **Đề xuất** cần TV2 chốt nghiệp vụ.
+Phần này được rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** nghĩa là đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** nghĩa là chưa đối chiếu và test phải xác nhận; **Chưa đạt** nghĩa là code chưa làm đúng (mục 12); **Đề xuất** nghĩa là TV2 cần chốt nghiệp vụ.
 
 | Mã | Nhóm | Tình huống | Hệ thống phản hồi | Code |
 |---|---|---|---|---|
@@ -256,7 +256,7 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 ## 7. Quy tắc áp dụng
 
 - **Một quản lý trực tiếp (FR-2.5, issue #22):** chỉ người giữ chức danh CEO được không có quản lý và là gốc duy nhất. Mọi
-  người khác có đúng một quản lý đang làm việc. Kiểm khi tạo, sửa hồ sơ (UC1 luồng 4.2, 4.3).
+  người khác có đúng một quản lý đang làm việc. Quy tắc này được kiểm khi tạo, sửa hồ sơ (UC1 luồng 4.2, 4.3).
 - **Loại đơn vị ([ADR-14](../../architecture/adr/ADR-14-org-unit-types.md)):**
 
   | Loại (`unitType`) | Cha hợp lệ | Trưởng | Phó (tối đa) |
@@ -267,19 +267,19 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
   | `TEAM` Nhóm | `DEPARTMENT` | Trưởng nhóm | Không có |
 
 - **Nhân viên thuộc đơn vị:** mỗi người thuộc đúng một đơn vị đang hoạt động, loại bất kỳ (CEO thuộc Công ty, Giám đốc trung
-  tâm thuộc Trung tâm, người không trong nhóm nào thuộc Phòng). Phòng ban, chức danh, quản lý chỉ đặt khi tạo nhân viên (UC1
-  luồng 4.4); sau đó chỉ đổi qua điều chuyển (AC-2.7.7).
-- **Ca biên (18/11/2026):** người nghỉ việc hoặc đơn vị ngừng hoạt động thì vai trò trưởng, phó tự gỡ, có audit (AC-2.9.8,
-  AC-2.10.1); quan hệ quản lý trực tiếp không bao giờ tự đổi, HR chọn rõ (AC-1.7.1, AC-2.7.6). Chức danh `CEO` không ngừng dùng,
-  không đổi cấp bậc (AC-2.6.3).
+  tâm thuộc Trung tâm, người không trong nhóm nào thuộc Phòng). Phòng ban, chức danh, quản lý chỉ được đặt khi tạo nhân viên (UC1
+  luồng 4.4); sau đó chỉ được đổi qua điều chuyển (AC-2.7.7).
+- **Ca biên (18/11/2026):** khi người nghỉ việc hoặc đơn vị ngừng hoạt động, vai trò trưởng, phó được tự gỡ và có audit (AC-2.9.8,
+  AC-2.10.1); quan hệ quản lý trực tiếp không bao giờ tự đổi mà HR phải chọn rõ (AC-1.7.1, AC-2.7.6). Chức danh `CEO` không được ngừng dùng và
+  không được đổi cấp bậc (AC-2.6.3).
 - **Trưởng đơn vị khác quản lý trực tiếp:** trưởng là vai trò của đơn vị; quản lý trực tiếp là quan hệ giữa hai người và là thứ
   duy nhất quyết định quyền duyệt (BR-05). Gợi ý quản lý mặc định là trưởng của đơn vị, hoặc trưởng đơn vị cha nếu người đó là
   trưởng (AC-2.9.2).
-- **Xem toàn bộ cây (issue #21):** không tra cây theo mã phòng ban.
+- **Xem toàn bộ cây (issue #21):** hệ thống không tra cây theo mã phòng ban.
 - **Danh bạ mở cho mọi tài khoản đã đăng nhập:** quyết định có chủ ý, ghi ở
   [ma trận phân quyền – Điểm lệch và quyết định](../../security/access-control-matrix.md#điểm-lệch-và-quyết-định-nghiệp-vụ).
 - [ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md): người có ít nhất một cấp dưới đang làm việc có vai trò MANAGER.
-- [ADR-07](../../architecture/adr/ADR-07-no-redis.md): dữ liệu tham chiếu (phòng ban, chức danh) cache 10 phút trong bộ nhớ.
+- [ADR-07](../../architecture/adr/ADR-07-no-redis.md): dữ liệu tham chiếu (phòng ban, chức danh) được cache 10 phút trong bộ nhớ.
 
 ## 8. Dữ liệu vào
 
@@ -308,7 +308,7 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 | Nghỉ việc (UC1 AC-1.7.3) | Hộp xác nhận khi HR chọn trạng thái "Nghỉ việc" | `GET /employees/{id}/termination-impact`, `PATCH /employees/{id}` |
 | FR-2.6 | `/org/positions` (HR) | `GET /positions`, `POST /positions`, `PATCH /positions/{id}` |
 
-**Sơ đồ luồng** (bấm "Chạy" để xem từng bước): [`flows/flows.html`](flows/flows.html), ảnh PNG cùng thư mục, xuất lại bằng
+**Sơ đồ luồng** (bấm "Chạy" để xem từng bước): [`flows/flows.html`](flows/flows.html), ảnh PNG nằm cùng thư mục và được xuất lại bằng
 `flows/render.js` (Playwright) hoặc `flows/render.ps1` (Windows).
 
 | Luồng | Sơ đồ |
@@ -326,9 +326,9 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 
 ### 9.1 Bản vẽ giao diện
 
-Bản vẽ để duyệt bố cục trước khi code (15/11/2026), cùng phong cách với bản vẽ UC1 ở
-[giao diện chung mục 10](../frontend.md#10-bản-vẽ-giao-diện). Nguồn ở [`mockups.html`](../mockups/mockups.html), dữ liệu là người
-mẫu. Ô vàng là ghi chú cho người đọc. Chỗ nào bản vẽ khác chữ trong spec thì chữ đúng.
+Bản vẽ dùng để duyệt bố cục trước khi code (15/11/2026), cùng phong cách với bản vẽ UC1 ở
+[giao diện chung mục 10](../frontend.md#10-bản-vẽ-giao-diện). Nguồn nằm ở [`mockups.html`](../mockups/mockups.html), và dữ liệu là người
+mẫu. Các ô vàng là ghi chú cho người đọc. Chỗ nào bản vẽ khác phần chữ trong spec thì phần chữ là đúng.
 
 **Danh bạ `/directory` (4.1)**
 
@@ -370,8 +370,8 @@ mẫu. Ô vàng là ghi chú cho người đọc. Chỗ nào bản vẽ khác ch
 
 ### 9.2 Hợp đồng API
 
-Tất cả dưới `/api/v1`, cần đăng nhập (E1). `docs/openapi.yaml` sinh từ code (`npm run openapi`) nên chỉ cập nhật khi code merge;
-bảng dưới là hợp đồng để code theo. Lỗi theo dạng chung `{code, message, traceId, fields?}`
+Tất cả API nằm dưới `/api/v1` và cần đăng nhập (E1). `docs/openapi.yaml` được sinh từ code (`npm run openapi`) nên chỉ được cập nhật khi code merge;
+bảng dưới là hợp đồng để code theo. Lỗi có dạng chung `{code, message, traceId, fields?}`
 ([error-codes.md](../../development/error-codes.md)). "HR+" là HR hoặc ADMIN.
 
 **Đơn vị**
@@ -384,7 +384,7 @@ bảng dưới là hợp đồng để code theo. Lỗi theo dạng chung `{code
 | `POST /departments` | HR+ | `{unitType, code, name, office, parentId, headEmployeeId?, headActing?, deputyEmployeeIds?}` | 201 đơn vị | E2, E3, E4, E7, E8, E12 |
 | `PATCH /departments/{id}` | HR+ | Bất kỳ trường: `name, office, parentId, unitType, headEmployeeId (null = bỏ), headActing, deputyEmployeeIds (thay cả danh sách), status` | 200 đơn vị | E2, E3, E7, E8, E12, E13 (`details: {members, activeChildren, scheduledTransfers}`) |
 
-`code` không sửa sau khi tạo. Danh sách chọn trưởng, phó dùng `GET /employees?dept={id}&includeAncestors=true&status=ACTIVE`.
+`code` không được sửa sau khi tạo. Danh sách chọn trưởng, phó dùng `GET /employees?dept={id}&includeAncestors=true&status=ACTIVE`.
 
 **Danh bạ**
 
@@ -400,7 +400,7 @@ bảng dưới là hợp đồng để code theo. Lỗi theo dạng chung `{code
 | `POST /positions` | HR | `{code, title, level}` | 201 | 403, 400, 409 (mã trùng) |
 | `PATCH /positions/{id}` | HR | `{title?, level?, active?}` | 200 | 400 (chức danh hệ thống `CEO`: đổi `level`, `active`, AC-2.6.3), 403 |
 
-Không có `DELETE /positions`: chỉ ngừng dùng (E11 giữ cho trường hợp sau này mở xóa).
+Hệ thống không có `DELETE /positions` mà chỉ cho ngừng dùng (E11 được giữ cho trường hợp sau này mở xóa).
 
 **Điều chuyển và quá trình công tác**
 
@@ -412,7 +412,7 @@ Không có `DELETE /positions`: chỉ ngừng dùng (E11 giữ cho trường h�
 | `GET /employees/{id}/profile/career-history` | Mức QL (UC1) | – | `[{from, to, departmentName, unitType, positionTitle, managerName, reason, status}]` mới nhất trước; đọc từ bảng quá trình công tác | 404 (UC1 E7) |
 | `GET /employees/{id}/termination-impact` | HR | – | `{activeReports, headRoles: [{departmentId, name, role: HEAD\|DEPUTY}], scheduledTransfers, pendingAsNewManager: [{transferId, employeeName}], grantedRoles, lastAdmin, leave: {pending, approvedFuture}}` | 403 |
 
-`PATCH /employees/{id}` (UC1): khi có điều chuyển, gửi `departmentId`, `positionId`, `managerId` thì 400 (AC-2.7.7); chuyển
+`PATCH /employees/{id}` (UC1): khi đã có điều chuyển, nếu client gửi `departmentId`, `positionId`, `managerId` thì API trả 400 (AC-2.7.7); việc chuyển sang
 `TERMINATED` làm thêm các việc ở UC1 AC-1.7.3 trong cùng giao dịch.
 
 **Audit** (`entityType`): `department` (`CREATE`, `UPDATE`); `position` (`CREATE`, `UPDATE`); `employee` (`TRANSFER`,
@@ -428,7 +428,7 @@ tổ chức, UC1 AC-1.4.3). **Event** (outbox, ADR-15): `EmployeeTransferred {em
 
 ## 11. Kiểm thử
 
-Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [test.md](test.md). Cách triển khai: [deploy.md](deploy.md).
+Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu nằm ở [test.md](test.md). Cách triển khai nằm ở [deploy.md](deploy.md).
 
 ## 12. Hiện trạng và việc còn lại
 
@@ -451,7 +451,7 @@ Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [te
 
 ## 13. Thiết kế đề xuất cho phần chưa có
 
-Ba nhánh code theo thứ tự, mỗi nhánh một PR, mỗi PR sửa `database-schema.md`, `test.md` và mục 12 cùng lúc:
+Nhóm làm ba nhánh code theo thứ tự, mỗi nhánh một PR, và mỗi PR sửa `database-schema.md`, `test.md` và mục 12 cùng lúc:
 
 | Nhánh | Nội dung | Tiêu chí |
 |---|---|---|
@@ -463,31 +463,31 @@ Ba nhánh code theo thứ tự, mỗi nhánh một PR, mỗi PR sửa `database-
 
 - **`org.department`** thêm `unit_type varchar(12) NOT NULL` (CHECK `COMPANY`, `CENTER`, `DEPARTMENT`, `TEAM`), `status
   varchar(10) NOT NULL DEFAULT 'ACTIVE'` (CHECK `ACTIVE`, `INACTIVE`), `head_acting boolean NOT NULL DEFAULT false`; unique index
-  `ux_department_company ON org.department((1)) WHERE unit_type = 'COMPANY'` để chỉ có một Công ty. Luật cha con kiểm ở service
-  (cần đọc đơn vị cha). Migration điền sẵn: gốc thành `COMPANY`, đơn vị có con và cha là gốc thành `CENTER`, còn lại `DEPARTMENT`.
+  `ux_department_company ON org.department((1)) WHERE unit_type = 'COMPANY'` để chỉ có một Công ty. Luật cha con được kiểm ở service
+  (vì cần đọc đơn vị cha). Migration điền sẵn: gốc thành `COMPANY`, đơn vị có con và cha là gốc thành `CENTER`, còn lại `DEPARTMENT`.
 - **`org.department_deputy`** (`department_id` FK, `employee_id` ref, `created_by`, `created_at`, PK hai cột đầu); số dòng tối đa
-  theo loại kiểm ở service.
+  theo loại được kiểm ở service.
 - **`org.position`** thêm `active boolean NOT NULL DEFAULT true`, `is_system boolean NOT NULL DEFAULT false` (`CEO` = `true`).
 - **`employee.employment_assignment`** (quá trình công tác; thuộc module Employee vì điều chuyển đổi `employee.employee` trong cùng
   giao dịch): `id`, `employee_id` FK, `department_id`, `position_id`, `manager_id` (ref, không FK chéo schema), `effective_from date`,
   `effective_to date NULL`, `reason` (`HIRE`, `TRANSFER`, `PROMOTION`, `MANAGER_CHANGE`, `CORRECTION`), `note`, `status`
   (`SCHEDULED`, `ACTIVE`, `CLOSED`, `CANCELLED`, `FAILED`), `failure_reason`, `parent_id` (dòng của cấp dưới trỏ về điều chuyển của
   quản lý để hủy cùng), `created_by`, `created_at`, `applied_at`. Unique index có điều kiện: một `ACTIVE` mỗi người, một
-  `SCHEDULED` mỗi người; index `(status, effective_from)` cho job. Chỉ thêm dòng; dòng đã đóng chỉ được đổi `status`,
+  `SCHEDULED` mỗi người; index `(status, effective_from)` cho job. Bảng chỉ được thêm dòng; dòng đã đóng chỉ được đổi `status`,
   `effective_to`.
 - `employee.employee.department_id`, `position_id`, `manager_id` vẫn là **giá trị hiện tại** để danh bạ, quyền duyệt (BR-05),
   ADR-10 không đổi; điều chuyển cập nhật cả hai trong một giao dịch.
 - **Migration dữ liệu:** một dòng `HIRE` `ACTIVE` cho mỗi nhân viên từ `hire_date` với giá trị hiện tại (người `TERMINATED`: `CLOSED`).
-  Các dòng "Quá trình công tác" dựng từ audit (UC1 #90) không chuyển sang; UC1 đọc bảng mới và giữ phần HR nhập tay.
+  Các dòng "Quá trình công tác" dựng từ audit (UC1 #90) không được chuyển sang; UC1 đọc bảng mới và giữ phần HR nhập tay.
 - **Seed mới:** gốc `HQ` "Công ty Cổ phần HRHelper Demo" (CEO); các "Khối" thành Trung tâm ("Trung tâm Công nghệ", "Trung tâm
   Nhân sự", "Trung tâm Tài chính", "Trung tâm Kinh doanh"), "Chăm sóc khách hàng", "Vận hành" cũng là Trung tâm vì có phòng con
   (chức danh `DIR` đổi tên "Giám đốc trung tâm"); Marketing, Pháp chế là Phòng thẳng dưới Công ty; thêm 3 Nhóm trong Web
   Engineering (Backend, Frontend, Kiểm thử) cho đúng bản vẽ; mỗi Trung tâm lớn một Phó Giám đốc, một số Phòng có Phó phòng; thêm
-  2 Phó Tổng Giám đốc. Sửa test e2e đang tìm mã `BOD`.
+  2 Phó Tổng Giám đốc. Nhóm sửa test e2e đang tìm mã `BOD`.
 
-**Job áp dụng điều chuyển:** trong worker, mỗi 5 phút gọi `applyDueTransfers()`: lấy dòng `SCHEDULED` có `effective_from <=
-hôm nay (Asia/Ho_Chi_Minh)` bằng `FOR UPDATE SKIP LOCKED`, mỗi dòng một giao dịch, kiểm lại quy tắc (AC-2.7.8). Chạy mỗi 5 phút
+**Job áp dụng điều chuyển:** trong worker, mỗi 5 phút job gọi `applyDueTransfers()` để lấy các dòng `SCHEDULED` có `effective_from <=
+hôm nay (Asia/Ho_Chi_Minh)` bằng `FOR UPDATE SKIP LOCKED`, mỗi dòng một giao dịch, và kiểm lại quy tắc (AC-2.7.8). Job chạy mỗi 5 phút
 thay vì đúng một lần lúc 00:05 để worker khởi động lại vẫn không bỏ sót; dòng đã xử lý không còn `SCHEDULED` nên không áp dụng
 hai lần. Nhiều instance worker chạy cùng lúc vẫn an toàn nhờ `SKIP LOCKED`.
 
-**Cache** (ADR-07): cây, chức danh cache 10 phút trong bộ nhớ; mọi lệnh ghi đơn vị, chức danh, điều chuyển xóa cache.
+**Cache** (ADR-07): cây và chức danh được cache 10 phút trong bộ nhớ; mọi lệnh ghi đơn vị, chức danh, điều chuyển xóa cache.

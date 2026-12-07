@@ -1,7 +1,7 @@
 # UC4 – Duyệt đơn nghỉ: triển khai
 
-> Cách chạy chung, staging, rollback chung: [README](../README.md#môi-trường). File này chỉ ghi phần riêng của UC4.
-> Module, bảng và migration dùng chung với [UC3](../UC3-create-leave-request/deploy.md).
+> Cách chạy chung, staging và rollback chung được mô tả ở [README](../README.md#môi-trường). File này chỉ ghi phần riêng của UC4.
+> UC4 dùng chung module, bảng và migration với [UC3](../UC3-create-leave-request/deploy.md).
 
 ## 1. Thành phần
 
@@ -29,14 +29,14 @@
 
 ## 4. Các bước
 
-- Notification service có image riêng (`services/notification/Dockerfile`). Deploy API và notification **cùng lúc**: event từ API bản cũ không có người nhận và vào DLQ ([README của service](../../../services/notification/README.md#khi-triển-khai-bản-này-lần-đầu)).
-- Kiểm DLQ sau mỗi lần deploy: DLQ có message là email đã hỏng sau các lần thử.
+- Notification service có image riêng (`services/notification/Dockerfile`). Cần deploy API và notification **cùng lúc**, vì event từ API bản cũ không có người nhận và sẽ vào DLQ ([README của service](../../../services/notification/README.md#khi-triển-khai-bản-này-lần-đầu)).
+- Kiểm DLQ sau mỗi lần deploy: nếu DLQ có message thì đó là email đã hỏng sau các lần thử.
 
 ## 5. Kiểm tra sau deploy
 
-1. `manager@hr.local` mở "Đơn chờ duyệt", duyệt đơn vừa tạo ở UC3: đơn `APPROVED`, nhân viên nhận email.
-2. `hr@hr.local` mở "Đơn cần hoàn tất", hoàn tất: số dư `used` tăng, `pending` giảm.
-3. DLQ rỗng; log notification service không có `Gửi email lỗi`.
+1. `manager@hr.local` mở "Đơn chờ duyệt", duyệt đơn vừa tạo ở UC3: đơn chuyển `APPROVED` và nhân viên nhận email.
+2. `hr@hr.local` mở "Đơn cần hoàn tất" và hoàn tất đơn: số dư `used` tăng, `pending` giảm.
+3. DLQ rỗng, và log notification service không có `Gửi email lỗi`.
 
 **Kết quả kiểm tra staging (02/12/2026):**
 - Tạo thành công đơn nghỉ phép `91f07b36-e629-41b9-98ac-71480c1ffe2a` (ngày `10/12/2026`, trạng thái `SUBMITTED`, [ảnh f1-leave-created.png](../../cloud/evidence/f1-leave-created.png)).
@@ -45,11 +45,11 @@
 
 ## 6. Rollback và sự cố
 
-- Notification service lỗi: quyết định vẫn được lưu, email chờ trong queue. Rollback service về image cũ, message được xử lý lại;
+- Nếu notification service lỗi, quyết định vẫn được lưu và email chờ trong queue. Khi rollback service về image cũ, message được xử lý lại;
   service chống gửi trùng theo id event và nhóm người nhận.
-- Message trong DLQ: sửa nguyên nhân rồi đẩy lại vào queue chính (RabbitMQ shovel hoặc SQS redrive).
+- Với message trong DLQ, người vận hành sửa nguyên nhân rồi đẩy lại vào queue chính (RabbitMQ shovel hoặc SQS redrive).
 
 ## 7. Còn thiếu
 
 - Email trên staging: notification service đọc `MAIL_DRIVER=ses` và gửi bằng SES API v2 với task role (F1 trong [staging-readiness](../../cloud/staging-readiness.md), sửa 25/11). SES sandbox: người nhận thử cũng phải xác minh. `QUEUE_DRIVER`, `SQS_QUEUE_URL` đã có ([configuration.md mục 5](../../development/configuration.md#5-điểm-còn-thiếu-trên-staging)).
-- Người duyệt thay (FR-4.3) cần bảng phân công mới: thêm migration và ghi vào đây khi làm `feat/leave-delegation`.
+- Người duyệt thay (FR-4.3) cần bảng phân công mới: người làm thêm migration và ghi vào đây khi làm `feat/leave-delegation`.

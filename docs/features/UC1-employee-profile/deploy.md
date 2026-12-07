@@ -1,6 +1,6 @@
 # UC1 – Hồ sơ nhân viên: triển khai
 
-> Cách chạy chung, staging, rollback chung: [README](../README.md#môi-trường). File này chỉ ghi phần riêng của UC1.
+> Cách chạy chung, staging và rollback chung được mô tả ở [README](../README.md#môi-trường). File này chỉ ghi phần riêng của UC1.
 
 ## 1. Thành phần
 
@@ -31,22 +31,22 @@
 
 ## 4. Các bước
 
-- **Local:** `docker compose up -d --build`; seed tạo ~2.000 hồ sơ và 4 tài khoản mẫu.
+- **Local:** chạy `docker compose up -d --build`; seed tạo ~2.000 hồ sơ và 4 tài khoản mẫu.
 - **Staging lần đầu:** chạy Deploy Staging với `run_seed = true` để có dữ liệu mẫu. 4 tài khoản demo Cognito do Terraform tạo
-  trùng email với seed. Người khác: HR tạo hồ sơ, worker tự mời trên Cognito (cần `IDP_ADMIN_DRIVER=cognito`,
+  có email trùng với seed. Với người khác, HR tạo hồ sơ và worker tự mời người đó trên Cognito (cần `IDP_ADMIN_DRIVER=cognito`,
   [staging-readiness F2](../../cloud/staging-readiness.md#3-chức-năng-hỏng-nếu-không-sửa-làm-trước-demo)).
-- **Thêm trường nhạy cảm mới:** thêm migration, thêm vào danh sách mã hóa và danh sách che trong audit trong cùng PR.
+- **Thêm trường nhạy cảm mới:** người làm thêm migration, thêm trường vào danh sách mã hóa và danh sách che trong audit trong cùng PR.
 
 ## 5. Kiểm tra sau deploy
 
-1. Đăng nhập bằng tài khoản nhân viên, mở hồ sơ của mình: thấy mức cá nhân, không có CCCD, lương.
-2. Đăng nhập HR, mở một hồ sơ kèm trường nhạy cảm: giá trị đã giải mã đúng; `GET /audit-logs?entity=employee&entityId=…`
-   có `VIEW_SENSITIVE`.
-3. HR tạo một nhân viên thử, rồi sửa số điện thoại: lưu được, `version` tăng.
-4. Nhân viên gửi yêu cầu thêm liên hệ khẩn cấp; HR mở "Việc cần duyệt" tab Sửa hồ sơ, duyệt; nhân viên nhận email (Mailpit
+1. Đăng nhập bằng tài khoản nhân viên và mở hồ sơ của mình: người dùng thấy mức cá nhân, không có CCCD, lương.
+2. Đăng nhập bằng HR và mở một hồ sơ kèm trường nhạy cảm: giá trị được giải mã đúng; `GET /audit-logs?entity=employee&entityId=…`
+   có dòng `VIEW_SENSITIVE`.
+3. HR tạo một nhân viên thử, rồi sửa số điện thoại: hệ thống lưu được và `version` tăng.
+4. Nhân viên gửi yêu cầu thêm liên hệ khẩn cấp; HR mở tab Sửa hồ sơ trong "Việc cần duyệt" và duyệt; nhân viên nhận email (Mailpit
    local, SES staging; staging cần sửa F1 trong [staging-readiness](../../cloud/staging-readiness.md) trước).
-5. Nhân viên tải một CV thử, gửi yêu cầu; HR duyệt, tải xuống; HR xóa: object có tag `deleted=true`.
-6. Gọi 21 lần tìm kiếm trong một phút bằng một tài khoản: lần 21 trả 429 kèm `Retry-After`.
+5. Nhân viên tải một CV thử lên và gửi yêu cầu; HR duyệt rồi tải xuống; sau khi HR xóa, object có tag `deleted=true`.
+6. Gọi 21 lần tìm kiếm trong một phút bằng một tài khoản: lần thứ 21 bị trả 429 kèm `Retry-After`.
 
 **Kết quả kiểm tra staging (02/12/2026):**
 - Đạt F3 (mục 5 — upload & download file hồ sơ): tài khoản `hr@hr.local` tải lên `cv-demo.pdf` trên `/employees/12e01c85-680a-4474-9fbb-dd447160d564/cv` và tải xuống HTTP 200 (`696 B`, [ảnh f3-profile-file.png](../../cloud/evidence/f3-profile-file.png)). `head_object` trên S3 `profiles/12e01c85-680a-4474-9fbb-dd447160d564/7088f4b4-4491-4276-9eab-0fac29ee3621` xác nhận mã hóa SSE-KMS (`aws:kms`).
@@ -54,13 +54,13 @@
 
 ## 6. Rollback và sự cố
 
-- **Khóa mã hóa:** không đổi `FIELD_ENCRYPTION_KEY` khi chưa có quy trình xoay khóa (ADR-08). Đổi khóa thì dữ liệu cũ không
-  giải mã được. Rollback image không đụng khóa.
+- **Khóa mã hóa:** không được đổi `FIELD_ENCRYPTION_KEY` khi chưa có quy trình xoay khóa (ADR-08). Nếu đổi khóa thì dữ liệu cũ không
+  giải mã được. Việc rollback image không đụng tới khóa.
 - **Dữ liệu:** rollback image không xóa hồ sơ đã tạo. Rollback qua migration `ProfileFiles`, `ProfileChangeRequests` sẽ xóa
-  bảng mục, yêu cầu, file: chỉ làm khi chưa có dữ liệu thật; nếu đã có thì giữ schema, rollback image thôi.
-- **Bucket hồ sơ lỗi:** API trả 503 cho thao tác file, phần còn lại chạy; không cần rollback.
+  bảng mục, yêu cầu, file, nên chỉ làm khi chưa có dữ liệu thật; nếu đã có dữ liệu thì giữ schema và chỉ rollback image.
+- **Bucket hồ sơ lỗi:** API trả 503 cho thao tác file, phần còn lại vẫn chạy; không cần rollback.
 
 ## 7. Còn thiếu
 
 - Quy trình xoay `FIELD_ENCRYPTION_KEY` (NFR-5.17) chưa viết.
-- Bucket file hồ sơ trên staging, CORS PUT từ domain web, alarm 429 từ log `rate_limit_abuse` (TV3).
+- TV3 còn phải làm bucket file hồ sơ trên staging, CORS PUT từ domain web và alarm 429 từ log `rate_limit_abuse`.

@@ -14,12 +14,12 @@
 ## 1. Mô tả ngắn
 
 Mọi thao tác quan trọng được hệ thống tự ghi vào audit log. Audit ghi cùng giao dịch với thao tác nên không có thao tác nào
-thành công mà thiếu log. Audit chỉ được thêm, database chặn mọi lệnh sửa, xóa. HR và ADMIN tra cứu audit theo đối tượng,
+thành công mà thiếu log. Audit chỉ được thêm mới, và database chặn mọi lệnh sửa, xóa. HR và ADMIN tra cứu audit theo đối tượng,
 người thực hiện và khoảng thời gian, để trả lời câu hỏi "ai đã làm gì, lúc nào". UC7 gồm hai phần: phần ghi (tự động) và phần
 tra cứu (người dùng).
 
 Audit còn là nguồn dữ liệu của **nhật ký thay đổi hồ sơ** UC1 (FR-1.11, `GET /employees/{id}/history`): API đó đọc audit của
-một hồ sơ, chỉ lấy các thao tác về hồ sơ, và áp quyền của UC1 (chủ hồ sơ, HR). Đó không phải đường tra cứu audit chung; quyền
+một hồ sơ, chỉ lấy các thao tác về hồ sơ và áp quyền của UC1 (chủ hồ sơ, HR). Đó không phải đường tra cứu audit chung, nên quyền
 của UC7 không áp cho API đó.
 
 ## 2. Tác nhân và quyền
@@ -32,7 +32,7 @@ của UC7 không áp cho API đó.
 | Hệ thống (các module) | Ghi audit qua `AuditService.record(entry, manager)` trong cùng giao dịch | Không ghi giá trị nhạy cảm, lý do sức khỏe, ghi chú tự do của đơn |
 | Worker, lệnh quản trị | `identity-sync` và `npm run grant-admin` ghi thẳng bằng SQL `INSERT` (không qua `AuditService`), `actor_id` để `NULL` | Chỉ `INSERT`, không có `ip`, `traceId` |
 
-**Các thao tác được ghi (FR-7.1)**, đối chiếu code ngày 22/11/2026. Cột "Đối tượng" là giá trị `entity_type`, cũng là giá trị
+**Các thao tác được ghi (FR-7.1)** được đối chiếu với code ngày 22/11/2026. Cột "Đối tượng" là giá trị `entity_type`, cũng là giá trị
 của bộ lọc `entity`.
 
 | Module | Đối tượng (`entityType`), `entityId` | Hành động (`action`) | Khi nào, `changedFields` |
@@ -56,11 +56,11 @@ của bộ lọc `entity`.
 | Identity (UC8) | `user_account`, id tài khoản | `ACCOUNT_INVITE`, `ACCOUNT_SYNC_FAILED` | HR gửi lại lời mời; worker đồng bộ IdP lỗi (`actor_id` NULL) |
 | Identity (UC8) | `role_assignment`, id tài khoản | `ROLE_GRANT`, `ROLE_REVOKE` | ADMIN cấp, thu hồi `HR`, `ADMIN` (FR-8.7); nghỉ việc tự thu hồi. Ghi vai trò và **lý do** ADMIN nhập (ngoại lệ có chủ ý của quy tắc "không ghi chữ tự do": lý do cấp quyền là bằng chứng cần giữ, không phải dữ liệu cá nhân) |
 
-Chưa ghi: đăng nhập thành công, thất bại, bị khóa (AC-7.4.1, NFR-5.10, theo ADR-17 mục 6); HR đổi cấu hình loại phép
+Các thao tác chưa được ghi gồm: đăng nhập thành công, thất bại, bị khóa (AC-7.4.1, NFR-5.10, theo ADR-17 mục 6); HR đổi cấu hình loại phép
 (`LEAVE_TYPE_UPDATE`, chưa có màn hình, UC4 spec 12).
 
-ADMIN đổi, kiểm tra cấu hình trợ lý ghi từ `feat/assistant-config`: `entityType` `assistant_config`, `ASSISTANT_CONFIG_UPDATE`,
-`ASSISTANT_CONFIG_TEST`; ghi nhà cung cấp, model, 4 ký tự cuối của khóa, không có khóa ([UC6 spec](../UC6-policy-assistant/spec.md)).
+Việc ADMIN đổi, kiểm tra cấu hình trợ lý được ghi từ `feat/assistant-config` với `entityType` `assistant_config` và hành động `ASSISTANT_CONFIG_UPDATE`,
+`ASSISTANT_CONFIG_TEST`; bản ghi có nhà cung cấp, model, 4 ký tự cuối của khóa, nhưng không có khóa ([UC6 spec](../UC6-policy-assistant/spec.md)).
 
 Mỗi bản ghi có:
 - người thực hiện (`actor_id` là id **hồ sơ nhân viên**, không phải id tài khoản; `NULL` với job, worker);
@@ -77,8 +77,8 @@ Mỗi bản ghi có:
   - Phần ghi: bất kỳ thao tác nào trong bảng trên.
   - Phần tra cứu: HR, ADMIN mở trang "Lịch sử thao tác".
 - **Điều kiện sau khi thành công:** tra cứu không thay đổi dữ liệu và không tự ghi audit.
-- **Điều kiện sau khi thất bại:** thao tác nghiệp vụ lỗi thì audit cũng không được ghi (cùng giao dịch). Với thao tác chỉ đọc
-  (`VIEW_SENSITIVE`, `VIEW_LEAVE_REASON`, `PROFILE_FILE_DOWNLOAD`), ghi audit lỗi thì request lỗi, không trả dữ liệu.
+- **Điều kiện sau khi thất bại:** nếu thao tác nghiệp vụ lỗi thì audit cũng không được ghi (cùng giao dịch). Với thao tác chỉ đọc
+  (`VIEW_SENSITIVE`, `VIEW_LEAVE_REASON`, `PROFILE_FILE_DOWNLOAD`), nếu ghi audit lỗi thì request cũng lỗi và API không trả dữ liệu.
 
 ## 4. Luồng chính: HR tra cứu ai đã xem lương của một nhân viên
 
@@ -92,7 +92,7 @@ Mỗi bản ghi có:
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f2](flows/flows.html#f2), [g1](flows/flows.html#g1) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f2](flows/flows.html#f2), [g1](flows/flows.html#g1) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: lịch sử thao tác /audit*
 
@@ -108,15 +108,15 @@ Chạy từng bước: [f2](flows/flows.html#f2), [g1](flows/flows.html#g1) (m�
 
 ## 5. Luồng thay thế
 
-- **A1 (bước 1), tìm theo người thực hiện:** lọc `actor` để xem một người đã làm những gì.
-- **A2 (bước 1), tìm theo đơn nghỉ:** `entity = leave_request` và ID đơn, để xem toàn bộ các bước của một đơn. Bộ lọc
+- **A1 (bước 1), tìm theo người thực hiện:** HR lọc `actor` để xem một người đã làm những gì.
+- **A2 (bước 1), tìm theo đơn nghỉ:** HR chọn `entity = leave_request` và ID đơn để xem toàn bộ các bước của một đơn. Bộ lọc
   `entity = employee` **không** trả các bước của đơn nghỉ của nhân viên đó (đối tượng khác).
-- **A3, phần ghi khi thao tác thất bại:** giao dịch bị hủy, không có bản ghi audit, không có thay đổi dữ liệu.
-- **A4 (bước 1), chỉ lọc theo thời gian:** không chọn đối tượng, người; dùng chỉ mục BRIN `ix_audit_at` để đạt NFR-2.4 (mục 13.3, D2).
+- **A3, phần ghi khi thao tác thất bại:** giao dịch bị hủy, nên không có bản ghi audit và không có thay đổi dữ liệu.
+- **A4 (bước 1), chỉ lọc theo thời gian:** HR không chọn đối tượng, người; truy vấn dùng chỉ mục BRIN `ix_audit_at` để đạt NFR-2.4 (mục 13.3, D2).
 
 **Minh họa luồng thay thế: A3 và phần ghi**
 
-Chạy từng bước: [f1](flows/flows.html#f1), [f3](flows/flows.html#f3) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f1](flows/flows.html#f1), [f3](flows/flows.html#f3) (mở `flows.html` bằng trình duyệt để xem).
 
 *Sơ đồ f1: ghi audit cùng giao dịch (FR-7.1, A3)*
 
@@ -128,7 +128,7 @@ Chạy từng bước: [f1](flows/flows.html#f1), [f3](flows/flows.html#f3) (m�
 
 ## 6. Ngoại lệ
 
-Ngoại lệ chung của mọi API không lặp lại ở đây ([error-codes.md](../../development/error-codes.md#lỗi-chung)): 401 chưa đăng nhập hoặc token hết hạn; 403 tài khoản đã nghỉ việc (UC8 E4); 400 khi gửi trường lạ (chống gán hàng loạt) hoặc ID không phải UUID; 413 body quá 64 KiB; 500 kèm `traceId`. Cách rà ngoại lệ: [README mục "Rà ngoại lệ"](../README.md#rà-ngoại-lệ).
+Ngoại lệ chung của mọi API không được lặp lại ở đây ([error-codes.md](../../development/error-codes.md#lỗi-chung)): 401 chưa đăng nhập hoặc token hết hạn; 403 tài khoản đã nghỉ việc (UC8 E4); 400 khi gửi trường lạ (chống gán hàng loạt) hoặc ID không phải UUID; 413 body quá 64 KiB; 500 kèm `traceId`. Cách rà ngoại lệ nằm ở [README mục "Rà ngoại lệ"](../README.md#rà-ngoại-lệ).
 
 | Mã | Tình huống | Hệ thống phản hồi |
 |---|---|---|
@@ -139,7 +139,7 @@ Ngoại lệ chung của mọi API không lặp lại ở đây ([error-codes.md
 
 ### 6.1 Ngoại lệ bổ sung (rà 24/11/2026)
 
-Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** chưa đối chiếu, test phải xác nhận; **Chưa đạt** code chưa làm đúng (mục 12); **Đề xuất** cần TV2 chốt nghiệp vụ.
+Phần này được rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** nghĩa là đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** nghĩa là chưa đối chiếu và test phải xác nhận; **Chưa đạt** nghĩa là code chưa làm đúng (mục 12); **Đề xuất** nghĩa là TV2 cần chốt nghiệp vụ.
 
 | Mã | Nhóm | Tình huống | Hệ thống phản hồi | Code |
 |---|---|---|---|---|
@@ -152,13 +152,13 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 
 ## 7. Quy tắc áp dụng
 
-- [ADR-09](../../architecture/adr/ADR-09-append-only-audit.md): append-only, trigger chặn sửa, xóa, ghi cùng giao dịch.
+- [ADR-09](../../architecture/adr/ADR-09-append-only-audit.md): audit là append-only, trigger chặn sửa, xóa, và audit được ghi cùng giao dịch.
 - [ADR-08](../../architecture/adr/ADR-08-field-encryption.md): audit ghi tên trường nhạy cảm, không ghi giá trị.
-- **BR-13 (đã chốt):** giữ mỗi bản ghi audit **5 năm** kể từ lúc ghi, có legal hold (TV2 chốt ở
-  [quy tắc toàn vẹn tổ chức mục 4](../../business/org-integrity-rules.md#4-thời-gian-lưu-audit); SRS NFR-6.3 đã sửa theo). Hết
-  hạn chỉ archive bất biến hoặc hủy bằng quy trình có phê duyệt, không phải quyền xóa của ứng dụng. Chưa có quy trình đó.
-- BR-14: không đưa lý do sức khỏe, ghi chú tự do của đơn vào audit; ADMIN không được thấy lý do qua audit.
-- NFR-5.18: không lộ dữ liệu nhạy cảm qua kênh phụ. Loại phép (`leaveType`) trong audit đơn nghỉ là thông tin sức khỏe gián tiếp
+- **BR-13 (đã chốt):** hệ thống giữ mỗi bản ghi audit **5 năm** kể từ lúc ghi, có legal hold (TV2 chốt ở
+  [quy tắc toàn vẹn tổ chức mục 4](../../business/org-integrity-rules.md#4-thời-gian-lưu-audit); SRS NFR-6.3 đã sửa theo). Khi hết
+  hạn, bản ghi chỉ được archive bất biến hoặc hủy bằng quy trình có phê duyệt, không dùng quyền xóa của ứng dụng. Hiện chưa có quy trình đó.
+- BR-14: hệ thống không đưa lý do sức khỏe, ghi chú tự do của đơn vào audit; ADMIN không được thấy lý do qua audit.
+- NFR-5.18: hệ thống không được lộ dữ liệu nhạy cảm qua kênh phụ. Loại phép (`leaveType`) trong audit đơn nghỉ là thông tin sức khỏe gián tiếp
   (ốm, thai sản), nên ADMIN không thấy audit đơn nghỉ, số dư phép (D1).
 
 ## 8. Dữ liệu vào
@@ -179,28 +179,28 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 | Tra cứu | `/audit` (ô "Lịch sử thao tác" ở trang chủ của HR, ADMIN; link từ hồ sơ và chi tiết đơn của HR) | `GET /audit-logs` |
 | Ghi | Không có màn hình | `AuditService.record` gọi trong cùng giao dịch của từng module |
 
-Response hiện tại: `{ items, page, size, total }`, mỗi item có `id`, `actorId`, `action`, `entityType`, `entityId`,
-`changedFields`, `ip`, `traceId`, `at`, `actorName`. `docs/openapi.yaml` có tham số, danh sách `entity`, `action`; chưa mô tả
-response và mã lỗi (chung cho mọi API, error-codes.md).
+Response hiện tại có dạng `{ items, page, size, total }`, trong đó mỗi item có `id`, `actorId`, `action`, `entityType`, `entityId`,
+`changedFields`, `ip`, `traceId`, `at`, `actorName`. `docs/openapi.yaml` đã có tham số và danh sách `entity`, `action`, nhưng chưa mô tả
+response và mã lỗi (mã lỗi chung cho mọi API nằm ở error-codes.md).
 
 ### 9.1 Bản vẽ giao diện
 
-Bản vẽ để duyệt bố cục trước khi code (15/11/2026), cùng phong cách với bản vẽ UC1 ở
-[giao diện chung mục 10](../frontend.md#10-bản-vẽ-giao-diện). Nguồn ở [`mockups.html`](../mockups/mockups.html), dữ liệu là người
-mẫu. Ô vàng là ghi chú cho người đọc. Chỗ nào bản vẽ khác chữ trong spec thì chữ đúng.
+Bản vẽ dùng để duyệt bố cục trước khi code (15/11/2026), cùng phong cách với bản vẽ UC1 ở
+[giao diện chung mục 10](../frontend.md#10-bản-vẽ-giao-diện). Nguồn nằm ở [`mockups.html`](../mockups/mockups.html), và dữ liệu là người
+mẫu. Các ô vàng là ghi chú cho người đọc. Chỗ nào bản vẽ khác phần chữ trong spec thì phần chữ là đúng.
 
 **Lịch sử thao tác `/audit`: bộ lọc theo API, bảng mới nhất trước, mở dòng xem trường đã đổi**
 
 ![Trang lịch sử thao tác](mockups/uc7-audit.png)
 
-Chỗ bản vẽ khác trang đã code (trang theo spec):
-- Dòng `LEAVE_SUBMIT` "Đơn nghỉ 3c8e…" không thể hiện khi đang lọc đối tượng "Nhân viên" (luồng A2).
-- Nhãn vai trò "HR" cạnh tên người thực hiện: audit không lưu vai trò lúc thao tác; bỏ nhãn (mục 13.2).
+Những chỗ bản vẽ khác trang đã code (trang làm theo spec):
+- Dòng `LEAVE_SUBMIT` "Đơn nghỉ 3c8e…" không được hiện khi đang lọc đối tượng "Nhân viên" (luồng A2).
+- Nhãn vai trò "HR" cạnh tên người thực hiện bị bỏ, vì audit không lưu vai trò lúc thao tác (mục 13.2).
 - Ô "Tìm đồng nghiệp…" trên nav bar thuộc UC2 ([AC-2.1.6 → AC-2.1.9](../UC2-organization/requirements.md#fr-21-danh-bạ-m-đã-có)), không thuộc UC7.
 
 ### 9.2 Sơ đồ luồng
 
-Bấm "Chạy" để xem từng bước: [`flows/flows.html`](flows/flows.html) (tải về hoặc mở từ repo đã clone). Ảnh PNG nằm cùng thư mục,
+Người đọc bấm "Chạy" trong [`flows/flows.html`](flows/flows.html) để xem từng bước (tải về hoặc mở từ repo đã clone). Ảnh PNG nằm cùng thư mục và được
 xuất lại bằng `flows/render.js` (Playwright) hoặc `flows/render.ps1` (Edge, Windows).
 
 | Luồng | Sơ đồ |
@@ -215,11 +215,11 @@ xuất lại bằng `flows/render.js` (Playwright) hoặc `flows/render.ps1` (Ed
 - NFR-6.1 → NFR-6.4: audit đủ, không sửa được, lưu 5 năm, `traceId`.
 - NFR-2.4: tra cứu theo đối tượng hoặc thời gian p95 < 1 s với 3 năm dữ liệu (~3,75 triệu bản ghi).
 - NFR-5.10: ghi đăng nhập (chưa có) và cấp, thu hồi vai trò (đã có qua UC8 FR-8.7).
-- NFR-5.14: tài khoản database của ứng dụng không sửa, xóa, `TRUNCATE` được bảng audit.
+- NFR-5.14: tài khoản database của ứng dụng không được sửa, xóa, `TRUNCATE` bảng audit.
 
 ## 11. Kiểm thử
 
-Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [test.md](test.md). Cách triển khai: [deploy.md](deploy.md).
+Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu nằm ở [test.md](test.md). Cách triển khai nằm ở [deploy.md](deploy.md).
 
 ## 12. Hiện trạng và việc còn lại
 
@@ -244,27 +244,27 @@ Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [te
 
 > Đã code ở `feat/audit-ui` (23/11/2026).
 
-- **Route** `/audit`, chỉ hiện trong menu với HR, ADMIN.
+- **Route** là `/audit`, chỉ hiện trong menu với HR, ADMIN.
 - **Bộ lọc:** loại đối tượng (danh sách ở mục 8, hiện tên tiếng Việt), đối tượng cụ thể (với nhân viên là ô tìm theo danh bạ;
   loại khác nhập ID), người thực hiện (ô tìm theo danh bạ, gửi UUID hồ sơ), hành động (chọn nhiều, nhóm theo module, D3), từ ngày, đến ngày
   (tính cả hai ngày).
 - **Bảng:** thời điểm (giờ Việt Nam), người thực hiện (tên, "Hệ thống" khi `actorId` NULL), hành động, đối tượng (link tới hồ
   sơ, đơn, tài liệu nếu người xem có quyền), `traceId` (nút sao chép), nút mở `changedFields`.
-- **Mở nhanh:** trang hồ sơ nhân viên và chi tiết đơn của HR có link "Lịch sử thao tác" mở `/audit` với bộ lọc điền sẵn.
-- Không có nút sửa, xóa. Không có xuất file, để audit không thành đường lộ dữ liệu (BR-14).
+- **Mở nhanh:** trang hồ sơ nhân viên và trang chi tiết đơn của HR có link "Lịch sử thao tác" mở `/audit` với bộ lọc điền sẵn.
+- Trang không có nút sửa, xóa. Trang cũng không có chức năng xuất file, để audit không trở thành đường lộ dữ liệu (BR-14).
 
 ### 13.2 Thay đổi API đi kèm (đã code)
 
-Không đổi đường dẫn, không phá client cũ.
+Thay đổi không đổi đường dẫn và không phá client cũ.
 
 - Mỗi item thêm `actorName` (tên hồ sơ, `null` với hệ thống), cùng cách UC1 `history` đang làm (một truy vấn `IN` theo trang).
-  Không thêm vai trò vì audit không lưu vai trò lúc thao tác.
+  API không thêm vai trò vì audit không lưu vai trò lúc thao tác.
 - `entity` ngoài danh sách mục 8 trả 400 thay vì rỗng, để lỗi gõ không bị hiểu là "không có ai làm gì".
-- `from`, `to` nhận `YYYY-MM-DD` là ngày theo giờ Việt Nam (`Asia/Ho_Chi_Minh`), `to` cộng một ngày rồi so `<`.
-- Lọc `action` (một hoặc nhiều giá trị, D3).
-- Người gọi chỉ có `ADMIN` (không có `HR`): truy vấn luôn thêm `entity_type NOT IN ('leave_request', 'leave_balance')`; lọc
-  `entity=leave_request` hoặc `leave_balance` trả rỗng (D1). Dropdown đối tượng của ADMIN không có hai loại này.
-- Migration mới: `CREATE INDEX ix_audit_at ON audit.audit_log USING brin (at)` (D2).
+- `from`, `to` nhận `YYYY-MM-DD` là ngày theo giờ Việt Nam (`Asia/Ho_Chi_Minh`); API cộng `to` thêm một ngày rồi so sánh bằng `<`.
+- API cho lọc `action` (một hoặc nhiều giá trị, D3).
+- Nếu người gọi chỉ có `ADMIN` (không có `HR`), truy vấn luôn thêm `entity_type NOT IN ('leave_request', 'leave_balance')`; khi lọc
+  `entity=leave_request` hoặc `leave_balance`, API trả rỗng (D1). Dropdown đối tượng của ADMIN không có hai loại này.
+- Migration mới tạo chỉ mục `CREATE INDEX ix_audit_at ON audit.audit_log USING brin (at)` (D2).
 
 ### 13.3 Quyết định đã chốt (Duong, 23/11/2026, theo đề xuất)
 

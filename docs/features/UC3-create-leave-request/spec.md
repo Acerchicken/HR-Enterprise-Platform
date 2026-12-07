@@ -15,7 +15,7 @@
 
 Nhân viên xem số dư phép, tạo đơn nghỉ theo ngày hoặc nửa ngày, theo dõi và tự hủy đơn khi chưa có quyết định. Hệ thống tính
 số ngày theo ngày làm việc (bỏ cuối tuần và ngày lễ), kiểm số dư, chặn trùng lịch, giữ chỗ số ngày và báo quản lý trực tiếp
-qua email. Gửi lại do mạng lỗi không tạo đơn thứ hai.
+qua email. Khi gửi lại do mạng lỗi, hệ thống không tạo đơn thứ hai.
 
 ## 2. Tác nhân và quyền
 
@@ -29,23 +29,23 @@ qua email. Gửi lại do mạng lỗi không tạo đơn thứ hai.
 
 - **Điều kiện trước:**
   - Người dùng đã đăng nhập, tài khoản gắn với hồ sơ đang làm việc.
-  - Số dư theo [danh mục loại phép](../../business/leave-types-holidays.md):
+  - Số dư được tính theo [danh mục loại phép](../../business/leave-types-holidays.md):
     - `ANNUAL`: mức chuẩn 12 ngày/năm ở điều kiện bình thường; mức 14/16 ngày cho nhóm công việc/điều kiện tương ứng.
-      Cứ đủ 5 năm làm việc cho cùng người sử dụng lao động cộng 1 ngày. Chưa đủ 12 tháng trong năm thì tính theo tỷ lệ
-      tháng làm việc thực tế và quy tắc tháng lẻ ở BR-01. Số dư lưu 2 chữ số thập phân, không làm tròn giảm; hệ thống cấp
+      Cứ đủ 5 năm làm việc cho cùng người sử dụng lao động thì được cộng 1 ngày. Nếu chưa đủ 12 tháng trong năm thì số ngày được tính theo tỷ lệ
+      tháng làm việc thực tế và quy tắc tháng lẻ ở BR-01. Số dư được lưu 2 chữ số thập phân và không làm tròn giảm; hệ thống cấp
       số dư từ `hireDate` (UC1). Phép năm chưa dùng được chuyển sang năm sau, dùng tới hết 31/12 năm sau (BR-01, 13.2).
-    - Nghỉ theo sự kiện (`MARRIAGE`, `CHILD_MARRIAGE`, `BEREAVEMENT`, `MATERNITY`, `PATERNITY`): theo từng sự kiện và
+    - Nghỉ theo sự kiện (`MARRIAGE`, `CHILD_MARRIAGE`, `BEREAVEMENT`, `MATERNITY`, `PATERNITY`): số ngày được cấp theo từng sự kiện và
       giới hạn trong danh mục loại phép, không trừ vào số dư phép năm.
-    - `SICK`: hạn mức do HR nhập/cập nhật từ dữ liệu BHXH và nhóm điều kiện lao động đã xác minh; không suy từ `hireDate`.
+    - `SICK`: hạn mức do HR nhập/cập nhật từ dữ liệu BHXH và nhóm điều kiện lao động đã xác minh, không suy từ `hireDate`.
       HR kiểm giấy chứng nhận khi hoàn tất (UC4, BR-18).
-  - Danh sách ngày lễ của năm đã có.
+  - Hệ thống đã có danh sách ngày lễ của năm.
 - **Kích hoạt:** nhân viên bấm "Tạo đơn nghỉ".
 - **Điều kiện sau khi thành công:**
   - Đơn ở trạng thái `SUBMITTED`; số ngày của đơn được cộng vào `pending` của chủ đơn.
-  - Có một dòng lịch sử (`null` → `SUBMITTED`) và audit `LEAVE_SUBMIT`.
-  - Có event `LeaveRequested` trong outbox. Tất cả ghi trong **một giao dịch**.
+  - Hệ thống ghi một dòng lịch sử (`null` → `SUBMITTED`) và audit `LEAVE_SUBMIT`.
+  - Outbox có event `LeaveRequested`. Tất cả được ghi trong **một giao dịch**.
   - Sau đó notification service gửi email cho quản lý trực tiếp ([hợp đồng event](../../architecture/event-contract.md)).
-- **Điều kiện sau khi thất bại:** không có đơn, số dư không đổi, không có event.
+- **Điều kiện sau khi thất bại:** đơn không được tạo, số dư không đổi và không có event.
 
 ## 4. Luồng chính: tạo đơn
 
@@ -80,7 +80,7 @@ sequenceDiagram
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f1](flows/flows.html#f1), [g1](flows/flows.html#g1), [g2](flows/flows.html#g2) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f1](flows/flows.html#f1), [g1](flows/flows.html#g1), [g2](flows/flows.html#g2) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: form đăng ký nghỉ, số dư bên phải*
 
@@ -111,27 +111,27 @@ Chạy từng bước: [f1](flows/flows.html#f1), [g1](flows/flows.html#g1), [g2
 - **A1, nhân viên hủy đơn (FR-3.6):**
   1. Trước ngày bắt đầu nghỉ, nhân viên mở đơn `SUBMITTED` hoặc `PENDING_HR` (đã qua quản lý, chờ HR, BR-16) của mình và bấm Hủy. Web gửi `POST /leave-requests/{id}/cancel` kèm `version`.
   2. Hệ thống chuyển đơn sang `CANCELLED` và trả số ngày khỏi `pending` (BR-07).
-  3. Hệ thống ghi lịch sử, audit `LEAVE_CANCEL` và event `LeaveCancelled`, rồi email báo quản lý trực tiếp.
-  4. Bấm hủy lần hai không đổi gì (BR-11).
+  3. Hệ thống ghi lịch sử, audit `LEAVE_CANCEL` và event `LeaveCancelled`, rồi gửi email báo quản lý trực tiếp.
+  4. Nếu nhân viên bấm hủy lần hai thì không có gì thay đổi (BR-11).
 - **A6, hủy đơn đã duyệt (BR-08):** Chủ đơn đề nghị; trước ngày bắt đầu nghỉ, quản lý trực tiếp hiện tại hoặc HR xác nhận
-  với lý do bắt buộc. Đơn chuyển `CANCELLED`, trả `pending` theo từng năm, `used` không đổi; lịch sử ghi người đề nghị,
-  người xác nhận và lý do, audit không chứa lý do tự do; email chỉ báo chung. Nhân viên không tự hủy đơn `APPROVED`.
-  Từ ngày bắt đầu nghỉ, không dùng luồng hủy này; điều chỉnh số ngày nghỉ thực tế thuộc quy trình HR riêng.
-- **A2, xem đơn của mình:** `GET /leave-requests/me`, lọc theo trạng thái, có phân trang. Mở chi tiết thì thấy lịch sử
+  với lý do bắt buộc. Đơn chuyển `CANCELLED`, `pending` được trả theo từng năm, `used` không đổi; lịch sử ghi người đề nghị,
+  người xác nhận và lý do, còn audit không chứa lý do tự do; email chỉ báo chung. Nhân viên không tự hủy đơn `APPROVED`.
+  Từ ngày bắt đầu nghỉ, luồng hủy này không được dùng; việc điều chỉnh số ngày nghỉ thực tế thuộc quy trình HR riêng.
+- **A2, xem đơn của mình:** nhân viên gọi `GET /leave-requests/me`, lọc theo trạng thái và có phân trang. Khi mở chi tiết, nhân viên thấy lịch sử
   trạng thái (FR-4.7).
 - **A3, HR hoặc quản lý tạo đơn hộ (FR-3.7, BR-12, chưa có):**
   1. Người tạo chọn nhân viên là chủ đơn. Hệ thống kiểm phạm vi: HR được chọn mọi nhân viên, quản lý chỉ chọn cấp dưới trực tiếp.
   2. Bước 4–9 của luồng chính áp dụng theo **chủ đơn**.
   3. Lịch sử và audit ghi riêng người tạo và chủ đơn. Chủ đơn nhận email và vẫn tự hủy được.
-- **A4 (từ bước 2), nghỉ nửa ngày vào ngày nghỉ:** số ngày bằng 0, đi tới ngoại lệ E4.
+- **A4 (từ bước 2), nghỉ nửa ngày vào ngày nghỉ:** số ngày bằng 0, nên luồng đi tới ngoại lệ E4.
 - **A5 (từ bước 6), đơn qua hai năm, ví dụ 29/12/2026 – 4/1/2027:** hệ thống tách số ngày theo từng năm và trừ vào số dư của
   năm tương ứng; mỗi năm phải đủ số dư. Nhân viên vẫn gửi một đơn.
-- **A7, tự hủy đơn chờ sau ngày bắt đầu (BR-07):** nhân viên nhận 409. HR xác minh ngày nghỉ thực tế, sau đó dùng quy trình
+- **A7, tự hủy đơn chờ sau ngày bắt đầu (BR-07):** nhân viên nhận 409. Khi đó HR xác minh ngày nghỉ thực tế, sau đó dùng quy trình
   điều chỉnh/hủy có lý do; số dư chỉ được trả theo ngày chưa nghỉ đã xác minh, không tự trả toàn bộ số ngày.
 
 **Minh họa luồng thay thế: A1, A2, A7**
 
-Chạy từng bước: [f2](flows/flows.html#f2) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f2](flows/flows.html#f2) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: đơn nghỉ của tôi, chi tiết đơn (A2)*
 
@@ -147,7 +147,7 @@ Chạy từng bước: [f2](flows/flows.html#f2) (mở `flows.html` bằng trìn
 
 **Minh họa luồng thay thế: A6**
 
-Chạy từng bước: [f3](flows/flows.html#f3) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f3](flows/flows.html#f3) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: đề nghị hủy đơn đã duyệt*
 
@@ -159,7 +159,7 @@ Chạy từng bước: [f3](flows/flows.html#f3) (mở `flows.html` bằng trìn
 
 **Minh họa luồng thay thế: A3**
 
-Chạy từng bước: [f4](flows/flows.html#f4) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f4](flows/flows.html#f4) (mở `flows.html` bằng trình duyệt để xem).
 
 *Sơ đồ f4: tạo đơn hộ (A3)*
 
@@ -167,7 +167,7 @@ Chạy từng bước: [f4](flows/flows.html#f4) (mở `flows.html` bằng trìn
 
 **Minh họa thêm: số dư phép**
 
-Chạy từng bước: [f5](flows/flows.html#f5), [f6](flows/flows.html#f6) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f5](flows/flows.html#f5), [f6](flows/flows.html#f6) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: số dư nhân viên, HR chỉnh hạn mức*
 
@@ -204,7 +204,7 @@ Ngoại lệ chung của mọi API không lặp lại ở đây ([error-codes.md
 
 ### 6.1 Ngoại lệ bổ sung (rà 24/11/2026)
 
-Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** chưa đối chiếu, test phải xác nhận; **Chưa đạt** code chưa làm đúng (mục 12); **Đề xuất** cần TV2 chốt nghiệp vụ.
+Phần này được rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** nghĩa là đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** nghĩa là chưa đối chiếu và test phải xác nhận; **Chưa đạt** nghĩa là code chưa làm đúng (mục 12); **Đề xuất** nghĩa là TV2 cần chốt nghiệp vụ.
 
 | Mã | Nhóm | Tình huống | Hệ thống phản hồi | Code |
 |---|---|---|---|---|
@@ -218,13 +218,13 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 
 ## 7. Quy tắc áp dụng
 
-- [BR-01](../../business/leave-rules.md) số dư.
+- [BR-01](../../business/leave-rules.md) quy định số dư.
 - BR-02 trùng lịch, BR-03 ngày làm việc và ngày lễ, BR-04 nửa ngày.
 - BR-07 hủy đơn chờ trước ngày bắt đầu; BR-08 người duyệt xác nhận hủy đơn đã duyệt trước ngày bắt đầu.
 - BR-11 thao tác lặp, BR-12 tạo đơn hộ.
 - BR-17 nhắc đơn chờ; BR-18 nguồn hạn mức nghỉ ốm; BR-19 thay đổi lịch lễ sau khi gửi đơn.
 - BR-13 thời hạn lưu, BR-14 người xem lý do nghỉ ốm, BR-15 email không chứa chi tiết.
-- Loại phép, số ngày được hưởng, ngày lễ 2026: [`leave-types-holidays.md`](../../business/leave-types-holidays.md).
+- Loại phép, số ngày được hưởng và ngày lễ 2026 nằm ở [`leave-types-holidays.md`](../../business/leave-types-holidays.md).
 - [ADR-03](../../architecture/adr/ADR-03-sync-workflow-async-notification.md): ghi đơn đồng bộ, email bất đồng bộ qua outbox.
 
 ## 8. Dữ liệu vào
@@ -251,9 +251,9 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 
 ### 9.1 Bản vẽ giao diện
 
-Bản vẽ để duyệt bố cục trước khi code (15/11/2026), cùng phong cách với bản vẽ UC1 ở
-[giao diện chung mục 10](../frontend.md#10-bản-vẽ-giao-diện). Nguồn ở [`mockups.html`](../mockups/mockups.html), dữ liệu là người
-mẫu. Ô vàng là ghi chú cho người đọc. Chỗ nào bản vẽ khác chữ trong spec thì chữ đúng.
+Bản vẽ dùng để duyệt bố cục trước khi code (15/11/2026), cùng phong cách với bản vẽ UC1 ở
+[giao diện chung mục 10](../frontend.md#10-bản-vẽ-giao-diện). Nguồn nằm ở [`mockups.html`](../mockups/mockups.html), và dữ liệu là người
+mẫu. Các ô vàng là ghi chú cho người đọc. Chỗ nào bản vẽ khác phần chữ trong spec thì phần chữ là đúng.
 
 **Đăng ký nghỉ `/leave/new`: form bên trái, số dư bên phải, số ngày tính sẵn trước khi gửi**
 
@@ -285,8 +285,8 @@ HR xem, chỉnh số dư nhân viên `/leave/balances` (FR-3.8):
 
 ### 9.2 Sơ đồ luồng
 
-Bấm "Chạy" để xem từng bước: [`flows/flows.html`](flows/flows.html). Ảnh PNG nằm cùng thư mục, xuất lại bằng `flows/render.js`
-(Playwright) hoặc `flows/render.ps1` (Windows). Luồng duyệt, hoàn tất, nhắc đơn và lịch lễ ở [UC4 mục 9.2](../UC4-approve-leave-request/spec.md#92-sơ-đồ-luồng).
+Bấm "Chạy" để xem từng bước: [`flows/flows.html`](flows/flows.html). Ảnh PNG nằm cùng thư mục và được xuất lại bằng `flows/render.js`
+(Playwright) hoặc `flows/render.ps1` (Windows). Luồng duyệt, hoàn tất, nhắc đơn và lịch lễ nằm ở [UC4 mục 9.2](../UC4-approve-leave-request/spec.md#92-sơ-đồ-luồng).
 
 | Luồng | Sơ đồ |
 |---|---|
@@ -301,9 +301,9 @@ Bấm "Chạy" để xem từng bước: [`flows/flows.html`](flows/flows.html).
 
 ### 9.3 Hợp đồng API
 
-Tất cả dưới `/api/v1`, cần đăng nhập (UC8). `docs/openapi.yaml` sinh từ code (`npm run openapi`), nên chỉ được cập nhật khi code merge.
-Bảng dưới là hợp đồng để code theo. Lỗi theo dạng chung `{code, message, traceId, fields?}`
-([error-codes.md](../../development/error-codes.md)). Endpoint duyệt, hoàn tất, lịch lễ ở [UC4 mục 9.3](../UC4-approve-leave-request/spec.md#93-hợp-đồng-api).
+Tất cả API nằm dưới `/api/v1` và cần đăng nhập (UC8). `docs/openapi.yaml` được sinh từ code (`npm run openapi`) nên chỉ được cập nhật khi code merge.
+Bảng dưới là hợp đồng để code theo. Lỗi có dạng chung `{code, message, traceId, fields?}`
+([error-codes.md](../../development/error-codes.md)). Endpoint duyệt, hoàn tất, lịch lễ nằm ở [UC4 mục 9.3](../UC4-approve-leave-request/spec.md#93-hợp-đồng-api).
 
 | API | Ai gọi | Vào | Ra | Lỗi |
 |---|---|---|---|---|
@@ -325,16 +325,16 @@ Bảng dưới là hợp đồng để code theo. Lỗi theo dạng chung `{code
 ## 10. Yêu cầu phi chức năng liên quan
 
 - NFR-1.2: tạo, hủy đơn p95 < 500 ms. NFR-1.4: email tới hộp thư p95 < 1 phút.
-- NFR-3.4: queue hoặc email lỗi không chặn việc tạo đơn. NFR-4.3: đơn đã nhận 201 không bao giờ mất.
+- NFR-3.4: lỗi queue hoặc email không chặn việc tạo đơn. NFR-4.3: đơn đã nhận 201 không bao giờ mất.
 - NFR-5.18: email, log không chứa lý do nghỉ (BR-15).
 
 ## 11. Kiểm thử
 
-Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [test.md](test.md). Cách triển khai: [deploy.md](deploy.md).
+Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu nằm ở [test.md](test.md). Cách triển khai nằm ở [deploy.md](deploy.md).
 
 ## 12. Hiện trạng và việc còn lại
 
-Code lại toàn bộ UC3, UC4 trong một PR `feat/leave-uc3-uc4` (21/11/2026) theo mục 13 (thay cho bảy nhánh ở 13.6), sau kiểm chéo
+Nhóm đã code lại toàn bộ UC3, UC4 trong một PR `feat/leave-uc3-uc4` (21/11/2026) theo mục 13 (thay cho bảy nhánh ở 13.6), sau kiểm chéo
 lần 2 (mục 15). Unit test: `leave-rules.spec.ts`, `leave-state-machine.spec.ts`, `leave-access.spec.ts`, `leave-events.spec.ts`,
 `services/notification/src/handler.spec.ts`; e2e: khối "UC3, UC4 nghỉ phép" trong `app.e2e-spec.ts`.
 
@@ -354,20 +354,20 @@ lần 2 (mục 15). Unit test: `leave-rules.spec.ts`, `leave-state-machine.spec.
 
 ## 13. Thiết kế
 
-> Đã code trong PR #120 (`feat/leave-uc3-uc4`, 21/11/2026). Đổi thiết kế thì sửa mục này cùng PR code.
+> Đã code trong PR #120 (`feat/leave-uc3-uc4`, 21/11/2026). Khi đổi thiết kế, người làm sửa mục này trong cùng PR code.
 
 ### 13.1 Tạo đơn hộ (FR-3.7, BR-12)
 
-- **API:** dùng lại `POST /leave-requests`, thêm trường tùy chọn `employeeId` (chủ đơn). Không gửi thì chủ đơn là người gọi như hiện nay.
-- **Kiểm quyền:** có `employeeId` khác người gọi thì người gọi phải là HR, hoặc là quản lý trực tiếp hiện tại của chủ đơn. Quan hệ
-  duyệt thay (BR-06) không tính. Sai thì 403.
-- **Dữ liệu:** thêm cột `leave_request.created_by` (người tạo, mặc định bằng chủ đơn). Lịch sử dòng đầu ghi `actorId` = người tạo.
+- **API:** dùng lại `POST /leave-requests` và thêm trường tùy chọn `employeeId` (chủ đơn). Nếu không gửi thì chủ đơn là người gọi như hiện nay.
+- **Kiểm quyền:** nếu `employeeId` khác người gọi thì người gọi phải là HR, hoặc là quản lý trực tiếp hiện tại của chủ đơn. Quan hệ
+  duyệt thay (BR-06) không được tính. Nếu sai thì API trả 403.
+- **Dữ liệu:** thêm cột `leave_request.created_by` (người tạo, mặc định bằng chủ đơn). Dòng lịch sử đầu tiên ghi `actorId` = người tạo.
   Audit `LEAVE_SUBMIT`: `actorId` = người tạo, `changedFields` thêm `onBehalfOf` = chủ đơn.
 - **Khóa và idempotency:** khóa advisory theo **chủ đơn**; `Idempotency-Key` duy nhất theo (chủ đơn, key) như hiện tại.
 - **Email:** event `LeaveRequested` gửi quản lý như thường, thêm một email báo chủ đơn "có đơn nghỉ được tạo cho bạn" (nội dung
   chung theo BR-15).
 - **Giao diện:** `/leave/new` thêm ô "Tạo cho" chỉ hiện với HR (tìm mọi nhân viên) và quản lý (chọn trong cấp dưới trực tiếp).
-  Số dư hiển thị là số dư của người được chọn: cần API `GET /leave-balances?employeeId=` cho HR và quản lý trực tiếp.
+  Số dư hiển thị là số dư của người được chọn, nên cần có API `GET /leave-balances?employeeId=` cho HR và quản lý trực tiếp.
 
 ### 13.2 Cấp và tính phép năm (BR-01, AC-3.1.3, AC-3.1.5, AC-3.1.7)
 
@@ -377,7 +377,7 @@ lần 2 (mục 15). Unit test: `leave-rules.spec.ts`, `leave-state-machine.spec.
 > (b) đủ mốc 5 năm trong năm nào thì **cả năm đó** được cộng; (c) phép năm chưa dùng **được chuyển** sang năm sau, dùng tới
 > hết năm sau (mục "Chuyển phép" bên dưới).
 
-Phép năm (`quotaKind = ACCRUED`) luôn do hệ thống tính, HR không sửa trực tiếp `entitled`. HR chỉ đặt mức nền `baseDays`
+Phép năm (`quotaKind = ACCRUED`) luôn do hệ thống tính; HR không sửa trực tiếp `entitled`. HR chỉ đặt mức nền `baseDays`
 (12, 14, 16) cho người thuộc nhóm điều kiện lao động tương ứng (FR-3.8):
 
 ```text
@@ -392,10 +392,10 @@ entitled(nv, năm) =
   ngược lại:      làm tròn lên 2 chữ số ((nền + cộng) / 12 × tháng)   // BR-01: không làm tròn giảm
 ```
 
-Ví dụ: vào làm 01/7/2026 có 6 tháng, được 6,00 ngày. Vào làm 16/7/2026: tháng 7 có 23 ngày làm việc, người này làm 12 ngày
-(≥ 11,5) nên tháng 7 được tính, năm 2026 được 6,00. Vào làm 20/7/2026: làm 10 ngày (< 11,5), chỉ còn 5 tháng, được 5,00.
-Vào làm 15/8/2021 thì năm 2026 đủ 5 năm, được 13,00. Mức 14 ngày, đủ 10 năm, làm cả năm: 16,00. Mức 14 ngày, làm 7 tháng:
-14 / 12 × 7 = 8,1666…, được 8,17. Mức 13 ngày (12 + 1 thâm niên), làm 1 tháng: 1,0833…, được 1,09 (làm tròn lên,
+Ví dụ: người vào làm 01/7/2026 có 6 tháng và được 6,00 ngày. Người vào làm 16/7/2026: tháng 7 có 23 ngày làm việc, người này làm 12 ngày
+(≥ 11,5) nên tháng 7 được tính, và năm 2026 được 6,00. Người vào làm 20/7/2026 chỉ làm 10 ngày (< 11,5) nên chỉ còn 5 tháng và được 5,00.
+Người vào làm 15/8/2021 thì năm 2026 đủ 5 năm và được 13,00. Với mức 14 ngày, đủ 10 năm, làm cả năm: 16,00. Với mức 14 ngày, làm 7 tháng:
+14 / 12 × 7 = 8,1666…, được 8,17. Với mức 13 ngày (12 + 1 thâm niên), làm 1 tháng: 1,0833…, được 1,09 (làm tròn lên,
 không phải 1,08).
 
 **Khi nào tính lại** (đều trong module Leave, không để module Employee gọi ngược):
@@ -408,11 +408,11 @@ không phải 1,08).
 | Số dư năm trước đổi (đơn năm trước bị từ chối, hủy, tính lại; job hằng ngày) | Tính lại `carried_in` của năm hiện tại trong cùng transaction |
 | Job 5 phút (worker) quét hồ sơ `TERMINATED` còn đơn chưa xử lý | Hủy đơn chờ, hủy đơn đã duyệt bắt đầu sau ngày nghỉ việc (AC-3.1.7), rồi tính lại `ANNUAL` tới tháng nghỉ việc. Ngày nghỉ việc là `effective_to` của giai đoạn công tác vừa đóng (UC2 FR-2.8). Không dùng event `EmployeeTerminated`: event đó là của UC8 (payload `accountId`, chỉ phát khi hồ sơ có tài khoản, worker `identity-sync` xử lý) |
 
-Tính lại mà `entitled` mới nhỏ hơn `used + pending` (người nghỉ việc đã dùng quá số được hưởng) thì đặt `entitled = used + pending`
+Nếu khi tính lại, `entitled` mới nhỏ hơn `used + pending` (người nghỉ việc đã dùng quá số được hưởng) thì hệ thống đặt `entitled = used + pending`
 để giữ CHECK của bảng, ghi audit `LEAVE_BALANCE_OVERDRAWN` kèm số tính được, và HR xử lý ngoài hệ thống (lương nằm ngoài
 phạm vi, ADR-05).
 
-**Chuyển phép** (BR-01, AC-3.1.8, chốt 21/11/2026). Chỉ loại `ANNUAL`. Mỗi dòng số dư có thêm `carried_in` là số ngày
+**Chuyển phép** (BR-01, AC-3.1.8, chốt 21/11/2026). Quy tắc này chỉ áp dụng cho loại `ANNUAL`. Mỗi dòng số dư có thêm `carried_in` là số ngày
 chuyển từ năm trước; đơn trừ phần chuyển sang trước:
 
 ```text
@@ -422,11 +422,11 @@ carried_in(N + 1) = max(0, entitled(N) − max(0, used(N) + pending(N) − carri
 
 Nghĩa là chỉ phần được hưởng **của chính năm N** còn lại mới được chuyển; phần `carried_in(N)` không dùng hết thì hết hạn
 31/12 năm N, không chuyển lần hai. `pending` của năm N (đơn chờ có ngày trong năm N, xem 13.4) vẫn tính là đã giữ chỗ; khi
-đơn đó bị từ chối hoặc hủy sau 01/01 thì `carried_in(N + 1)` tăng lại. Ví dụ: năm 2026 được 12, dùng 9, không có chuyển
-sang: 2027 có `carried_in` 3, được 12, khả dụng 15. Năm 2027 dùng 5: 3 ngày chuyển sang dùng trước, 2 ngày trừ vào phần 2027,
-nên 2028 có `carried_in` 10. Năm 2027 chỉ dùng 2: 1 ngày chuyển sang hết hạn, 2028 có `carried_in` 12.
+đơn đó bị từ chối hoặc hủy sau 01/01 thì `carried_in(N + 1)` tăng lại. Ví dụ: năm 2026 được 12, dùng 9, không có phần chuyển
+sang; khi đó 2027 có `carried_in` 3, được 12, khả dụng 15. Nếu năm 2027 dùng 5 thì 3 ngày chuyển sang được dùng trước, 2 ngày trừ vào phần 2027,
+nên 2028 có `carried_in` 10. Nếu năm 2027 chỉ dùng 2 thì 1 ngày chuyển sang hết hạn, và 2028 có `carried_in` 12.
 
-Nếu tính lại làm `carried_in` mới nhỏ hơn số đã dùng (năm trước bị tính lại giảm) thì xử lý như trường hợp `entitled` giảm ở
+Nếu tính lại làm `carried_in` mới nhỏ hơn số đã dùng (năm trước bị tính lại giảm) thì hệ thống xử lý như trường hợp `entitled` giảm ở
 trên: giữ CHECK bằng cách không giảm dưới `used + pending − entitled`, ghi audit `LEAVE_BALANCE_OVERDRAWN`.
 
 ### 13.3 Loại phép theo cách tính số dư (BR-01, BR-18, AC-3.1.4, AC-3.1.6)
@@ -437,17 +437,17 @@ trên: giữ CHECK bằng cách không giảm dưới `used + pending − entitl
 | `YEARLY` | `SICK` (mặc định 30, HR sửa theo hồ sơ BHXH, BR-18), `UNPAID` (30, chính sách công ty) | Có, `entitled` do HR đặt hoặc mặc định | Như trên |
 | `PER_EVENT` | `MARRIAGE` 3, `CHILD_MARRIAGE` 1, `BEREAVEMENT` 3, `PATERNITY` 14, `MATERNITY` 6 tháng | Không | Có `eventDate`; số ngày ≤ `max_days_per_event` (thai sản: `endDate` ≤ `startDate` + 6 tháng − 1 ngày, sinh đôi HR kiểm giấy tờ ở bước HR duyệt); không trùng (nhân viên, loại phép, `eventDate`) với đơn chưa bị từ chối, chưa bị hủy |
 
-Dòng `SICK` mặc định 30 ngày (mức thấp nhất của điều kiện bình thường) có `source = DEFAULT`. Giao diện ghi "Mặc định, HR chưa
-xác minh hồ sơ BHXH"; HR sửa thì thành `MANUAL`. Mặc định không suy ra từ `hireDate` (BR-18). `PATERNITY` lấy mức cao nhất (14);
-quản lý và HR đối chiếu giấy tờ khi duyệt, hoàn tất. Code hiện tạo số dư cho mọi loại theo `max_days_per_year` (spec 12); bỏ
+Dòng `SICK` có mặc định 30 ngày (mức thấp nhất của điều kiện bình thường) có `source = DEFAULT`. Giao diện ghi "Mặc định, HR chưa
+xác minh hồ sơ BHXH"; Khi HR sửa, nguồn chuyển thành `MANUAL`. Giá trị mặc định không suy ra từ `hireDate` (BR-18). `PATERNITY` lấy mức cao nhất (14);
+quản lý và HR đối chiếu giấy tờ khi duyệt, hoàn tất. Code hiện tạo số dư cho mọi loại theo `max_days_per_year` (spec 12); nhóm bỏ
 cách đó cho loại `PER_EVENT`.
 
 ### 13.4 Đơn qua hai năm (A5, AC-3.2.4)
 
 Bảng `leave.leave_request_allocation (request_id, year, days)` giữ số ngày của đơn theo từng năm, chỉ cho loại `ACCRUED`,
-`YEARLY`. Tạo đơn: tính số ngày từng năm theo BR-03, khóa các dòng số dư (thứ tự năm tăng dần để không khóa chéo), mỗi năm phải đủ
-số dư, không thì 400 và không ghi gì. Hủy, từ chối, hoàn tất, tính lại (UC4 13.6) đều cộng, trừ theo từng dòng phân bổ. Đơn
-`leave_request.days` vẫn là tổng. Năm sau chưa có dòng số dư thì `ensureBalances` tạo trước khi kiểm.
+`YEARLY`. Khi tạo đơn, hệ thống tính số ngày từng năm theo BR-03 và khóa các dòng số dư (thứ tự năm tăng dần để không khóa chéo); mỗi năm phải đủ
+số dư, nếu không thì API trả 400 và không ghi gì. Hủy, từ chối, hoàn tất, tính lại (UC4 13.6) đều cộng, trừ theo từng dòng phân bổ. Đơn
+`leave_request.days` vẫn là tổng. Nếu năm sau chưa có dòng số dư thì `ensureBalances` tạo trước khi kiểm.
 
 ### 13.5 Hủy đơn (A1, A6, A7; BR-07, BR-08)
 
@@ -456,7 +456,7 @@ số dư, không thì 400 và không ghi gì. Hủy, từ chối, hoàn tất, t
 | `SUBMITTED`, `PENDING_HR` | Chủ đơn tự hủy (`POST …/cancel`) | Chủ đơn nhận 409. Đơn vẫn đi tiếp luồng duyệt: nếu nhân viên không nghỉ thì người duyệt từ chối và `pending` được trả. HR điều chỉnh từng phần nằm ngoài MVP (review #96 điểm 11, Duong **chốt 21/11**) |
 | `APPROVED` | Chủ đơn gửi đề nghị (`POST …/cancel-request`); người có quyền xác nhận hoặc bác ([UC4 13.4](../UC4-approve-leave-request/spec.md#134-xác-nhận-hoặc-bác-đề-nghị-hủy-br-08)) | Không hủy qua hệ thống; HR hoàn tất theo số ngày thực tế đã đăng ký |
 
-Đề nghị hủy chỉ có một tại một thời điểm. Chủ đơn không rút lại đề nghị (đơn giản cho MVP); người duyệt bác thì chủ đơn gửi lại
+Mỗi đơn chỉ có một đề nghị hủy tại một thời điểm. Chủ đơn không rút lại đề nghị (đơn giản cho MVP); nếu người duyệt bác thì chủ đơn gửi lại
 được. Đơn đang có đề nghị vẫn là `APPROVED`, vẫn giữ lịch (BR-02) và vẫn giữ `pending`.
 
 ### 13.6 Thiết kế dữ liệu chung UC3, UC4
@@ -495,7 +495,7 @@ Nếu thiếu thời gian trước feature freeze 2/12 thì cắt từ dưới l
 
 ## 14. Kiểm chéo với UC1, UC2, UC8 (18/11/2026)
 
-Rà sau khi UC1, UC2 đã code xong (#80 → #90, #106 → #110). Mỗi dòng có tiêu chí hoặc mục thiết kế tương ứng.
+Phần này được rà sau khi UC1, UC2 đã code xong (#80 → #90, #106 → #110). Mỗi dòng có tiêu chí hoặc mục thiết kế tương ứng.
 
 | Điểm chạm | Hiện trạng | Quyết định cho UC3, UC4 |
 |---|---|---|
@@ -515,7 +515,7 @@ Rà sau khi UC1, UC2 đã code xong (#80 → #90, #106 → #110). Mỗi dòng c�
 
 ## 15. Kiểm chéo lần 2 trước khi code (21/11/2026)
 
-Rà lại sau khi UC8 đã merge (#111 → #116) và quy tắc chuyển phép đã chốt (#118). Các chỗ lệch nhau và cách đã sửa:
+Phần này được rà lại sau khi UC8 đã merge (#111 → #116) và quy tắc chuyển phép đã chốt (#118). Các chỗ lệch nhau và cách đã sửa:
 
 | Chỗ lệch | Sửa |
 |---|---|
@@ -529,9 +529,9 @@ Rà lại sau khi UC8 đã merge (#111 → #116) và quy tắc chuyển phép đ
 | Sơ đồ trạng thái UC4 có "HR hủy đơn chờ từ `startDate`"; 13.5 ghi HR điều chỉnh từng phần nằm ngoài MVP | Bỏ hai cạnh đó; thêm cạnh hệ thống hủy khi nghỉ việc (AC-3.1.7) |
 | Từ chối đơn: UC4 mục 8 cho ghi chú tùy chọn; giao diện chung AC-0.6.3, UC1 FR-1.9, AC-4.8.4 bắt buộc lý do; E12 dùng mã `VALIDATION_ERROR` không có trong [error-codes.md](../../development/error-codes.md) | Từ chối, bác đề nghị hủy bắt buộc lý do (400 `BAD_REQUEST`), sửa AC-4.2.2 |
 
-Không lệch: vai trò `MANAGER` suy từ cấp dưới trực tiếp (ADR-10, UC8 #112) khớp quyền duyệt; nghỉ việc chặn khi còn cấp dưới
+Các điểm không lệch gồm: vai trò `MANAGER` suy từ cấp dưới trực tiếp (ADR-10, UC8 #112) khớp quyền duyệt; nghỉ việc chặn khi còn cấp dưới
 (UC1) nên không có đơn chờ mồ côi; hồ sơ `TERMINATED` đã bị chặn đăng nhập ở `IdentityService` (403); `vnToday()` của UC2 dùng
 lại cho mốc "hôm nay" theo giờ Việt Nam; thâm niên dùng `seniority()` của UC1.
 
 Đề xuất (a), (b) ở 13.2 và hai điểm ở 13.5 (đơn chờ tới `startDate` vẫn đi tiếp luồng duyệt; đơn đã qua HR thì chỉ HR xác
-nhận hủy) Duong chốt ngày 21/11/2026, không chờ TV2; code đã làm theo.
+nhận hủy) được Duong chốt ngày 21/11/2026, không chờ TV2; code đã làm theo.
