@@ -35,9 +35,9 @@
 | **FR** – yêu cầu chức năng (Functional Requirement) | Hệ thống **làm gì**? | "Nhân viên tạo đơn nghỉ" | `FR-x.y`: x là số use case (UC1 → UC8), y là số thứ tự trong use case. Ví dụ FR-3.2 là yêu cầu thứ 2 của UC3 | [Mục 4](#4-yêu-cầu-chức-năng-fr) |
 | **NFR** – yêu cầu phi chức năng (Non-Functional Requirement) | Hệ thống làm **tốt đến mức nào**? | "Tạo đơn phản hồi dưới 500 ms", "Khóa tài khoản sau 5 lần sai mật khẩu" | `NFR-n` là nhóm chất lượng, `NFR-n.m` là một yêu cầu trong nhóm. Ví dụ NFR-5.3 là yêu cầu thứ 3 của nhóm bảo mật | [Mục 6](#6-yêu-cầu-phi-chức-năng-nfr) |
 
-Mã khác: `MT-n` là mục tiêu kinh doanh (trong BRD), `BR-nn` là business rule chi tiết trong
+Các mã khác gồm: `MT-n` là mục tiêu kinh doanh (trong BRD), `BR-nn` là business rule chi tiết trong
 [`leave-rules.md`](../business/leave-rules.md). Cột "Trạng thái" phản ánh hệ thống trên nhánh `dev`: **Đã có** (đã chạy và có
-test), **Một phần**, **Kế hoạch tuần N**. Ai merge code làm đổi trạng thái một yêu cầu thì cập nhật cột này trong cùng PR.
+test), **Một phần**, **Kế hoạch tuần N**. Người merge code làm đổi trạng thái một yêu cầu phải cập nhật cột này trong cùng PR.
 
 ---
 
@@ -45,7 +45,7 @@ test), **Một phần**, **Kế hoạch tuần N**. Ai merge code làm đổi tr
 
 ### 1.1 Mục đích
 
-Tài liệu đặc tả **hệ thống phải làm gì và đạt chất lượng nào** để đáp ứng các mục tiêu kinh doanh trong BRD. Mỗi yêu cầu có
+Tài liệu này đặc tả **hệ thống phải làm gì và đạt chất lượng nào** để đáp ứng các mục tiêu kinh doanh trong BRD. Mỗi yêu cầu có
 tiêu chí chấp nhận kiểm chứng được. Người viết code, người kiểm thử và người thiết kế kiến trúc dùng tài liệu này làm căn cứ.
 
 ### 1.2 Vị trí trong bộ tài liệu
@@ -67,15 +67,15 @@ flowchart LR
 ### 1.3 Phạm vi
 
 Version 1 (MVP, đến tuần 13 – 7/12/2026) gồm 7 use case UC1 → UC7 trong [BRD mục 4](../business/BRD.md#4-phạm-vi). Phần ngoài
-phạm vi (tính lương, chấm công, tuyển dụng, ứng dụng di động, multi-AZ…) theo BRD mục 4.2.
+phạm vi (tính lương, chấm công, tuyển dụng, ứng dụng di động, multi-AZ…) được liệt kê ở BRD mục 4.2.
 
 ### 1.4 Thuật ngữ và tài liệu tham chiếu
 
-- Thuật ngữ nghiệp vụ: [BRD mục 16](../business/BRD.md#16-thuật-ngữ).
-- Business rule nghỉ phép: [`leave-rules.md`](../business/leave-rules.md); loại phép, ngày lễ:
-  [`leave-types-holidays.md`](../business/leave-types-holidays.md); kho tài liệu: [`document-rules.md`](../business/document-rules.md).
-- Mô hình phân quyền: [authorization.md](../security/authorization.md) (ADR-18). Phân quyền từng API: [ma trận phân quyền](../security/access-control-matrix.md); mối đe dọa: [threat model](../security/threat-model.md).
-- Quy ước API: [`CONVENTIONS.md` mục 4](../CONVENTIONS.md#4-api).
+- Thuật ngữ nghiệp vụ được giải thích ở [BRD mục 16](../business/BRD.md#16-thuật-ngữ).
+- Business rule nghỉ phép nằm trong [`leave-rules.md`](../business/leave-rules.md); loại phép và ngày lễ nằm trong
+  [`leave-types-holidays.md`](../business/leave-types-holidays.md); quy tắc kho tài liệu nằm trong [`document-rules.md`](../business/document-rules.md).
+- Mô hình phân quyền được mô tả trong [authorization.md](../security/authorization.md) (ADR-18). Phân quyền của từng API nằm trong [ma trận phân quyền](../security/access-control-matrix.md); các mối đe dọa nằm trong [threat model](../security/threat-model.md).
+- Quy ước API nằm ở [`CONVENTIONS.md` mục 4](../CONVENTIONS.md#4-api).
 
 ## 2. Mô tả tổng quan
 
@@ -83,7 +83,7 @@ phạm vi (tính lương, chấm công, tuyển dụng, ứng dụng di động,
 
 HRHelper là ứng dụng web nội bộ chạy trên cloud, thay cho Excel và email (hiện trạng ở [BRD mục 2](../business/BRD.md#2-bối-cảnh-và-vấn-đề)).
 Hệ thống làm việc với các hệ thống ngoài: identity provider (đăng nhập OIDC), dịch vụ gửi email, object storage (file tài liệu),
-LLM API (Claude, Google Gemini hoặc DeepSeek do ADMIN chọn, cho trợ lý chính sách, tuần 12, ADR-16) và hệ thống Payroll (ngoài phạm vi version 1). Sơ đồ ngữ cảnh:
+LLM API (Claude, Google Gemini hoặc DeepSeek do ADMIN chọn, cho trợ lý chính sách, tuần 12, ADR-16) và hệ thống Payroll (ngoài phạm vi version 1). Sơ đồ ngữ cảnh nằm ở
 [kiến trúc hệ thống mục 2](../architecture/SAD-1-system-architecture.md#2-ngữ-cảnh-hệ-thống-c4-mức-1).
 
 ### 2.2 Chức năng chính
@@ -108,26 +108,26 @@ LLM API (Claude, Google Gemini hoặc DeepSeek do ADMIN chọn, cho trợ lý ch
 | HR | Gán rõ ràng | Toàn bộ hồ sơ, kể cả trường nhạy cảm (mỗi lần xem ghi audit) |
 | ADMIN | Gán rõ ràng | Tài khoản, phòng ban, audit; không xem hồ sơ cá nhân hay trường nhạy cảm của người khác |
 
-Số lượng từng vai trò và nhu cầu: [BRD mục 5](../business/BRD.md#5-stakeholder-và-người-dùng).
+Số lượng và nhu cầu của từng vai trò được mô tả ở [BRD mục 5](../business/BRD.md#5-stakeholder-và-người-dùng).
 
 ### 2.4 Ràng buộc thiết kế
 
-- Dùng dịch vụ managed cho database, lưu file, đăng nhập (ADR-00).
-- Modular monolith, không microservices, không Kubernetes (ADR-01, ADR-06).
-- Database quan hệ PostgreSQL (ADR-02); thông báo và xử lý nền đi qua outbox + queue (ADR-03).
-- Trường nhạy cảm mã hóa ở tầng ứng dụng (ADR-08); audit chỉ thêm, khóa ở database (ADR-09).
-- Version 1 chỉ dùng dữ liệu giả lập; dữ liệu cá nhân tuân thủ quy định bảo vệ dữ liệu cá nhân của Việt Nam ([BRD mục 11](../business/BRD.md#11-giả-định-ràng-buộc-phụ-thuộc)).
+- Hệ thống dùng dịch vụ managed cho database, lưu file và đăng nhập (ADR-00).
+- Lõi hệ thống là modular monolith, không dùng microservices và không dùng Kubernetes (ADR-01, ADR-06).
+- Hệ thống dùng database quan hệ PostgreSQL (ADR-02); thông báo và xử lý nền đi qua outbox + queue (ADR-03).
+- Trường nhạy cảm được mã hóa ở tầng ứng dụng (ADR-08); audit chỉ được thêm và bị khóa sửa ở database (ADR-09).
+- Version 1 chỉ dùng dữ liệu giả lập; dữ liệu cá nhân phải tuân thủ quy định bảo vệ dữ liệu cá nhân của Việt Nam ([BRD mục 11](../business/BRD.md#11-giả-định-ràng-buộc-phụ-thuộc)).
 
 ### 2.5 Giả định và phụ thuộc
 
-Theo [BRD mục 11](../business/BRD.md#11-giả-định-ràng-buộc-phụ-thuộc). Giả định ảnh hưởng trực tiếp tới yêu cầu: mỗi nhân viên
-có email công ty duy nhất (dùng để khớp tài khoản đăng nhập với hồ sơ); quy mô 2.000 nhân viên là căn cứ của NFR-1, NFR-2.
+Giả định và phụ thuộc được liệt kê ở [BRD mục 11](../business/BRD.md#11-giả-định-ràng-buộc-phụ-thuộc). Hai giả định ảnh hưởng trực tiếp tới yêu cầu là: mỗi nhân viên
+có một email công ty duy nhất (hệ thống dùng email này để khớp tài khoản đăng nhập với hồ sơ); quy mô 2.000 nhân viên là căn cứ của NFR-1, NFR-2.
 
 ## 3. Yêu cầu giao diện ngoài
 
 ### 3.1 Giao diện người dùng
 
-Ứng dụng web một trang (SPA) chạy trên trình duyệt, đăng nhập qua trang của identity provider. Mỗi vai trò chỉ thấy chức năng
+Giao diện là ứng dụng web một trang (SPA) chạy trên trình duyệt; người dùng đăng nhập qua trang của identity provider. Mỗi vai trò chỉ thấy chức năng
 mình được dùng; chức năng bị chặn ở giao diện vẫn phải bị chặn ở API (phân quyền hai lớp, [`CONVENTIONS.md` mục 4](../CONVENTIONS.md#4-api)).
 
 ### 3.2 Giao diện phần mềm
@@ -139,14 +139,14 @@ mình được dùng; chức năng bị chặn ở giao diện vẫn phải bị
 | Object storage | Presigned URL để tải lên; tải xuống qua API, kiểm quyền mỗi lần (ADR-13) | Tải lên đồng bộ | File tải lên không đi qua API (FR-5.1); storage lỗi thì API tài liệu trả 503, chức năng khác vẫn chạy (NFR-3.4) |
 | LLM API do ADMIN chọn (ADR-16) | REST có timeout | Đồng bộ | Hết thời gian thì trả danh sách tài liệu liên quan (FR-6.3) |
 
-Chi tiết cách tích hợp: [kiến trúc hệ thống mục 2](../architecture/SAD-1-system-architecture.md#2-ngữ-cảnh-hệ-thống-c4-mức-1).
+Chi tiết cách tích hợp nằm ở [kiến trúc hệ thống mục 2](../architecture/SAD-1-system-architecture.md#2-ngữ-cảnh-hệ-thống-c4-mức-1).
 
 ### 3.3 API
 
-- REST, tiền tố `/api/v1`; đổi không tương thích thì lên `/v2`.
+- API theo kiểu REST, dùng tiền tố `/api/v1`; khi có thay đổi không tương thích, API lên `/v2`.
 - Lỗi luôn có dạng `{ code, message, traceId }`; mã HTTP 400, 403, 404, 409 theo [`CONVENTIONS.md` mục 4](../CONVENTIONS.md#4-api).
-- Danh sách luôn phân trang `?page=&size=` (tối đa 100).
-- Hợp đồng chi tiết: [`openapi.yaml`](../openapi.yaml), sinh từ code bằng `npm run openapi`.
+- Mọi danh sách luôn được phân trang bằng `?page=&size=` (tối đa 100).
+- Hợp đồng API chi tiết nằm trong [`openapi.yaml`](../openapi.yaml), được sinh từ code bằng `npm run openapi`.
 
 ## 4. Yêu cầu chức năng (FR)
 
@@ -155,9 +155,9 @@ Chi tiết cách tích hợp: [kiến trúc hệ thống mục 2](../architectur
 > Yêu cầu về tốc độ, bảo mật, sẵn sàng… không nằm ở đây mà ở [mục 6 (NFR)](#6-yêu-cầu-phi-chức-năng-nfr).
 
 **Tài liệu theo từng tính năng** (tiêu chí chấp nhận, đặc tả use case, cách triển khai, cách kiểm thử):
-[`docs/features/`](../features/README.md). Bảng FR dưới đây là nguồn chính về yêu cầu; đặc tả mô tả yêu cầu diễn ra thế nào.
+[`docs/features/`](../features/README.md). Bảng FR dưới đây là nguồn chính về yêu cầu; đặc tả mô tả yêu cầu được thực hiện thế nào.
 
-Mã `FR-x.y`: x là số use case, y là số thứ tự. Mức ưu tiên theo MoSCoW: **M** (bắt buộc), **S** (nên có), **C** (có thể có).
+Trong mã `FR-x.y`, x là số use case và y là số thứ tự. Mức ưu tiên theo MoSCoW: **M** (bắt buộc), **S** (nên có), **C** (có thể có).
 
 ### 4.1 UC1 – Hồ sơ nhân viên (FR-1.x)
 
@@ -270,7 +270,7 @@ Mã `FR-x.y`: x là số use case, y là số thứ tự. Mức ưu tiên theo M
 | FR-8.2 | Quên mật khẩu tự phục vụ qua email đã xác minh | M | Thư đặt lại tới; email không tồn tại có cùng thông báo | Một phần: local đã bật đặt lại mật khẩu; Cognito recovery qua email đã cấu hình (#150), chờ apply và kiểm chứng gửi thư |
 | FR-8.3 | Tạo tài khoản đăng nhập khi HR tạo hồ sơ, gửi email mời, bắt đổi mật khẩu tạm | M | Thư mời tới trong 1 phút; không tạo trùng khi event lặp | Một phần: local đã có; đồng bộ tài khoản Cognito/IAM đã merge (#150, #151); luồng mời và email trên staging chờ apply/kiểm chứng |
 | FR-8.4 | Khóa tài khoản và thu hồi phiên khi nghỉ việc; mở lại khi khôi phục | M | Trong 1 phút không đăng nhập lại được; token còn hạn bị 403 | Một phần: API chặn 403 (FR-1.7); local đã có; tích hợp worker đồng bộ Cognito đã merge (#151), chờ apply và kiểm chứng staging |
-| FR-8.5 | MFA bằng ứng dụng TOTP | M | HR, ADMIN bị hỏi mã ở cả hai môi trường | Một phần (PR #163): Keycloak local đã cấu hình luồng Conditional OTP cho `hr`, `admin` (composite role `mfa-required`) và tự bật; Staging Cognito đã cấu hình MFA=ON (PR #165), chờ kiểm chứng đăng nhập có ảnh |
+| FR-8.5 | MFA bằng ứng dụng TOTP | M | HR, ADMIN bị hỏi mã ở cả hai môi trường | Đạt (L: PR #163 Keycloak Conditional OTP cho `hr`, `admin` và tự bật; S: PR #165 Cognito MFA=ON, đã kiểm chứng đăng nhập thực tế có ảnh QR và từ chối mã sai 02/12/2026) |
 | FR-8.6 | HR xem trạng thái tài khoản đăng nhập, gửi lại lời mời | S | Vai trò khác bị 403; ghi audit | Đã có |
 | FR-8.7 | ADMIN cấp, thu hồi vai trò HR, ADMIN trong ứng dụng, có lý do; vai trò chỉ lấy từ database, đồng bộ sang nhóm trên IdP | M | Có audit `ROLE_GRANT`, `ROLE_REVOKE`; tự cấp cho mình bị 403; thu hồi ADMIN cuối cùng bị 409; nhóm trong token bị bỏ qua | Một phần: chức năng ứng dụng và local đã có; worker/IAM đồng bộ Cognito đã merge (#151), chờ apply và kiểm chứng staging |
 
@@ -289,7 +289,7 @@ Mã `FR-x.y`: x là số use case, y là số thứ tự. Mức ưu tiên theo M
 | Tài liệu | Metadata, file, phạm vi xem, phiên bản | Nội bộ |
 | Audit | Ai, làm gì, trên đối tượng nào, lúc nào, trường nào đổi | Nhạy cảm (chỉ HR, ADMIN) |
 
-Mô hình dữ liệu chi tiết: [data model tuần 6](../progress/tuan-06/TV2_Thanh.md#2-data-model--data-ownership).
+Mô hình dữ liệu chi tiết nằm ở [data model tuần 6](../progress/tuan-06/TV2_Thanh.md#2-data-model--data-ownership).
 
 ### 5.2 Quy mô (ước tính tuần 5, dùng cho NFR-1, NFR-2)
 
@@ -300,9 +300,9 @@ Mô hình dữ liệu chi tiết: [data model tuần 6](../progress/tuan-06/TV2_
 | Tài liệu | ~500 file, ~2 GB |
 | Lưu lượng | trung bình ≈ 0,5 request/giây, cao điểm ≈ 10, thiết kế cho 50 |
 
-Cách tính lưu lượng ([tuần 5](../progress/tuan-05/TV4_Duy.md)): giả định ~40.000 request/ngày → 40.000 ÷ 86.400 ≈ 0,5
-request/giây; cao điểm (8:00–9:00, đầu tháng) gấp 20 lần ≈ 10 request/giây; thiết kế gấp 5 lần cao điểm = 50 request/giây.
-Đây là **ước tính**, chưa phải số đo thực tế; khi có staging, đo lại bằng metric request/giây (NFR-8.2) và cập nhật bảng này.
+Cách tính lưu lượng ([tuần 5](../progress/tuan-05/TV4_Duy.md)) như sau: nhóm giả định ~40.000 request/ngày → 40.000 ÷ 86.400 ≈ 0,5
+request/giây; giờ cao điểm (8:00–9:00, đầu tháng) gấp 20 lần ≈ 10 request/giây; hệ thống được thiết kế gấp 5 lần cao điểm = 50 request/giây.
+Đây là **ước tính**, chưa phải số đo thực tế; khi có staging, nhóm sẽ đo lại bằng metric request/giây (NFR-8.2) và cập nhật bảng này.
 
 ## 6. Yêu cầu phi chức năng (NFR)
 
@@ -338,7 +338,7 @@ nằm ở mục 6.14.
 
 ### 6.2 NFR-1 – Hiệu năng
 
-Điều kiện đo chung: tải 50 request/giây, dữ liệu seed 2.000 nhân viên, đo ở phía load balancer, không tính lần gọi đầu tiên
+Điều kiện đo chung: tải 50 request/giây, dữ liệu seed 2.000 nhân viên, đo ở phía load balancer và không tính lần gọi đầu tiên
 khi instance vừa khởi động.
 
 | Mã | Yêu cầu | Ngưỡng | Kiểm chứng | Trạng thái |
@@ -382,9 +382,9 @@ khi instance vừa khởi động.
 
 ### 6.6 NFR-5 – Bảo mật
 
-Mối đe dọa đứng sau từng yêu cầu: [threat model](../security/threat-model.md) (mã T-nn). Phân quyền từng API:
-[ma trận phân quyền](../security/access-control-matrix.md). Ca kiểm thử: [ca kiểm thử bảo mật](../business/security-test-cases.md).
-Căn cứ tham khảo: OWASP ASVS 4.0 (mức 2) và NIST SP 800-63B cho phần mật khẩu.
+Mối đe dọa đứng sau từng yêu cầu được mô tả trong [threat model](../security/threat-model.md) (mã T-nn). Phân quyền của từng API nằm trong
+[ma trận phân quyền](../security/access-control-matrix.md). Ca kiểm thử nằm trong [ca kiểm thử bảo mật](../business/security-test-cases.md).
+Nhóm tham khảo OWASP ASVS 4.0 (mức 2) và NIST SP 800-63B cho phần mật khẩu.
 
 **a) Đăng nhập và phiên làm việc**
 
@@ -451,9 +451,9 @@ Căn cứ tham khảo: OWASP ASVS 4.0 (mức 2) và NIST SP 800-63B cho phần m
 
 | Mã | Yêu cầu | Ngưỡng | Kiểm chứng | Trạng thái |
 |---|---|---|---|---|
-| NFR-7.1 | Chi phí staging | ≤ 50 USD/tháng (khớp hạn mức AWS Budgets 50 USD; trần thẻ thanh toán 60 USD / 1.500.000 VNĐ bảo đảm an toàn tài chính, tắt tài nguyên ngoài giờ demo theo ADR-12, ADR-19) | Hóa đơn AWS / AWS Budgets | Đang theo dõi; dự toán 36,25–39,60 USD/tháng khi tắt ngoài giờ (`mapping.md` mục 3) |
-| NFR-7.2 | Cảnh báo chi phí | AWS Budgets báo khi tới 80% và 100% ngân sách | Review cấu hình | Kế hoạch tuần 12 |
-| NFR-7.3 | Tắt tài nguyên khi không dùng | Môi trường staging tắt ngoài giờ demo | Review lịch chạy | Kế hoạch tuần 12 |
+| NFR-7.1 | Chi phí staging | ≤ 50 USD/tháng (khớp hạn mức AWS Budgets 50 USD; trần thẻ thanh toán 60 USD / 1.500.000 VNĐ bảo đảm an toàn tài chính, tắt tài nguyên ngoài giờ demo theo ADR-12, ADR-19) | Hóa đơn AWS / AWS Budgets | Đang theo dõi trên AWS Budgets: tháng 11 (`30/11`) chốt `$3.85`; tháng 12 tới `07/12` đã chi **`$22.58 / $50.00`**; ngày tạm tắt (`04–05/12`) thực tế chỉ `$0.94/ngày` (`mapping.md` mục 3) |
+| NFR-7.2 | Cảnh báo chi phí | AWS Budgets báo khi tới 80% và 100% ngân sách | Review cấu hình | Đã cấu hình 3 ngưỡng `$25 / $40 / $50` trong `infra/staging/budgets.tf` |
+| NFR-7.3 | Tắt tài nguyên khi không dùng | Môi trường staging tắt ngoài giờ demo | Review lịch chạy | Đã áp dụng (`04–05/12` tạm tắt thực tế chỉ tốn `$0,94/ngày` trong `cost-explorer-daily.csv`) |
 
 ### 6.9 NFR-8 – Vận hành và quan sát
 
@@ -496,9 +496,9 @@ Căn cứ tham khảo: OWASP ASVS 4.0 (mức 2) và NIST SP 800-63B cho phần m
 
 ### 6.13 Mục tiêu dịch vụ: SLI, SLO, SLA
 
-- **SLI** (chỉ số đo): con số đo thực tế.
-- **SLO** (mục tiêu nội bộ): ngưỡng nhóm tự đặt cho SLI.
-- **SLA** (cam kết với người dùng): lỏng hơn SLO, có hệ quả khi vi phạm.
+- **SLI** (chỉ số đo) là con số đo thực tế.
+- **SLO** (mục tiêu nội bộ) là ngưỡng nhóm tự đặt cho SLI.
+- **SLA** (cam kết với người dùng) lỏng hơn SLO và có hệ quả khi bị vi phạm.
 
 Nhóm theo dõi SLO để không bao giờ chạm tới SLA.
 
@@ -511,7 +511,7 @@ Nhóm theo dõi SLO để không bao giờ chạm tới SLA.
 | Toàn vẹn đơn | Số đơn đã nhận 201 nhưng bị mất | 0 | NFR-4.3 |
 
 **Error budget:** SLO 99,5% cho phép 0,5% request lỗi, tương đương khoảng 216 phút (3,6 giờ) mỗi tháng. Nếu tiêu quá 50%
-budget trước giữa tháng, nhóm ưu tiên sửa lỗi ổn định trước tính năng mới. Hết budget thì chỉ merge bản sửa lỗi cho tới tháng sau.
+budget trước giữa tháng, nhóm ưu tiên sửa lỗi ổn định trước tính năng mới. Khi hết budget, nhóm chỉ merge bản sửa lỗi cho tới tháng sau.
 
 **SLA đề xuất với phòng HR (khách hàng nội bộ), chờ chốt ở mục 8:**
 
@@ -556,7 +556,7 @@ Bảng dưới là căn cứ để viết runbook (NFR-8.4) và thử lỗi tron
 
 ### 7.2 Ma trận truy vết
 
-Chiều xuôi: mục tiêu (BRD) → yêu cầu (SRS) → thiết kế (SAD) → kiểm chứng.
+Ma trận đi theo chiều xuôi: mục tiêu (BRD) → yêu cầu (SRS) → thiết kế (SAD) → kiểm chứng.
 
 | Mục tiêu (BRD) | Use case | Yêu cầu (SRS) | Business rule | Thiết kế (SAD) | Kiểm chứng |
 |---|---|---|---|---|---|
@@ -566,12 +566,12 @@ Chiều xuôi: mục tiêu (BRD) → yêu cầu (SRS) → thiết kế (SAD) →
 | MT-4 | UC5, UC6 | FR-5.1 → FR-5.4, FR-6.3, FR-6.4 | [Quy tắc kho tài liệu](../business/document-rules.md) | Module Document, object storage (ADR-13); assistant service (ADR-15, ADR-16) | Kế hoạch kiểm thử tuần 10, 12 |
 | MT-3 | UC8 | FR-8.1 → FR-8.7, NFR-5.1 → NFR-5.13 | Threat model T-02, T-03, T-06 | Module Identity, Keycloak/Cognito, outbox + SNS/SQS (ADR-17, ADR-18) | `test.md` UC8; ca kiểm thử bảo mật |
 
-Thiết kế chi tiết từng module: [kiến trúc phần mềm mục 4](../architecture/SAD-2-software-architecture.md#4-danh-mục-module).
+Thiết kế chi tiết của từng module nằm ở [kiến trúc phần mềm mục 4](../architecture/SAD-2-software-architecture.md#4-danh-mục-module).
 NFR-1 → NFR-11 dẫn tới quyết định kiến trúc ở [kiến trúc hệ thống mục 1](../architecture/SAD-1-system-architecture.md#1-yêu-cầu-dẫn-dắt-kiến-trúc).
 
 ## 8. Vấn đề còn mở
 
-Câu hỏi riêng của SRS, cần chốt trước nghiệm thu:
+Bảng dưới liệt kê các câu hỏi riêng của SRS cần chốt trước nghiệm thu:
 
 | # | Câu hỏi | Đề xuất | Ảnh hưởng |
 |---|---|---|---|
@@ -579,4 +579,4 @@ Câu hỏi riêng của SRS, cần chốt trước nghiệm thu:
 | 2 | MFA cho HR, ADMIN có bắt buộc từ version 1 không | **Đã chốt 17/11/2026 (ADR-17):** bắt buộc. Local: Keycloak bắt OTP với role `hr`, `admin`; staging: Cognito bắt buộc mọi tài khoản | NFR-5.4, FR-8.5 |
 | 3 | Thời gian lưu audit | **Đã chốt (TV2, [quy tắc toàn vẹn tổ chức mục 4](../business/org-integrity-rules.md#4-thời-gian-lưu-audit)):** 5 năm theo BR-13 | NFR-6.3 |
 
-Các câu hỏi chưa chốt khác ảnh hưởng tới yêu cầu nằm ở [BRD mục 15](../business/BRD.md#15-vấn-đề-còn-mở-và-quyết-định-đã-chốt). Khi chốt, cập nhật FR hoặc BR liên quan và tăng phiên bản tài liệu này.
+Các câu hỏi chưa chốt khác ảnh hưởng tới yêu cầu nằm ở [BRD mục 15](../business/BRD.md#15-vấn-đề-còn-mở-và-quyết-định-đã-chốt). Khi chốt một câu hỏi, nhóm cập nhật FR hoặc BR liên quan và tăng phiên bản tài liệu này.

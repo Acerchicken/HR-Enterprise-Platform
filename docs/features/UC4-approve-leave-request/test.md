@@ -1,13 +1,13 @@
 # UC4 – Duyệt đơn nghỉ: kiểm thử
 
-> Tiêu chí: [requirements.md](requirements.md). Cách chạy chung, tài khoản mẫu: [README](../README.md#kiểm-thử).
-> Ca kiểm thử nghiệp vụ: [leave-test-cases.md](../../business/leave-test-cases.md) (TC-11 → TC-16, TC-20 → TC-22).
+> Tiêu chí chấp nhận nằm ở [requirements.md](requirements.md). Cách chạy chung và tài khoản mẫu nằm ở [README](../README.md#kiểm-thử).
+> Ca kiểm thử nghiệp vụ nằm ở [leave-test-cases.md](../../business/leave-test-cases.md) (TC-11 → TC-16, TC-20 → TC-22).
 
 ## 1. Chiến lược
 
-Rủi ro chính: **sai người duyệt** (BR-05), quyết định bị ghi đè khi hai người cùng xử lý, email gửi trùng hoặc lộ thông tin
-nghỉ ốm. Unit test kiểm state machine; e2e kiểm người duyệt, version, số dư, audit; unit test messaging kiểm thử lại và DLQ;
-email kiểm tay ở Mailpit.
+Rủi ro chính là **sai người duyệt** (BR-05), quyết định bị ghi đè khi hai người cùng xử lý, và email gửi trùng hoặc lộ thông tin
+nghỉ ốm. Unit test kiểm state machine; e2e kiểm người duyệt, version, số dư, audit; unit test messaging kiểm việc thử lại và DLQ;
+email được kiểm tay ở Mailpit.
 
 ## 2. Test tự động đã có
 
@@ -51,7 +51,7 @@ email kiểm tay ở Mailpit.
 ## 4. Dữ liệu và tài khoản
 
 `employee@hr.local` (chủ đơn), `manager@hr.local` (quản lý trực tiếp), `hr@hr.local`; CEO lấy từ seed (chức danh `CEO`).
-Ca đổi quản lý (AC-4.2.6) cần HR đổi `managerId` của nhân viên khi đơn đang `SUBMITTED`.
+Ca đổi quản lý (AC-4.2.6) yêu cầu HR đổi `managerId` của nhân viên khi đơn đang `SUBMITTED`.
 
 ## 5. Cách chạy
 
@@ -62,8 +62,8 @@ npm run test:e2e
 cd ../services/notification && npm test   # thêm TEST_DB_URL để chạy cả test với PostgreSQL
 ```
 
-Ca lỗi queue (AC-4.6.4): `docker compose stop rabbitmq`, duyệt một đơn (vẫn thành công), `docker compose start rabbitmq`,
-kiểm email đến Mailpit.
+Ca lỗi queue (AC-4.6.4): chạy `docker compose stop rabbitmq`, duyệt một đơn (vẫn thành công), chạy `docker compose start rabbitmq`,
+rồi kiểm email đến Mailpit.
 
 ## 6. Kiểm thử phi chức năng
 
@@ -72,12 +72,12 @@ kiểm email đến Mailpit.
 
 ## 7. Ca còn thiếu (TV4)
 
-- AC-4.2.6: đổi quản lý trực tiếp khi đơn đang chờ.
+- AC-4.2.6: ca đổi quản lý trực tiếp khi đơn đang chờ.
 - e2e cho AC-4.2.4 (duyệt hai lần) và AC-4.2.5 (version cũ).
 - AC-4.8.x (HR duyệt thêm): mỗi tiêu chí một ca; thêm ca MT-2 tính thời gian tới quyết định cuối cùng (sau HR).
-- AC-4.3.x, AC-4.6.3, AC-4.7.3 khi `feat/leave-delegation`, `feat/leave-privacy` xong.
+- Viết ca AC-4.3.x, AC-4.6.3, AC-4.7.3 khi `feat/leave-delegation`, `feat/leave-privacy` xong.
 - Thực hiện TC-28, TC-29 và TC-32 sau khi TV1 hoàn thành; đây là tiêu chí nghiệp vụ, chưa phải kết quả test tự động.
 
 **Lưu ý (cập nhật 26/11):** test "nội dung email có thời gian, số ngày và ghi chú" đã được thay bằng "BR-15: email không có
 loại phép, ngày, lý do" và chuyển sang `services/notification/src/templates.spec.ts`.
-- Ngoại lệ bổ sung [spec mục 6.1](spec.md#61-ngoại-lệ-bổ-sung-rà-24112026) (E19 → E26): mỗi mã ít nhất một ca e2e hoặc unit. ca của E19, E20, E21, E23, E24, E25, E26 xác nhận code đã đúng, sai thì chuyển sang "Chưa đạt" trong spec.
+- Ngoại lệ bổ sung [spec mục 6.1](spec.md#61-ngoại-lệ-bổ-sung-rà-24112026) (E19 → E26): mỗi mã có ít nhất một ca e2e hoặc unit. Ca của E19, E20, E21, E23, E24, E25, E26 xác nhận code đã đúng; nếu sai thì chuyển sang "Chưa đạt" trong spec.

@@ -26,11 +26,11 @@ Date,Service,UnblendedCost_USD,Estimated
 2026-12-01,Amazon Simple Storage Service,0.000068,True
 2026-12-01,Amazon Virtual Private Cloud,0.360000,True
 2026-12-01,EC2 - Other,0.029137,True
-2026-12-01,Tax,1.160000,True
+2026-12-01,Tax,2.060000,True
 2026-12-02,AWS Cost Explorer,0.020000,True
 2026-12-02,AWS Key Management Service,0.032258,True
 2026-12-02,AWS Secrets Manager,0.064776,True
-2026-12-02,AWS X-Ray,1.837175,True
+2026-12-02,AWS X-Ray,1.989760,True
 2026-12-02,Amazon DynamoDB,0.000007,True
 2026-12-02,Amazon EC2 Container Registry (ECR),0.002983,True
 2026-12-02,Amazon Elastic Compute Cloud - Compute,0.127200,True
@@ -40,12 +40,53 @@ Date,Service,UnblendedCost_USD,Estimated
 2026-12-02,Amazon Simple Storage Service,0.000149,True
 2026-12-02,Amazon Virtual Private Cloud,0.360000,True
 2026-12-02,EC2 - Other,0.038834,True
-2026-12-03,AWS Key Management Service,0.002688,True
-2026-12-03,AWS Secrets Manager,0.008065,True
-2026-12-03,Amazon EC2 Container Registry (ECR),0.000630,True
-2026-12-03,Amazon Elastic Compute Cloud - Compute,0.008892,True
-2026-12-03,Amazon Elastic Container Service,0.294119,True
-2026-12-03,Amazon Elastic Load Balancing,0.075600,True
-2026-12-03,Amazon Relational Database Service,0.061133,True
-2026-12-03,Amazon Virtual Private Cloud,0.045000,True
-2026-12-03,EC2 - Other,0.001967,True
+2026-12-03,AWS CloudShell,0.000002,True
+2026-12-03,AWS Cost Explorer,0.050000,True
+2026-12-03,AWS Key Management Service,0.032258,True
+2026-12-03,AWS Secrets Manager,0.064846,True
+2026-12-03,AWS X-Ray,1.092830,True
+2026-12-03,Amazon EC2 Container Registry (ECR),0.004321,True
+2026-12-03,Amazon Elastic Compute Cloud - Compute,0.087460,True
+2026-12-03,Amazon Elastic Container Service,1.670435,True
+2026-12-03,Amazon Elastic Load Balancing,0.604802,True
+2026-12-03,Amazon Relational Database Service,0.501604,True
+2026-12-03,Amazon Simple Email Service,0.000160,True
+2026-12-03,Amazon Simple Storage Service,0.000158,True
+2026-12-03,Amazon Virtual Private Cloud,0.296018,True
+2026-12-03,EC2 - Other,0.070614,True
+2026-12-04,AWS Key Management Service,0.032258,True
+2026-12-04,AWS Secrets Manager,0.064551,True
+2026-12-04,Amazon EC2 Container Registry (ECR),0.004064,True
+2026-12-04,Amazon Elastic Load Balancing,0.604800,True
+2026-12-04,Amazon Relational Database Service,0.089032,True
+2026-12-04,Amazon Simple Storage Service,0.000048,True
+2026-12-04,Amazon Virtual Private Cloud,0.120000,True
+2026-12-04,EC2 - Other,0.024774,True
+2026-12-05,AWS Key Management Service,0.032258,True
+2026-12-05,AWS Secrets Manager,0.064521,True
+2026-12-05,Amazon EC2 Container Registry (ECR),0.004064,True
+2026-12-05,Amazon Elastic Load Balancing,0.604800,True
+2026-12-05,Amazon Relational Database Service,0.089032,True
+2026-12-05,Amazon Simple Storage Service,0.000021,True
+2026-12-05,Amazon Virtual Private Cloud,0.120000,True
+2026-12-05,EC2 - Other,0.024774,True
+2026-12-06,AWS Key Management Service,0.032258,True
+2026-12-06,AWS Secrets Manager,0.064741,True
+2026-12-06,AWS X-Ray,0.322290,True
+2026-12-06,Amazon EC2 Container Registry (ECR),0.004033,True
+2026-12-06,Amazon Elastic Compute Cloud - Compute,0.048357,True
+2026-12-06,Amazon Elastic Container Service,0.908697,True
+2026-12-06,Amazon Elastic Load Balancing,0.607028,True
+2026-12-06,Amazon Relational Database Service,0.312421,True
+2026-12-06,Amazon Simple Storage Service,0.000078,True
+2026-12-06,Amazon Virtual Private Cloud,0.210390,True
+2026-12-06,EC2 - Other,0.047177,True
+2026-12-07,AWS Key Management Service,0.002688,True
+2026-12-07,AWS Secrets Manager,0.008065,True
+2026-12-07,Amazon EC2 Container Registry (ECR),0.000648,True
+2026-12-07,Amazon Elastic Compute Cloud - Compute,0.009943,True
+2026-12-07,Amazon Elastic Container Service,0.294089,True
+2026-12-07,Amazon Elastic Load Balancing,0.075600,True
+2026-12-07,Amazon Relational Database Service,0.061129,True
+2026-12-07,Amazon Virtual Private Cloud,0.045000,True
+2026-12-07,EC2 - Other,0.001065,True

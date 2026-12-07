@@ -1,9 +1,9 @@
 # Ma trận ca kiểm thử phân quyền và bảo mật (Security Test Cases)
 
-> Tài liệu kiểm thử: kiểm chứng NFR-5 và ma trận phân quyền trong [SRS](../requirements/SRS.md). Bộ tài liệu: [`docs/README.md`](../README.md).
+> Đây là tài liệu kiểm thử, dùng để kiểm chứng NFR-5 và ma trận phân quyền trong [SRS](../requirements/SRS.md). Mục lục bộ tài liệu nằm ở [`docs/README.md`](../README.md).
 
-- **Phạm vi (rà 3/12/2026):** bảng này viết ở tuần 9, chỉ phủ các API có tới lúc đó (UC1 bản đầu, UC2 cơ bản, luồng nghỉ phép
-  5 bước). Các API thêm sau được bổ sung ở mục 5 → 10 (SEC-59 → SEC-146, 3/12/2026, chưa chạy). Danh sách API hiện tại: [ma trận phân quyền](../security/access-control-matrix.md) và [`openapi.yaml`](../openapi.yaml).
+- **Phạm vi (rà 3/12/2026):** bảng này được viết ở tuần 9 và chỉ phủ các API có tới lúc đó (UC1 bản đầu, UC2 cơ bản, luồng nghỉ phép
+  5 bước). Các API thêm sau được bổ sung ở mục 5 → 10 (SEC-59 → SEC-146, 3/12/2026, chưa chạy). Danh sách API hiện tại nằm ở [ma trận phân quyền](../security/access-control-matrix.md) và [`openapi.yaml`](../openapi.yaml).
 - **Nguyên tắc:** Các API (trừ Health) đều yêu cầu token. Ca bị chặn đối với các API cho phép mọi Role sẽ được kiểm thử bằng thao tác không gửi token (401) hoặc thao tác ngoài phạm vi dữ liệu (403).
 
 ## 1. Hệ thống & Audit Log
@@ -80,7 +80,7 @@
 | **SEC-57** | Đơn - HR hoàn tất | `hr` | `POST /api/v1/leave-requests/{id}/complete` (Body: `{"version":2,"comment":"Da cap nhat he thong"}`) | `200 OK`. |
 | **SEC-58** | Đơn - HR hoàn tất | `manager` | `POST /api/v1/leave-requests/{id}/complete` | `403 Forbidden`. |
 
-> **Trạng thái các ca SEC-59 → SEC-146:** viết ngày 3/12/2026 từ [ma trận phân quyền](../security/access-control-matrix.md) và `@Roles(...)` ở controller; **chưa chạy**. Kết quả chạy thật ghi ở biên bản kiểm thử riêng (như [tuần 9](test-report-tuan-09.md)), không ghi vào bảng này. Ca nào ma trận chưa nêu mã lỗi chính xác thì ghi "bị từ chối"; TV4 chốt mã khi chạy.
+> **Trạng thái các ca SEC-59 → SEC-146:** các ca được viết ngày 3/12/2026 từ [ma trận phân quyền](../security/access-control-matrix.md) và `@Roles(...)` ở controller; **chưa chạy**. Kết quả chạy thật được ghi ở biên bản kiểm thử riêng (như [tuần 9](test-report-tuan-09.md)), không ghi vào bảng này. Ca nào ma trận chưa nêu mã lỗi chính xác thì ghi "bị từ chối"; TV4 chốt mã khi chạy.
 
 ## 5. Hồ sơ nhân viên mở rộng (UC1, thêm sau tuần 9)
 | Mã TC | Dòng ma trận | Tài khoản | Request (Method + Endpoint + Body) | Kết quả mong đợi |

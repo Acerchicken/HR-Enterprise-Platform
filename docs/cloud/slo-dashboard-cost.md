@@ -39,13 +39,21 @@ Dashboard được thiết kế theo 5 hàng widget chính (24 columns), bám s�
 
 Dưới đây là bảng đối chiếu giữa mục tiêu SLO cam kết và phương pháp đo đạc trên môi trường Staging:
 
-| SLI | Cách đo trên Staging | SLO cam kết | Trạng thái hiện tại | Kế hoạch đo đạc thực tế (N4) |
+| SLI | Cách đo trên Staging | SLO cam kết | Trạng thái hiện tại (đo ngày 07/12/2026 trên `875cc87`) | Kế hoạch đo đạc thực tế (N4) |
 |---|---|---|---|---|
-| **1. Sẵn sàng (Availability)** | `100 * (RequestCount - 5xx) / RequestCount` tại ALB | **≥ 99,5%** mỗi tháng | **Chờ chạy tải** (Hạ tầng Staging đã deploy từ `dev` qua run [#46892439562](https://github.com/Acerchicken/HR-Enterprise-Platform/actions/runs/46892439562), endpoint `/api/v1/health` trả về `200 OK` với SHA `fd9e8d7`) | TV4 thực hiện k6 load test trên staging (M5), ghi nhận % qua dashboard CloudWatch |
-| **2. Độ trễ đọc (Read Latency)** | p95 `TargetResponseTime` API đọc (`GET /employees`, `/leave/requests`) | **p95 < 300 ms** (tải 50 rps) | **Ước tính thiết kế** (Local: p95 = 39 ms ở PR #121) | Chạy k6 kịch bản đọc với 50 VU trên staging để ghi nhận số liệu p95 chính thức |
-| **3. Độ trễ ghi (Write Latency)** | p95 `TargetResponseTime` API ghi (`POST /leave/requests`, `/auth`) | **p95 < 500 ms** (tải 50 rps) | **Ước tính thiết kế** (Local: p95 = 124 ms ở PR #121) | Chạy k6 kịch bản ghi đơn nghỉ phép trên staging để ghi nhận số liệu p95 chính thức |
-| **4. Email & Đồng bộ kịp thời** | `ApproximateAgeOfOldestMessage` tại SQS | **≥ 95%** message xử lý < 60s | **Chờ chạy tải** | Đo thời gian từ lúc tạo đơn tới lúc Mailpit/SES nhận được email trong kịch bản tải |
-| **5. Toàn vẹn đơn nghỉ (Data Integrity)** | Đối chiếu số request tạo đơn 201 với số bản ghi DB | **0 đơn** thất thoát | **0 đơn** thất thoát | Kiểm tra tính nhất quán dữ liệu sau bài test tải 50 rps |
+| **1. Sẵn sàng (Availability)** | `100 * (RequestCount - 5xx) / RequestCount` tại ALB | **≥ 99,5%** mỗi tháng | **Đạt tại ALB (`100,0%` ALB / `99,996%` E2E)** trong lượt tải ổn định A2 (`23:14:54–23:31:27 GMT+7`, `16m30s` gồm 1m ramp-up + 15m steady 50 RPS + 30s ramp-down): `50.511` req tại ALB, **`0` lỗi 5xx ALB**; E2E qua CloudFront có `2` lỗi `502` (`0,004%`). *(Chi tiết lượt A1/B/C xem tại [PR #181](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/181))* | Đã chạy k6 M5 trên staging (2 task `api` × `0,5 vCPU`, `db.t4g.micro`) và trích ảnh CloudWatch |
+| **2. Độ trễ đọc (Read Latency)** | p95 `TargetResponseTime` API đọc (`GET`) & X-Ray `service("hr-api") AND http.method = "GET"` | **p95 < 300 ms** (tải 50 rps) | **Đạt phía server (`X-Ray GET p50 = 16,0 ms, p95 = 48,0 ms, p99 = 216,0 ms`** trên `n = 4.273` trace mẫu 10% trong lượt A2 `16:14:54–16:31:30 UTC`; tổng hợp `ALB TargetResponseTime` nguyên lượt steady 15m `16:16–16:31 UTC`: `p50 = 18,5 ms`, `p95 = 75,9 ms`, `p99 = 274,6 ms`). *(Lưu ý: đo E2E từ máy k6 ở VN qua CloudFront → Singapore chịu thêm ~360 ms RTT mạng nên `nfr_1_1_read_ms` phía client là `p95 = 435,4 ms`, `p99 = 591,8 ms`)* | Đã tách riêng `GET` qua AWS X-Ray kết hợp CloudWatch ALB (`Period=900s`) và client k6 (`nfr_1_1_read_ms`) |
+| **3. Độ trễ ghi (Write Latency)** | p95 `TargetResponseTime` API ghi (`POST`) & X-Ray `service("hr-api") AND http.method = "POST"` | **p95 < 500 ms** (tải 50 rps) | **Đạt phía server (`X-Ray POST p50 = 45,0 ms, p95 = 164,0 ms, p99 = 477,0 ms`** trên `n = 816` trace mẫu 10% của lượt A2; riêng `2xx` `n = 633` đạt `p50 = 51,0 ms`, `p95 = 164,0 ms`, `p99 = 525,0 ms`). *(Đo E2E phía client k6 từ VN kèm RTT ~360 ms: `nfr_1_2_write_ms p95 = 554,2 ms`, `p99 = 841,9 ms`)* | Đã tách riêng `POST` qua AWS X-Ray và đối chiếu `nfr_1_2_write_ms` tại [PR #181](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/181) |
+| **4. Email & Đồng bộ kịp thời** | `ApproximateAgeOfOldestMessage` tại SQS (kèm theo dõi Outbox) | **≥ 95%** message xử lý < 60s | **Chưa đạt / chưa đo được trên SQS trong lượt tải** (`ApproximateAgeOfOldestMessage` tối đa đạt **`4.006 giây`** [~66,8 phút] trong cửa sổ `22:25–23:35`, Queue tăng lên ~`19.000` message vì k6 gửi email giả `@hr.local` chưa xác minh trong SES Sandbox). *(Riêng **Outbox đạt**: `OutboxPending ≤ 6`, `OutboxOldestAgeSeconds max = 1s` ở 50 RPS; spike 250 RPS lên `72` / `96s` rồi xả về `0`; email thật đã xác minh qua M4 Case 1 & F1 nhận đúng 1 lần không trùng)* | Theo dõi `SQS ApproximateAgeOfOldestMessage`, `HRHelper/OutboxPending` và `OutboxOldestAgeSeconds` |
+| **5. Toàn vẹn đơn nghỉ (Data Integrity)** | Đối chiếu số request tạo đơn `201` với số bản ghi `leave.leave_request` | **0 đơn** thất thoát | **Chưa có số đối chiếu chính thức** *(dữ liệu đơn thử đã được dọn khỏi RDS sau khi đo để trả sạch môi trường trước khi xuất biên bản SQL đối chiếu độc lập)* | Chạy truy vấn đối chiếu số `201 Created` với `SELECT count(*) FROM leave.leave_request` trước khi dọn ở lần test tới |
+
+### Bằng chứng CloudWatch Dashboard trong cửa sổ chạy tải M5 (`07/12/2026 22:25–23:35 GMT+7`)
+
+- **SLI 1 — Sẵn sàng (ALB Availability & RequestCount):** ![SLI 1 Availability](evidence/slo-1-availability.png)
+- **SLI 2 — Độ trễ (ALB TargetResponseTime p50/p95/p99):** ![SLI 2 Latency](evidence/slo-2-latency.png)
+- **SLI 3 & 4 — Hàng đợi SQS & DLQ:** ![SQS & DLQ](evidence/slo-3-4-sqs-dlq.png)
+- **Tài nguyên RDS & ECS Fargate:** ![RDS & ECS Compute](evidence/slo-5-rds-ecs.png)
+- **Outbox Backlog & Độ tuổi Message (NFR-8.3):** ![Outbox & SQS Age](evidence/slo-6-outbox-sqs-age.png)
 
 ### Quản lý Ngân sách Lỗi (Error Budget)
 - Với SLO sẵn sàng **99,5%**, hệ thống được phép có tối đa **0,5%** request lỗi, tương đương khoảng **216 phút (3,6 giờ)** downtime mỗi tháng.
@@ -69,30 +77,33 @@ Căn cứ kiến trúc ECS Fargate + ALB ([ADR-19](../architecture/adr/ADR-19-ap
   - CloudWatch Dashboard và Logs ($3.50/tháng), S3 assets ($0.50/tháng).
   - Route 53 private hosted zone (namespace Cloud Map của assistant) ($0.50/tháng).
 - **Chi phí biến đổi (Compute & NAT) khi tối ưu theo giờ demo (~40–80 giờ test):** **~$3.35 – $6.70 USD**.
-- **Tổng chi phí thực tế dự kiến:** **~$36.25 – $39.60 USD/tháng** (~900.000 – 1.000.000 VNĐ).
+- **Tổng chi phí thực tế dự kiến:** **~$36.25 – $39.60 USD/tháng** *(khi tắt ngoài giờ và sau [PR #177](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/177); ~900.000 – 1.000.000 VNĐ)*.
 
 > [!TIP]
 > Chi tiết bảng phân tích từng dòng dịch vụ, bảng đối chiếu Dự toán vs Thực tế theo ngày và biểu phí xem tại **[mapping.md mục 3](mapping.md#3-dự-toán-chi-phí-hàng-tháng-monthly-cost-breakdown)**.
 >
-> **Số liệu AWS Cost Explorer thực tế theo ngày ([`cost-explorer-daily.csv`](cost-explorer-daily.csv), cập nhật `03/12/2026`):**
-> - **30/11/2026 (`Estimated=False`):** **`$3.85 USD`** (X-Ray `$1.06`, ECS `$1.00`, RDS `$0.51`, ALB `$0.45`, Tax `$0.36`, VPC IPv4 `$0.25`, EC2 NAT `$0.13`, Secrets/KMS/khác `$0.08`).
-> - **01/12/2026 (`Estimated=True`, đủ 24h):** **`$6.54 USD`** (X-Ray `$1.48`, ECS `$1.48`, Tax `$1.16`, RDS `$0.69`, ALB `$0.60`, Route 53 `$0.50`, VPC IPv4 `$0.36`, EC2 NAT `$0.16`, Secrets/KMS/khác `$0.11`). Nếu giữ nguyên mức 24/7 này cả tháng sẽ tốn `~$167–$196/tháng` (vượt xa dự toán `94,02 USD`).
-> - **02/12/2026 (`Estimated=True`, đủ 24h, bật `assistant`):** **`$5.57 USD`** (X-Ray `$1.84`, ECS `$1.79`, RDS `$0.69`, ALB `$0.60`, VPC IPv4 `$0.36`, EC2 NAT `$0.17`, Secrets/KMS/khác `$0.12`; chưa kết chuyển dòng Tax).
-> - **03/12/2026 (`Estimated=True`, chưa đầy đủ):** `$0.50 USD` *(Cost Explorer trễ ~24 giờ nên chưa có X-Ray và phần lớn compute cuối ngày; sẽ cập nhật khi chốt ở M7)*.
-> - **Nguyên nhân & xử lý X-Ray:** Kiểm tra trực tiếp trên AWS X-Ray khung `10:24–10:39 UTC` (`03/12`, trước PR #177) cho thấy **0 trace `/api/v1/health`** (vì `ignoreIncomingRequestHook` đã loại sẵn); nguồn phát sinh là `2.570 traces / 15 phút` (~`246.000/ngày`) từ `pg-pool.connect` (`641`), `pg.query:COMMIT/SELECT/START` (`594–624` do `OutboxPublisher` poll 1 giây/lần) và `POST sqs` (`92` do long-poll 20s). TV1 đã sửa ở [PR #177](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/177) (`94d282c`, đã deploy live `20cb89c`): đo lại khung `15:19–15:39 UTC` (`03/12`) giảm còn **`1 trace / 20 phút`**. Trước khi chạy load test M5 (`T6 4/12`), TV3 sẽ đặt `OTEL_TRACES_SAMPLER=parentbased_traceidratio`, `OTEL_TRACES_SAMPLER_ARG=0.1` trong Terraform và kiểm tra số ngày kế tiếp trong M7.
+> **Số liệu AWS Cost Explorer thực tế theo ngày ([`cost-explorer-daily.csv`](cost-explorer-daily.csv), cập nhật `07/12/2026`):**
+> - **30/11/2026 (`Estimated=False`):** **`$3.85 USD`** *(hóa đơn tháng 11; X-Ray `$1.06`, ECS `$1.00`, RDS `$0.51`, ALB `$0.45`, Tax `$0.36`, VPC IPv4 `$0.25`, EC2 NAT `$0.13`, Secrets/KMS/khác `$0.08`)*.
+> - **01/12/2026 (`Estimated=True`, 24h):** **`$7.44 USD`** (X-Ray `$1.48`, ECS `$1.48`, Tax `$2.06`, RDS `$0.69`, ALB `$0.60`, Route 53 `$0.50`, VPC IPv4 `$0.36`, EC2 NAT `$0.16`, Secrets/KMS/khác `$0.11`).
+> - **02/12/2026 (`Estimated=True`, 24h, bật `assistant`):** **`$5.72 USD`** (X-Ray `$1.99`, ECS `$1.79`, RDS `$0.69`, ALB `$0.60`, VPC IPv4 `$0.36`, EC2 NAT `$0.17`, Secrets/KMS/khác `$0.12`).
+> - **03/12/2026 (`Estimated=True`, trước & sau PR #177):** **`$4.48 USD`** (X-Ray giảm còn `$1.09` khi PR #177 lên live chiều `03/12`, ECS `$1.67`, RDS `$0.50`, ALB `$0.60`, VPC IPv4 `$0.30`).
+> - **04/12 – 05/12/2026 (`Estimated=True`, tạm tắt toàn bộ staging):** **`$0.94 USD/ngày`** *(mỗi ngày cố định: ALB `$0.60`, VPC IPv4 `$0.12`, RDS gp3 `$0.09`, Secrets/KMS/ECR/khác `$0.13`; **X-Ray `$0.00`, ECS `$0.00`, EC2 NAT `$0.00`**)*.
+> - **06/12/2026 (`Estimated=True`, bật lại từ ~22:00 GMT+7):** **`$2.56 USD`** (ECS `$0.91`, ALB `$0.61`, X-Ray `$0.32`, RDS `$0.31`, VPC `$0.21`).
+> - **07/12/2026 (`Estimated=True`, chưa kết chuyển đủ):** `$0.50 USD` *(Cost Explorer trễ ~24h nên chi phí M4/M5 cuối ngày `07/12` chưa phản ánh hết)*.
+> - **Hiệu quả cắt & lấy mẫu X-Ray:** Sau khi PR #177 (`94d282c`) giảm trace nền lúc rỗi xuống **`1 trace / 20 phút`** (`03/12`), TV3 đã cấu hình và áp dụng `OTEL_TRACES_SAMPLER=parentbased_traceidratio` + `OTEL_TRACES_SAMPLER_ARG=0.1` trong [`infra/staging/tracing.tf`](../../infra/staging/tracing.tf) (`07/12`). Đo trực tiếp `aws xray get-trace-summaries` trong lượt tải 50 RPS (`16:15–16:32 UTC` `07/12`, `50.511` ALB requests): chỉ ghi nhận **`5.086` traces (`10,07%`)**.
 
 ### 3.2 Thống nhất và Giải trình Ngân sách (Budget Reconciliation)
-- **NFR-7.1 trong SRS**: Mức trần kiểm soát chi phí thực tế thống nhất **`≤ 50 USD/tháng`**, khớp hoàn toàn với cấu hình cảnh báo 3 ngưỡng (25 USD, 40 USD, 50 USD) trong AWS Budgets ([infra/staging/budgets.tf](../../infra/staging/budgets.tf)). Tính tới `03/12`, AWS Budgets ghi nhận đã chi **`$12.61 USD`**; sau khi cắt X-Ray nền và tắt staging vào tối `07/12` (M12), tổng chi dự kiến tới hết bảo vệ khoảng **`$30–$34 USD`** (an toàn dưới trần `$50.00`).
+- **NFR-7.1 trong SRS**: Mức trần kiểm soát chi phí thực tế thống nhất **`≤ 50 USD/tháng`**, khớp hoàn toàn với cấu hình cảnh báo 3 ngưỡng (25 USD, 40 USD, 50 USD) trong AWS Budgets ([infra/staging/budgets.tf](../../infra/staging/budgets.tf)). Tính tới `07/12`, tổng chi tháng 12 trên AWS Budgets (`01/12–07/12`, không gồm `$3.85` của ngày `30/11`) là **`$22.58 / $50.00 USD`**. Dự kiến tới hết ngày bảo vệ `11/12`:
+  `22,58 (01–07/12) + ~4,00 (phần còn lại 07/12 do chạy M4/M5/PITR trễ ~24h) + 3 × 0,94 (tạm tắt 08–10/12 = 2,82) + ~5,00 (bật toàn bộ ngày bảo vệ 11/12)` **`≈ $34,4 USD`** *(khoảng `~$33 – $36 USD`, an toàn dưới trần `$50.00`)*.
 - **Hạn mức thẻ thanh toán (~60 USD ~ 1.500.000 VNĐ)**: Cao hơn ngân sách 50 USD nhằm tạo vùng đệm an toàn 20% cho thuế VAT dịch vụ xuyên biên giới (10%) và biến động tỷ giá USD/VND.
 - **Biện pháp bảo vệ**:
-  1. Giữ `OTEL_TRACES_SAMPLER=parentbased_traceidratio` (`0.1`) khi chạy load test M5 (`TV3`, `T6 4/12`) sau khi đã loại bỏ root trace nền ở PR #177 (`TV1`, `03/12`).
-  2. Task AI Assistant (2 GB RAM) chỉ bật trong đợt verify/M6, sau đó đưa về `desired_count = 0` (`TV3`, ngay sau khi M6/M4 xong).
-  3. Dừng EC2 NAT instance, RDS (trước mốc tự bật lại 7 ngày) và các ECS service ở M12 tối `07/12`.
+  1. Đã bật `OTEL_TRACES_SAMPLER=parentbased_traceidratio` (`0.1`) trong [`infra/staging/tracing.tf`](../../infra/staging/tracing.tf) khi chạy tải M5 sau khi PR #177 loại bỏ root trace nền.
+  2. Task AI Assistant (`desired_count = 0` khi không demo) giữ tối thiểu để tiết kiệm RAM/CPU 2 GB; sau khi hoàn tất M4/M5 ngày `07/12` đã hạ API về `1` task (`MinCapacity = 1`), xóa bản RDS PITR và dọn dữ liệu tải.
+  3. Tạm tắt ngoài giờ (scale ECS về `0`, dừng RDS — nhớ mốc tự bật lại 7 ngày, dừng EC2 NAT instance) trước bảo vệ `11/12` và `terraform destroy` sau bảo vệ.
   4. Cảnh báo tự động gửi email tới nhóm trưởng khi vượt 50%, 80%, và 100% ngân sách 50 USD.
 
 ---
 
 ## 4. Kết luận nghiệm thu mục P4
 - ✅ **Observability Dashboard:** Hoàn thành định nghĩa bằng IaC trong [infra/staging/dashboard.tf](../../infra/staging/dashboard.tf) (thuộc PR #165), giám sát toàn diện 5 SLI, ALB, ECS compute, RDS, queues, DLQs và Outbox backlog.
-- ✅ **Hạ tầng Staging Sẵn sàng:** Đã deploy và verify thành công trên AWS ECS Fargate + ALB từ `dev` qua GitHub Actions run [#46892439562](https://github.com/Acerchicken/HR-Enterprise-Platform/actions/runs/46892439562) (PR #165, #170 đã merge) và cập nhật bản chạy hiện tại `#47138996519` (`20cb89c`).
-- ⏳ **Kế hoạch tiếp theo:** TV4 thực hiện k6 load test trên staging (M5) để trích xuất số liệu đo đạc thực tế kèm ảnh chụp dashboard và cập nhật Cost Explorer tới `06/12` ở M7.
+- ✅ **Hạ tầng Staging & Đo tải / Diễn tập (`07/12/2026`):** Bản chạy `dev` `875cc87` đạt **`100,0%` ALB availability (`50.511` req, `0` 5xx ALB)**, **`X-Ray GET p95 = 48,0 ms`**, **`X-Ray POST p95 = 164,0 ms`** (`ALB nguyên lượt 15m steady: p50 = 18,5 ms, p95 = 75,9 ms`), **`OutboxPending ≤ 6`**, tỷ lệ lấy mẫu X-Ray `10,07%`, đã thu đủ 5 biểu đồ CloudWatch (`docs/cloud/evidence/slo-*.png`) và cập nhật Cost Explorer tới `07/12/2026`; báo cáo chi tiết các lượt chạy k6 A/B/C được cập nhật đồng bộ tại [PR #181](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/181).

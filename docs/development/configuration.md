@@ -1,7 +1,7 @@
 # Biến môi trường – HRHelper (HR Enterprise Platform)
 
-Toàn bộ cấu hình đọc từ biến môi trường (12-factor). Backend đọc ở `backend/src/config/config.ts` (`loadConfig`), frontend
-đọc lúc **build** qua Vite (`import.meta.env`). File mẫu: `backend/.env.example`, `frontend/.env.example`.
+Toàn bộ cấu hình được đọc từ biến môi trường (12-factor). Backend đọc ở `backend/src/config/config.ts` (`loadConfig`), frontend
+đọc lúc **build** qua Vite (`import.meta.env`). File mẫu là `backend/.env.example` và `frontend/.env.example`.
 
 | Phiên bản | Ngày | Người viết | Nội dung |
 |---|---|---|---|
@@ -9,18 +9,18 @@ Toàn bộ cấu hình đọc từ biến môi trường (12-factor). Backend đ
 
 ## 1. Cách đọc bảng
 
-- **Mặc định**: giá trị code dùng khi biến không được đặt. Mặc định chỉ hợp cho máy dev.
-- **Staging**: giá trị trên AWS. API chạy ECS Fargate sau ALB và CloudFront (ADR-19), biến đặt trong `infra/staging/api.tf`; secret lấy từ AWS Secrets
-  Manager. Frontend build trong `.github/workflows/deploy-staging.yml`.
+- **Mặc định**: giá trị code dùng khi biến không được đặt. Giá trị mặc định chỉ phù hợp cho máy dev.
+- **Staging**: giá trị trên AWS. API chạy trên ECS Fargate sau ALB và CloudFront (ADR-19), biến được đặt trong `infra/staging/api.tf`, và secret được lấy từ AWS Secrets
+  Manager. Frontend được build trong `.github/workflows/deploy-staging.yml`.
 - **Bắt buộc**:
-  - **Có**: thiếu thì process không khởi động (`Cấu hình không hợp lệ: ...`, chỉ in tên biến, không in giá trị).
-  - **Staging**: phải đặt trên staging để chạy đúng, dù code có mặc định (mặc định trỏ về `localhost`).
-  - **Không**: tùy chọn.
+  - **Có**: nếu thiếu thì process không khởi động (`Cấu hình không hợp lệ: ...`, chỉ in tên biến, không in giá trị).
+  - **Staging**: biến phải được đặt trên staging để chạy đúng, dù code có mặc định (mặc định trỏ về `localhost`).
+  - **Không**: biến là tùy chọn.
 - **Dùng bởi**: `API` (`npm run start`), `Worker` (`start:worker`), `CLI` (migration và seed). Worker, migration và seed
   không xác thực token nên không cần nhóm `OIDC_*`.
 
 Kiểm tra khi khởi động (`assertValid`): với `NODE_ENV=production`, thiếu `FIELD_ENCRYPTION_KEY`, `DB_PASSWORD`, `OIDC_ISSUER`
-(chỉ API, khi `AUTH_MODE=oidc`) hoặc `FIELD_ENCRYPTION_KEY` vẫn là khóa dev thì process dừng. Chỉ docker-compose local được bỏ
+(chỉ API, khi `AUTH_MODE=oidc`) hoặc `FIELD_ENCRYPTION_KEY` vẫn là khóa dev thì process dừng. Chỉ docker-compose local được phép bỏ
 qua bằng `ALLOW_DEV_SECRETS=true`.
 
 ## 2. Backend
@@ -55,7 +55,7 @@ qua bằng `ALLOW_DEV_SECRETS=true`.
 
 ### Xác thực (OIDC)
 
-Local dùng Keycloak (realm `hr`), staging dùng Amazon Cognito.
+Local dùng Keycloak (realm `hr`), còn staging dùng Amazon Cognito.
 
 | Biến | Mặc định | Staging (Cognito) | Bắt buộc | Dùng bởi | Ý nghĩa |
 |---|---|---|---|---|---|
@@ -74,8 +74,8 @@ Local dùng Keycloak (realm `hr`), staging dùng Amazon Cognito.
 
 ### Queue
 
-Dùng cho outbox publisher (trong API) và worker của backend (chỉ nghe event tài khoản, queue `identity.sync`). Email do
-[notification service](#2b-notification-service-servicesnotification-adr-15-bước-1) nhận từ queue riêng. Chi tiết:
+Nhóm biến này dùng cho outbox publisher (trong API) và worker của backend (chỉ nghe event tài khoản, queue `identity.sync`). Email do
+[notification service](#2b-notification-service-servicesnotification-adr-15-bước-1) nhận từ queue riêng. Chi tiết nằm ở
 [hợp đồng event](../architecture/event-contract.md).
 
 | Biến | Mặc định | Staging | Bắt buộc | Dùng bởi | Ý nghĩa |
@@ -89,9 +89,9 @@ Dùng cho outbox publisher (trong API) và worker của backend (chỉ nghe even
 
 ### Email
 
-Backend không gửi email từ 26/11 (ADR-15 bước 1): API tính danh sách người nhận lúc đẩy event (`NotificationRecipients`), gắn vào
-`payload.mail`; [notification service](#2b-notification-service-servicesnotification-adr-15-bước-1) gửi. Các biến `MAIL_DRIVER`,
-`SMTP_*`, `SES_REGION` chuyển sang service đó.
+Backend không gửi email từ 26/11 (ADR-15 bước 1): API tính danh sách người nhận lúc đẩy event (`NotificationRecipients`) và gắn vào
+`payload.mail`, rồi [notification service](#2b-notification-service-servicesnotification-adr-15-bước-1) gửi email. Các biến `MAIL_DRIVER`,
+`SMTP_*`, `SES_REGION` được chuyển sang service đó.
 
 ### Đồng bộ tài khoản sang IdP (UC8 FR-8.3, 8.4, 8.6, 8.7)
 
@@ -108,7 +108,7 @@ Backend không gửi email từ 26/11 (ADR-15 bước 1): API tính danh sách n
 | `IDP_SYNC_ATTEMPTS` | `5` | `5` | Không | Worker | Số lần thử khi IdP lỗi tạm thời (mạng, 5xx, 429). Hết lượt thì tài khoản `FAILED`, message vào DLQ |
 | `IDP_SYNC_RETRY_DELAY_MS` | `1000` | `1000` | Không | Worker | Thời gian chờ lần đầu, nhân đôi mỗi lần |
 
-Web: `VITE_IDLE_TIMEOUT_MINUTES` (mặc định `30`) là số phút không thao tác thì tự đăng xuất, cảnh báo trước 1 phút (AC-8.1.6).
+Web: `VITE_IDLE_TIMEOUT_MINUTES` (mặc định `30`) là số phút không thao tác trước khi web tự đăng xuất; web cảnh báo trước 1 phút (AC-8.1.6).
 
 ### Giới hạn tần suất (NFR-5.21, UC1 FR-1.14)
 
@@ -145,7 +145,7 @@ Web: `VITE_IDLE_TIMEOUT_MINUTES` (mặc định `30`) là số phút không thao
 
 ## 2a. Assistant service (`services/assistant/`, UC6)
 
-Service riêng, đọc cấu hình bằng code của nó (không import `backend/`). Thiếu biến bắt buộc thì không khởi động.
+Đây là service riêng, đọc cấu hình bằng code của nó (không import `backend/`). Nếu thiếu biến bắt buộc thì service không khởi động.
 
 | Biến | Mặc định | Staging | Bắt buộc | Ý nghĩa |
 |---|---|---|---|---|
@@ -164,7 +164,7 @@ Service riêng, đọc cấu hình bằng code của nó (không import `backend
 
 ## 2b. Notification service (`services/notification/`, ADR-15 bước 1)
 
-Service riêng gửi email, đọc cấu hình bằng code của nó (không import `backend/`). Thiếu biến bắt buộc thì không khởi động.
+Đây là service riêng gửi email, đọc cấu hình bằng code của nó (không import `backend/`). Nếu thiếu biến bắt buộc thì service không khởi động.
 
 | Biến | Mặc định | Staging | Bắt buộc | Ý nghĩa |
 |---|---|---|---|---|
@@ -185,8 +185,8 @@ Service riêng gửi email, đọc cấu hình bằng code của nó (không imp
 
 ## 3. Frontend (Vite, đọc lúc build)
 
-Giá trị được **nhúng vào bundle khi build**: đổi biến thì phải build lại, và không đặt secret ở đây (ai cũng đọc được).
-Staging đặt trong bước build của `deploy-staging.yml`.
+Giá trị được **nhúng vào bundle khi build**: nếu đổi biến thì phải build lại, và không đặt secret ở đây (ai cũng đọc được).
+Trên staging, biến được đặt trong bước build của `deploy-staging.yml`.
 
 | Biến | Mặc định | Staging | Ý nghĩa |
 |---|---|---|---|
@@ -207,13 +207,13 @@ Staging đặt trong bước build của `deploy-staging.yml`.
 
 ## 5. Điểm còn thiếu trên staging
 
-Rà lại ngày 25/11/2026 trước khi `apply`: [staging-readiness.md](../cloud/staging-readiness.md), mục 8 là bảng biến theo từng
-thành phần (API, worker, assistant), có biến nào chưa có trong Terraform. Chính:
+Nhóm đã rà lại ngày 25/11/2026 trước khi `apply`, kết quả nằm ở [staging-readiness.md](../cloud/staging-readiness.md), mục 8 là bảng biến theo từng
+thành phần (API, worker, assistant), có biến nào chưa có trong Terraform. Các điểm chính:
 
 - ~~Worker gửi mail bằng SMTP; `MAIL_DRIVER=ses` chưa được code đọc (F1)~~: đã sửa 25/11 (`feat/mail-ses-trust-proxy`), cùng `TRUST_PROXY=1` cho API (F5).
-  Từ 26/11 email do notification service gửi: staging cần task ECS, queue `identity-sync`, secret `notification_svc` (F6, PR Terraform riêng).
+  Từ 26/11, email do notification service gửi, nên staging cần task ECS, queue `identity-sync`, secret `notification_svc` (F6, PR Terraform riêng).
 - Worker thiếu `IDP_ADMIN_DRIVER`, `COGNITO_USER_POOL_ID` (F2); API thiếu `PROFILE_STORAGE_BUCKET` (F3). `ASSISTANT_URL`,
   `ASSISTANT_INTERNAL_TOKEN`, `SQS_ASSISTANT_QUEUE_URL` (F4) đã có trong Terraform từ 25/11 (`infra/assistant-staging`).
 
-**Khi thêm biến mới:** đọc trong `config.ts` (có mặc định cho dev hoặc kiểm tra trong `assertValid`), thêm vào `.env.example`,
+**Khi thêm biến mới:** người làm đọc biến trong `config.ts` (có mặc định cho dev hoặc kiểm tra trong `assertValid`), thêm vào `.env.example`,
 `docker-compose.yml` nếu cần, Terraform hoặc workflow cho staging, và một dòng vào file này, trong cùng PR.

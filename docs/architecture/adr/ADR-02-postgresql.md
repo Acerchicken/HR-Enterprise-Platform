@@ -37,12 +37,12 @@
 | Khả năng scale ngang | 3 | 4 | 5 |
 | Nhóm đã quen | 5 | 3 | 2 |
 
-**Giải pháp được chọn:** A. Relational model + ACID; full-text search và pgvector (cho RAG tuần 12) có sẵn, ít thành phần phải vận hành.
+**Giải pháp được chọn:** A. PostgreSQL có relational model + ACID, có sẵn full-text search và pgvector (cho RAG tuần 12), nên ít thành phần phải vận hành.
 
-**Trade-off:** scale ngang phức tạp hơn NoSQL, không phải vấn đề ở quy mô 10,000 nhân viên; full-text kém hơn search engine chuyên dụng.
+**Trade-off:** scale ngang phức tạp hơn NoSQL, nhưng đó không phải vấn đề ở quy mô 10,000 nhân viên; full-text kém hơn search engine chuyên dụng.
 
 **Tiêu chí nghiệm thu:**
 - Ràng buộc nghiệp vụ quan trọng nằm ngay trong database (unique, check, foreign key trong schema).
-- Tìm danh bạ trên 2,000 nhân viên p95 < 1 s; tra audit theo đối tượng dùng index, không quét cả bảng.
+- Tìm danh bạ trên 2,000 nhân viên đạt p95 < 1 s; tra audit theo đối tượng dùng index, không quét cả bảng.
 
-**Khi nào xem lại:** search tài liệu không đạt p95 < 1 s ở tuần 11 thì thêm search engine riêng cho tài liệu.
+**Khi nào xem lại:** nếu search tài liệu không đạt p95 < 1 s ở tuần 11 thì nhóm thêm search engine riêng cho tài liệu.

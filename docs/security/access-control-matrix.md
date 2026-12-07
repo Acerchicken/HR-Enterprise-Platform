@@ -1,8 +1,8 @@
 # Ma trận phân quyền RBAC/ABAC
 
-> Phụ lục của [SRS](../requirements/SRS.md): yêu cầu phân quyền cho từng API (NFR-5). Bộ tài liệu: [`docs/README.md`](../README.md).
+> Đây là phụ lục của [SRS](../requirements/SRS.md), mô tả yêu cầu phân quyền cho từng API (NFR-5). Mục lục bộ tài liệu nằm ở [`docs/README.md`](../README.md).
 
-Ma trận mô tả quyền hiện tại của API trong `docs/openapi.yaml`, đối chiếu `@Roles(...)` ở controller và kiểm tra theo dữ
+Ma trận mô tả quyền hiện tại của API trong `docs/openapi.yaml`, được đối chiếu với `@Roles(...)` ở controller và kiểm tra theo dữ
 liệu trong service. Đây là hợp đồng nghiệp vụ để TV1 viết e2e test và TV4 viết ca kiểm thử; các điểm chưa được giới hạn ở
 code được ghi riêng, không mặc nhiên kết luận đó là lỗi.
 
@@ -11,9 +11,9 @@ code được ghi riêng, không mặc nhiên kết luận đó là lỗi.
 - **Deny by default:** mọi API cần token Bearer hợp lệ qua `AuthGuard` toàn cục, trừ `GET /api/v1/health`. Endpoint không
   có `@Roles(...)` vẫn yêu cầu đăng nhập; điều kiện theo bản ghi được kiểm tra thêm trong service.
 - **Ba lớp phân quyền** ([ADR-18](../architecture/adr/ADR-18-authorization.md), [mô hình và quy ước](authorization.md)): RBAC chặn
-  role ở controller; kiểm theo dữ liệu (ABAC) giới hạn bản ghi, trường và trạng thái ở service; API danh sách lọc trong truy vấn.
+  role ở controller; lớp kiểm theo dữ liệu (ABAC) giới hạn bản ghi, trường và trạng thái ở service; API danh sách lọc trong truy vấn.
 - **Nguồn vai trò:** `HR`, `ADMIN` chỉ lấy từ `iam.role_assignment`; `EMPLOYEE`, `MANAGER` suy ra. Claim vai trò trong token bị bỏ qua.
-- `✓` = role được gọi endpoint; `—` = role không được gọi endpoint theo code hiện tại. Điều kiện ở cột cuối áp dụng cho
+- `✓` nghĩa là role được gọi endpoint; `—` nghĩa là role không được gọi endpoint theo code hiện tại. Điều kiện ở cột cuối áp dụng cho
   mọi role có `✓`.
 - Role là `EMPLOYEE`, `MANAGER`, `HR`, `ADMIN`. `MANAGER` chỉ xác định vai trò quản lý; không tự cấp quyền trên hồ sơ hay
   đơn của mọi nhân viên. Quyền theo quan hệ quản lý phải được kiểm tra riêng.
@@ -165,9 +165,9 @@ Các mục dưới đây ghi nhận quyết định nghiệp vụ đã thống n
 
 Ma trận bao phủ các operation trong `docs/openapi.yaml`: bản đầu (tuần 9) có 27 operation; từ UC1 → UC8 file hiện có hơn
 80 operation (health, audit, vai trò, tài khoản, tổ chức, hồ sơ, nghỉ phép, kho tài liệu, trợ lý), mỗi nhóm có mục riêng ở trên.
-Các đường dẫn lược tiền tố chung `/api/v1`. Khi thêm hoặc đổi endpoint, cập nhật ma trận
-cùng PR API và kiểm tra lại các ô quyền với `@Roles(...)` cùng kiểm tra trong service.
+Các đường dẫn được lược tiền tố chung `/api/v1`. Khi thêm hoặc đổi endpoint, người làm cập nhật ma trận
+trong cùng PR API và kiểm tra lại các ô quyền với `@Roles(...)` cùng kiểm tra trong service.
 
-Nguồn code chính: `backend/src/health.controller.ts`; `backend/src/modules/{audit,employee,identity,leave,organization}/`;
-`backend/src/common/field-crypto.ts`. Nguồn nghiệp vụ: `docs/progress/tuan-05/TV2_Thanh.md`,
+Nguồn code chính gồm `backend/src/health.controller.ts`; `backend/src/modules/{audit,employee,identity,leave,organization}/`;
+`backend/src/common/field-crypto.ts`. Nguồn nghiệp vụ gồm `docs/progress/tuan-05/TV2_Thanh.md`,
 `docs/business/leave-rules.md`, ADR-08/ADR-09/ADR-10 trong `docs/progress/tuan-07/README.md`.

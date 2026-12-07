@@ -38,10 +38,10 @@ bảo mật, vận hành trên cloud chứ không chỉ số lượng chức nă
 
 **Giải pháp được chọn:** B.
 
-**Trade-off:** bỏ tính lương, chấm công, tuyển dụng; Payroll chỉ là file export mô phỏng. Một số use case (search, document)
-chỉ làm ở mức đủ dùng.
+**Trade-off:** nhóm bỏ tính lương, chấm công, tuyển dụng; Payroll chỉ là file export mô phỏng. Một số use case (search, document)
+chỉ được làm ở mức đủ dùng.
 
 **Tiêu chí nghiệm thu:** cuối tuần 10, demo được luồng nghỉ phép từ tạo đơn đến hoàn tất trên môi trường cloud, có audit
 từng bước và có ca bị từ chối quyền; 7 use case đều có ít nhất một màn hình hoặc API chạy được.
 
-**Khi nào xem lại:** cuối tuần 8 nếu luồng nghỉ phép chưa chạy end-to-end ở local thì cắt AI assistant (tuần 12) để dồn sức.
+**Khi nào xem lại:** vào cuối tuần 8, nếu luồng nghỉ phép chưa chạy end-to-end ở local thì nhóm cắt AI assistant (tuần 12) để dồn sức.

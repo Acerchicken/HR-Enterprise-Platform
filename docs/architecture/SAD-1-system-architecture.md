@@ -1,15 +1,15 @@
 # SAD phần 1 – Kiến trúc hệ thống – HRHelper (HR Enterprise Platform)
 
-Tài liệu mô tả hệ thống **nhìn từ bên ngoài**: gồm những khối nào, nói chuyện với ai, chạy ở đâu, bảo mật hạ tầng, sẵn sàng,
-phục hồi, quan sát, CI/CD và chi phí. Bên trong từng khối nằm ở [kiến trúc phần mềm](SAD-2-software-architecture.md).
+Tài liệu này mô tả hệ thống **nhìn từ bên ngoài**: hệ thống gồm những khối nào, giao tiếp với ai, chạy ở đâu, cùng các phần bảo mật hạ tầng, sẵn sàng,
+phục hồi, quan sát, CI/CD và chi phí. Cấu trúc bên trong từng khối được mô tả ở [kiến trúc phần mềm](SAD-2-software-architecture.md).
 
 Tài liệu có hai phần:
 
-- **Phần I – Kiến trúc tổng quan:** chỉ nói khối nào làm chức năng gì, **không gắn công cụ**. Phần này ổn định, đổi công cụ
-  (vd đổi cloud provider) không phải sửa.
-- **Phần II – Kiến trúc hiện tại:** từng khối đang dùng **công cụ, framework, phiên bản** nào, ở local và trên cloud.
+- **Phần I – Kiến trúc tổng quan:** phần này chỉ nói khối nào làm chức năng gì và **không gắn với công cụ**. Phần này ổn định; khi đổi công cụ
+  (ví dụ đổi cloud provider), nhóm không phải sửa phần này.
+- **Phần II – Kiến trúc hiện tại:** phần này nêu từng khối đang dùng **công cụ, framework, phiên bản** nào, ở local và trên cloud.
 
-Cập nhật: 3/12/2026 (tuần 13), đối chiếu `docker-compose.yml`, `infra/staging/*.tf` và workflow CI/CD trên `dev`.
+Cập nhật: 3/12/2026 (tuần 13). Nội dung đã được đối chiếu với `docker-compose.yml`, `infra/staging/*.tf` và workflow CI/CD trên `dev`.
 Trạng thái: ✅ đã chạy · 🟡 một phần / đang review · ⬜ chưa làm.
 
 ---
@@ -29,7 +29,7 @@ Trạng thái: ✅ đã chạy · 🟡 một phần / đang review · ⬜ chưa 
 | Chi phí | ≤ 50 USD/tháng cho staging (NFR-7.1), trần thẻ thanh toán 60 USD | Dịch vụ tier nhỏ nhất, NAT instance thay NAT Gateway, tắt môi trường ngoài giờ demo (ADR-12, ADR-19) |
 | Đội ngũ | 4 người, 10 tuần, không có người vận hành | Ưu tiên dịch vụ managed (ADR-00); lõi là modular monolith, chỉ tách 2 service qua event (ADR-01, ADR-15) |
 
-Nguồn: [NFR và workload tuần 5](../progress/tuan-05/README.md), [SRS mục 6](../requirements/SRS.md#6-yêu-cầu-phi-chức-năng-nfr).
+Nguồn số liệu: [NFR và workload tuần 5](../progress/tuan-05/README.md), [SRS mục 6](../requirements/SRS.md#6-yêu-cầu-phi-chức-năng-nfr).
 
 ## 2. Ngữ cảnh hệ thống (C4 mức 1)
 
@@ -64,7 +64,7 @@ flowchart TB
 | LLM API do ADMIN chọn: Claude, Google Gemini, DeepSeek ([ADR-16](adr/ADR-16-policy-assistant.md)) | REST có timeout 10 s, gọi từ assistant service qua adapter | Đồng bộ | Hết thời gian, lỗi hoặc thiếu khóa thì trả danh sách tài liệu liên quan |
 | Payroll | File CSV hằng đêm | Batch | Chạy lại được, idempotent theo ngày |
 
-Chi tiết: [integration và xử lý lỗi tuần 6](../progress/tuan-06/TV4_Duy.md).
+Chi tiết nằm ở [integration và xử lý lỗi tuần 6](../progress/tuan-06/TV4_Duy.md).
 
 ## 3. Các khối logic (C4 mức 2)
 
@@ -135,11 +135,11 @@ API không giữ phiên đăng nhập (stateless JWT), nên thêm instance khôn
 
 ## 4. Vùng triển khai
 
-- **Biên (public):** chỉ CDN và load balancer nhận traffic từ internet, bắt buộc HTTPS.
+- **Biên (public):** chỉ CDN và load balancer nhận traffic từ internet, và mọi kết nối bắt buộc dùng HTTPS.
 - **Ứng dụng và dữ liệu (private):** API, worker, notification, assistant, database không có địa chỉ public; database chỉ nhận
-  kết nối từ các khối ứng dụng; ra internet (identity provider, queue, email, LLM) qua một cổng ra kiểm soát được.
+  kết nối từ các khối ứng dụng; các khối này ra internet (identity provider, queue, email, LLM) qua một cổng ra kiểm soát được.
   Load balancer chỉ nhận traffic từ CDN, không nhận thẳng từ internet (ADR-19).
-- **Một vùng (region)** cho version 1; database một vùng có backup và khôi phục theo thời điểm. Nhiều vùng là việc sau MVP.
+- Version 1 chạy trên **một vùng (region)**; database một vùng có backup và khôi phục theo thời điểm. Việc chạy nhiều vùng để sau MVP.
 
 | Môi trường | Mục đích | Dữ liệu | Triển khai |
 |---|---|---|---|
@@ -176,9 +176,9 @@ API không giữ phiên đăng nhập (stateless JWT), nên thêm instance khôn
 | Database hỏng | Khôi phục theo thời điểm từ backup tự động | RPO ≤ 1 giờ, RTO ≤ 4 giờ |
 | Identity provider lỗi | Phiên còn hạn vẫn dùng; khóa công khai được cache | Chỉ ảnh hưởng đăng nhập mới |
 
-**Quan sát:** mỗi request có mã truy vết (traceId) xuyên suốt log; metric request/giây, p95, tỷ lệ lỗi 5xx, độ dài queue,
-event outbox chưa gửi; cảnh báo theo SLO 99,5% và theo chi phí.
-Truy vết phân tán (ADR-15 bước 4): OpenTelemetry trên API, worker, notification và assistant; `traceparent` đi qua outbox và
+**Quan sát:** mỗi request có mã truy vết (traceId) xuyên suốt log; hệ thống thu metric request/giây, p95, tỷ lệ lỗi 5xx, độ dài queue,
+số event outbox chưa gửi, và cảnh báo theo SLO 99,5% và theo chi phí.
+Về truy vết phân tán (ADR-15 bước 4), nhóm chạy OpenTelemetry trên API, worker, notification và assistant; `traceparent` đi qua outbox và
 queue, nên một trace trên Jaeger (local, `docker compose --profile observability`) nối request duyệt đơn với email được gửi.
 Log JSON có `otelTraceId` để đi từ log sang trace. Staging gửi trace sang X-Ray: mỗi task ECS (API, worker, notification,
 assistant) có container phụ ADOT collector (`infra/staging/tracing.tf`).
@@ -200,7 +200,7 @@ flowchart LR
 
 ## 6. Công cụ và framework theo khối
 
-Cloud là AWS, region `ap-southeast-1` (Singapore), tài khoản của TV3 ([ADR-12](adr/ADR-12-cloud-provider.md)). API chạy trên
+Cloud provider là AWS, region `ap-southeast-1` (Singapore), dùng tài khoản của TV3 ([ADR-12](adr/ADR-12-cloud-provider.md)). API chạy trên
 ECS Fargate + ALB thay cho App Runner vì AWS ngừng App Runner với tài khoản mới ([ADR-19](adr/ADR-19-api-compute-ecs-alb.md)).
 Toàn bộ hạ tầng staging nằm trong Terraform `infra/staging/`.
 
@@ -261,7 +261,7 @@ flowchart LR
   seed --> db
 ```
 
-Chạy bằng `docker compose up -d --build` (project `hr-platform`):
+Môi trường local chạy bằng `docker compose up -d --build` (project `hr-platform`):
 
 | Service | Image / build | Cổng | Ghi chú |
 |---|---|---|---|
@@ -280,7 +280,7 @@ Chạy bằng `docker compose up -d --build` (project `hr-platform`):
 
 ## 8. Sơ đồ hiện tại – cloud staging (AWS)
 
-Web và API dùng chung một domain CloudFront, nên không có CORS và không lỗi mixed content (ADR-19). Địa chỉ và cách đăng nhập:
+Web và API dùng chung một domain CloudFront, nên không có CORS và không lỗi mixed content (ADR-19). Địa chỉ và cách đăng nhập nằm ở
 [deploy của từng tính năng](../features/README.md), [staging-readiness](../cloud/staging-readiness.md).
 
 ```mermaid
@@ -318,12 +318,12 @@ flowchart TB
   api & worker & notif & asst --> nat
 ```
 
-Chi phí: dự toán danh định ~94 USD/tháng nếu mọi thứ chạy 24/7, vượt ngân sách; thực tế giữ ~36–40 USD/tháng nhờ chỉ bật
-compute và RDS khi kiểm thử, demo (chi tiết và hóa đơn từng ngày: [cloud/mapping.md mục 3](../cloud/mapping.md)).
+Về chi phí, dự toán danh định là ~94 USD/tháng nếu mọi thứ chạy 24/7, vượt ngân sách; thực tế nhóm giữ ở ~36–40 USD/tháng nhờ chỉ bật
+compute và RDS khi kiểm thử hoặc demo (chi tiết và hóa đơn từng ngày nằm ở [cloud/mapping.md mục 3](../cloud/mapping.md)).
 
 ## 9. CI/CD hiện tại
 
-Luồng đầy đủ kèm sơ đồ, rollback và vị trí của Terraform: [cloud/deploy-flow.md](../cloud/deploy-flow.md). Terraform **không** chạy trong pipeline, người chạy `terraform apply` bằng tay sau khi TV1 duyệt plan.
+Luồng đầy đủ kèm sơ đồ, cách rollback và vị trí của Terraform được mô tả ở [cloud/deploy-flow.md](../cloud/deploy-flow.md). Terraform **không** chạy trong pipeline; người phụ trách chạy `terraform apply` bằng tay sau khi TV1 duyệt plan.
 
 | Bước | Công cụ | Trạng thái |
 |---|---|---|

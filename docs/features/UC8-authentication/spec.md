@@ -13,8 +13,8 @@
 
 ## 1. Mô tả ngắn
 
-Người dùng đăng nhập bằng email công ty trên trang của identity provider (IdP), không bao giờ nhập mật khẩu vào ứng dụng. IdP lo
-mật khẩu, MFA, quên mật khẩu, khóa khi dò. Ứng dụng lo phần nghiệp vụ: tạo tài khoản khi HR tạo hồ sơ, khóa khi nghỉ việc, gắn tài
+Người dùng đăng nhập bằng email công ty trên trang của identity provider (IdP), và không bao giờ nhập mật khẩu vào ứng dụng. IdP lo
+mật khẩu, MFA, quên mật khẩu và khóa tài khoản khi bị dò mật khẩu. Ứng dụng lo phần nghiệp vụ: tạo tài khoản khi HR tạo hồ sơ, khóa tài khoản khi nhân viên nghỉ việc, và gắn tài
 khoản với hồ sơ theo email đã xác minh.
 
 ## 2. Tác nhân và quyền
@@ -28,10 +28,10 @@ khoản với hồ sơ theo email đã xác minh.
 ## 3. Điều kiện
 
 - **Điều kiện trước:** người dùng có hồ sơ với email công ty duy nhất; IdP có tài khoản cùng email, đã xác minh, đang mở.
-- **Kích hoạt:** mở web khi chưa có token; hoặc HR lưu hồ sơ mới, đổi trạng thái nghỉ việc.
+- **Kích hoạt:** người dùng mở web khi chưa có token, hoặc HR lưu hồ sơ mới hay đổi trạng thái nghỉ việc.
 - **Điều kiện sau khi thành công:** web có access token trong `sessionStorage`; `iam.user_account` có `subject` và `last_login_at`;
   với vòng đời tài khoản, `idp_status` khớp trạng thái trên IdP.
-- **Điều kiện sau khi thất bại:** không có token; hồ sơ HR vừa lưu vẫn giữ, tài khoản ở `FAILED` để thử lại.
+- **Điều kiện sau khi thất bại:** web không có token; hồ sơ HR vừa lưu vẫn được giữ, và tài khoản ở trạng thái `FAILED` để thử lại.
 
 ## 4. Luồng chính
 
@@ -48,7 +48,7 @@ khoản với hồ sơ theo email đã xác minh.
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f1](flows/flows.html#f1) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f1](flows/flows.html#f1) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: lỗi đăng nhập ở /callback (AC-8.1.11)*
 
@@ -71,7 +71,7 @@ Chạy từng bước: [f1](flows/flows.html#f1) (mở `flows.html` bằng trìn
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f3](flows/flows.html#f3), [g1](flows/flows.html#g1) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f3](flows/flows.html#f3), [g1](flows/flows.html#g1) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: dòng "Tài khoản đăng nhập" trong hồ sơ*
 
@@ -95,7 +95,7 @@ Chạy từng bước: [f3](flows/flows.html#f3), [g1](flows/flows.html#g1) (m�
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f4](flows/flows.html#f4) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f4](flows/flows.html#f4) (mở `flows.html` bằng trình duyệt để xem).
 
 *Sơ đồ f4: nghỉ việc, khôi phục (4.3, A5)*
 
@@ -114,7 +114,7 @@ Chạy từng bước: [f4](flows/flows.html#f4) (mở `flows.html` bằng trìn
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f6](flows/flows.html#f6) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f6](flows/flows.html#f6) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: trang "Phân quyền" /admin/roles*
 
@@ -126,23 +126,23 @@ Chạy từng bước: [f6](flows/flows.html#f6) (mở `flows.html` bằng trìn
 
 ## 5. Luồng thay thế
 
-- **A1 (từ bước 2 của 4.1) – Quên mật khẩu (FR-8.2):** bấm "Quên mật khẩu", nhập email; IdP gửi mã hoặc link; nhập mật khẩu mới theo
-  NFR-5.2; quay lại bước 2.
+- **A1 (từ bước 2 của 4.1) – Quên mật khẩu (FR-8.2):** người dùng bấm "Quên mật khẩu" và nhập email; IdP gửi mã hoặc link; người dùng nhập mật khẩu mới theo
+  NFR-5.2 rồi quay lại bước 2.
 - **A2 (từ bước 3 của 4.1) – Đăng ký TOTP lần đầu (FR-8.5):** IdP hiện mã QR, người dùng quét bằng ứng dụng xác thực và nhập mã đầu tiên.
 - **A3 (từ bước 6 của 4.1) – Đăng xuất:** web xóa token; Keycloak gọi `end_session_endpoint`, Cognito gọi `/logout` của Managed Login.
-- **A4 (sau bước 6 của 4.1) – Hết phiên:** 30 phút không thao tác thì web tự đăng xuất như A3; refresh token hết sau 10 giờ thì về bước 1.
-- **A5 (từ bước 1 của 4.3) – Khôi phục:** event `EmployeeReinstated`, consumer gọi `enableUser`, `idp_status = ACTIVE`.
+- **A4 (sau bước 6 của 4.1) – Hết phiên:** nếu người dùng không thao tác trong 30 phút thì web tự đăng xuất như A3; khi refresh token hết hạn sau 10 giờ thì luồng quay về bước 1.
+- **A5 (từ bước 1 của 4.3) – Khôi phục:** API ghi event `EmployeeReinstated`, consumer gọi `enableUser` và ghi `idp_status = ACTIVE`.
 - **A6 (FR-8.6) – Gửi lại lời mời:** HR bấm "Gửi lại lời mời" khi `idp_status` là `INVITED` hoặc `FAILED`; API ghi event
-  `AccountInviteRequested`; consumer gọi `resendInvite` (Cognito `AdminCreateUser` với `MessageAction=RESEND`). Trạng thái `NONE`
-  (nhân viên tạo trước UC8) thì nút là "Gửi lời mời", consumer tạo tài khoản như 4.2, email đã có trên IdP thì chỉ gắn (AC-8.6.4).
-- **A7 (từ bước 3 của 4.4) – Thu hồi:** ADMIN bấm "Thu hồi" trên một dòng, nhập lý do; `DELETE /admin/role-assignments/{userId}/{role}`;
-  API chặn thu hồi ADMIN cuối cùng (E12); xóa dòng, audit `ROLE_REVOKE`, event `RoleRevoked`; consumer gỡ nhóm trên IdP.
+  `AccountInviteRequested`; consumer gọi `resendInvite` (Cognito `AdminCreateUser` với `MessageAction=RESEND`). Với trạng thái `NONE`
+  (nhân viên được tạo trước UC8), nút có tên "Gửi lời mời" và consumer tạo tài khoản như 4.2; nếu email đã có trên IdP thì consumer chỉ gắn tài khoản (AC-8.6.4).
+- **A7 (từ bước 3 của 4.4) – Thu hồi:** ADMIN bấm "Thu hồi" trên một dòng và nhập lý do; web gọi `DELETE /admin/role-assignments/{userId}/{role}`;
+  API chặn việc thu hồi ADMIN cuối cùng (E12), rồi xóa dòng, ghi audit `ROLE_REVOKE` và event `RoleRevoked`; consumer gỡ nhóm trên IdP.
 - **A8 (UC1 AC-1.4.4) – Đổi email công ty:** HR sửa email trong hồ sơ; API đổi `iam.user_account.email` và ghi event
-  `EmployeeEmailChanged`; consumer đổi email trên IdP, giữ trạng thái đã xác minh (AC-8.3.6). `subject` không đổi nên vẫn gắn đúng hồ sơ.
+  `EmployeeEmailChanged`; consumer đổi email trên IdP, giữ trạng thái đã xác minh (AC-8.3.6). `subject` không đổi nên tài khoản vẫn gắn đúng hồ sơ.
 
 **Minh họa luồng thay thế: A1**
 
-Chạy từng bước: [f2](flows/flows.html#f2) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f2](flows/flows.html#f2) (mở `flows.html` bằng trình duyệt để xem).
 
 *Sơ đồ f2: quên mật khẩu (A1)*
 
@@ -150,7 +150,7 @@ Chạy từng bước: [f2](flows/flows.html#f2) (mở `flows.html` bằng trìn
 
 **Minh họa luồng thay thế: A3, A4**
 
-Chạy từng bước: [f7](flows/flows.html#f7) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f7](flows/flows.html#f7) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: cảnh báo sắp hết phiên, phiên đã hết*
 
@@ -162,7 +162,7 @@ Chạy từng bước: [f7](flows/flows.html#f7) (mở `flows.html` bằng trìn
 
 **Minh họa luồng thay thế: A6**
 
-Chạy từng bước: [f5](flows/flows.html#f5) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f5](flows/flows.html#f5) (mở `flows.html` bằng trình duyệt để xem).
 
 *Sơ đồ f5: gửi lại lời mời (A6)*
 
@@ -170,7 +170,7 @@ Chạy từng bước: [f5](flows/flows.html#f5) (mở `flows.html` bằng trìn
 
 ## 6. Ngoại lệ
 
-Ngoại lệ chung của mọi API không lặp lại ở đây ([error-codes.md](../../development/error-codes.md#lỗi-chung)): 401 chưa đăng nhập hoặc token hết hạn; 403 tài khoản đã nghỉ việc (UC8 E4); 400 khi gửi trường lạ (chống gán hàng loạt) hoặc ID không phải UUID; 413 body quá 64 KiB; 500 kèm `traceId`. Cách rà ngoại lệ: [README mục "Rà ngoại lệ"](../README.md#rà-ngoại-lệ).
+Ngoại lệ chung của mọi API không được lặp lại ở đây ([error-codes.md](../../development/error-codes.md#lỗi-chung)): 401 chưa đăng nhập hoặc token hết hạn; 403 tài khoản đã nghỉ việc (UC8 E4); 400 khi gửi trường lạ (chống gán hàng loạt) hoặc ID không phải UUID; 413 body quá 64 KiB; 500 kèm `traceId`. Cách rà ngoại lệ nằm ở [README mục "Rà ngoại lệ"](../README.md#rà-ngoại-lệ).
 
 | Mã | Tình huống | Hệ thống phản hồi |
 |---|---|---|
@@ -191,7 +191,7 @@ Ngoại lệ chung của mọi API không lặp lại ở đây ([error-codes.md
 
 ### 6.1 Ngoại lệ bổ sung (rà 24/11/2026)
 
-Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** chưa đối chiếu, test phải xác nhận; **Chưa đạt** code chưa làm đúng (mục 12); **Đề xuất** cần TV2 chốt nghiệp vụ.
+Phần này được rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** nghĩa là đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** nghĩa là chưa đối chiếu và test phải xác nhận; **Chưa đạt** nghĩa là code chưa làm đúng (mục 12); **Đề xuất** nghĩa là TV2 cần chốt nghiệp vụ.
 
 | Mã | Nhóm | Tình huống | Hệ thống phản hồi | Code |
 |---|---|---|---|---|
@@ -205,7 +205,7 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 
 ## 7. Quy tắc áp dụng
 
-[ADR-17](../../architecture/adr/ADR-17-authentication.md) (toàn bộ), [ADR-03](../../architecture/adr/ADR-03-sync-workflow-async-notification.md)
+UC8 áp dụng [ADR-17](../../architecture/adr/ADR-17-authentication.md) (toàn bộ), [ADR-03](../../architecture/adr/ADR-03-sync-workflow-async-notification.md)
 (outbox), [ADR-15](../../architecture/adr/ADR-15-service-extraction.md) (SNS `hr-events`), [ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md)
 (MANAGER không phải nhóm trên IdP), [ADR-18](../../architecture/adr/ADR-18-authorization.md) (vai trò từ database, cấp, thu hồi),
 [phân quyền](../../security/authorization.md), [threat model](../../security/threat-model.md) T-02, T-03, T-06.
@@ -223,7 +223,7 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 
 ## 9. Giao diện và API
 
-> Trang đăng nhập, quên mật khẩu, MFA là của IdP. Ứng dụng chỉ có các phần dưới đây; nav bar, màu, cách báo lỗi theo
+> Trang đăng nhập, quên mật khẩu, MFA là của IdP. Ứng dụng chỉ có các phần dưới đây; nav bar, màu và cách báo lỗi theo
 > [giao diện chung](../frontend.md).
 
 | Luồng | Màn hình | API (chi tiết ở 9.2) |
@@ -235,7 +235,7 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 | A6, FR-8.6 | Hồ sơ nhân viên (góc nhìn HR), dòng "Tài khoản đăng nhập": trạng thái + nút "Gửi lời mời" / "Gửi lại lời mời" | `GET /employees/{id}/account`, `POST /employees/{id}/account/invite` |
 | 4.4, A7 | `/admin/roles` "Phân quyền" (chỉ ADMIN), hộp "Cấp vai trò", hộp "Thu hồi" | `GET`, `POST /admin/role-assignments`, `DELETE /admin/role-assignments/{userId}/{role}` |
 
-**Sơ đồ luồng** (bấm "Chạy" để xem từng bước): [`flows/flows.html`](flows/flows.html), ảnh PNG cùng thư mục, xuất lại bằng
+**Sơ đồ luồng** (bấm "Chạy" để xem từng bước) nằm ở [`flows/flows.html`](flows/flows.html); ảnh PNG nằm cùng thư mục và được xuất lại bằng
 `flows/render.js` (Playwright).
 
 | Luồng | Sơ đồ |
@@ -251,8 +251,8 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 
 ### 9.1 Bản vẽ giao diện
 
-Bản vẽ để duyệt bố cục trước khi code (18/11/2026). Nguồn ở [`mockups.html`](../mockups/mockups.html), dữ liệu là người mẫu. Ô vàng
-là ghi chú cho người đọc. Chỗ nào bản vẽ khác chữ trong spec thì chữ đúng.
+Bản vẽ dùng để duyệt bố cục trước khi code (18/11/2026). Nguồn nằm ở [`mockups.html`](../mockups/mockups.html), và dữ liệu là người mẫu. Các ô vàng
+là ghi chú cho người đọc. Chỗ nào bản vẽ khác phần chữ trong spec thì phần chữ là đúng.
 
 **HR xem tài khoản đăng nhập trong hồ sơ nhân viên (FR-8.6)**
 
@@ -270,9 +270,9 @@ là ghi chú cho người đọc. Chỗ nào bản vẽ khác chữ trong spec t
 
 ### 9.2 Hợp đồng API
 
-Tất cả dưới `/api/v1`, cần đăng nhập (E2). `docs/openapi.yaml` sinh từ code nên chỉ cập nhật khi code merge; bảng dưới là hợp đồng
-để code theo. Lỗi theo dạng chung `{code, message, traceId, fields?}` ([error-codes.md](../../development/error-codes.md)). Dòng
-tương ứng trong [ma trận phân quyền](../../security/access-control-matrix.md) thêm cùng PR code.
+Tất cả API nằm dưới `/api/v1` và cần đăng nhập (E2). `docs/openapi.yaml` được sinh từ code nên chỉ được cập nhật khi code merge; bảng dưới là hợp đồng
+để code theo. Lỗi trả theo dạng chung `{code, message, traceId, fields?}` ([error-codes.md](../../development/error-codes.md)). Dòng
+tương ứng trong [ma trận phân quyền](../../security/access-control-matrix.md) được thêm cùng PR code.
 
 **Tài khoản của nhân viên (FR-8.6)**
 
@@ -290,13 +290,13 @@ tương ứng trong [ma trận phân quyền](../../security/access-control-matr
 | `POST /admin/role-assignments` | ADMIN | `{employeeId, role: HR\|ADMIN, reason}` | 201 dòng như trên | 400 (`fields`, E10, E13), 403 (E11), 409 (E14) |
 | `DELETE /admin/role-assignments/{userId}/{role}` | ADMIN | `{reason}` (body JSON) | 204 | 400, 403 (E11), 404 (không có dòng), 409 (E12) |
 
-ADMIN không có quyền đọc hồ sơ (NFR-5.13): danh sách chọn nhân viên trong hộp "Cấp vai trò" dùng `GET /employees?q=` ở mức danh bạ.
+ADMIN không có quyền đọc hồ sơ (NFR-5.13), nên danh sách chọn nhân viên trong hộp "Cấp vai trò" dùng `GET /employees?q=` ở mức danh bạ.
 
 **Audit** (`entityType`): `user_account` (`ACCOUNT_INVITE`, `ACCOUNT_SYNC_FAILED`), `role_assignment` (`ROLE_GRANT`, `ROLE_REVOKE`;
-`changedFields: {userId, role, reason}`). Ghi trong cùng giao dịch (ADR-09).
+`changedFields: {userId, role, reason}`). Audit được ghi trong cùng giao dịch (ADR-09).
 
 **Event** (bảng outbox hiện có `leave.outbox`; `event_type` viết PascalCase như event đang có, tương ứng tên logic trong ADR-17,
-ADR-18). Payload chỉ có id, email, tên; không có dữ liệu nhạy cảm.
+ADR-18). Payload chỉ có id, email, tên và không có dữ liệu nhạy cảm.
 
 | `event_type` | Khi | Payload | Consumer `identity-sync` gọi |
 |---|---|---|---|
@@ -309,12 +309,12 @@ ADR-18). Payload chỉ có id, email, tên; không có dữ liệu nhạy cảm.
 
 ## 10. Yêu cầu phi chức năng liên quan
 
-NFR-5.1 → NFR-5.13. Riêng UC8: email mời tới trong 1 phút kể từ khi HR lưu (khi IdP, SES bình thường); đồng bộ vai trò, khóa tài
-khoản trên IdP trong 1 phút; quyền trong API đổi ngay ở request kế tiếp.
+UC8 liên quan tới NFR-5.1 → NFR-5.13. Riêng với UC8, email mời phải tới trong 1 phút kể từ khi HR lưu (khi IdP, SES hoạt động bình thường); việc đồng bộ vai trò và khóa tài
+khoản trên IdP xong trong 1 phút; quyền trong API đổi ngay ở request kế tiếp.
 
 ## 11. Kiểm thử
 
-Xem [`test.md`](test.md). Cách triển khai: [`deploy.md`](deploy.md).
+Chiến lược và ca kiểm thử nằm ở [`test.md`](test.md). Cách triển khai nằm ở [`deploy.md`](deploy.md).
 
 ## 12. Hiện trạng và việc còn lại
 
@@ -329,11 +329,11 @@ Xem [`test.md`](test.md). Cách triển khai: [`deploy.md`](deploy.md).
 | Quên mật khẩu, MFA, cấu hình IdP staging | Local đã bật "Quên mật khẩu" và SMTP (thư vào Mailpit); chưa kiểm AC-8.2.x; MFA chưa có | TV3 `infra/idp-hardening`, `infra/idp-mfa` |
 | Ngoại lệ bổ sung mục 6.1 (E15 → E21) | Rà 24/11/2026 | cần kiểm: E16, E17, E20. TV4 viết test cho cả bảng, sửa code ca chưa đạt |
 
-Ai làm, tuần nào: mục 4 của [`requirements.md`](requirements.md).
+Ai làm và làm tuần nào được ghi ở mục 4 của [`requirements.md`](requirements.md).
 
 ## 13. Thiết kế đề xuất cho phần chưa có
 
-Ba nhánh code theo thứ tự, mỗi nhánh một PR, mỗi PR sửa `database-schema.md`, `test.md`, ma trận phân quyền và mục 12 cùng lúc:
+Phần code chia thành ba nhánh làm theo thứ tự, mỗi nhánh là một PR, và mỗi PR sửa `database-schema.md`, `test.md`, ma trận phân quyền và mục 12 cùng lúc:
 
 | Nhánh | Nội dung | Tiêu chí |
 |---|---|---|
@@ -341,15 +341,15 @@ Ba nhánh code theo thứ tự, mỗi nhánh một PR, mỗi PR sửa `database-
 | `feat/uc8-role-admin` | Migration `role_assignment`; API 9.2 "Vai trò"; audit; event `RoleGranted`, `RoleRevoked`; trang `/admin/roles`; lệnh `npm run grant-admin` | AC-8.7.x |
 | `feat/uc8-account-lifecycle` | Migration `user_account`; event khi tạo, nghỉ việc, khôi phục, đổi email; `identity-sync` trong worker; driver `keycloak`, `cognito`, `none`; API 9.2 "Tài khoản"; dòng tài khoản trong hồ sơ; tự đăng xuất; màn hình lỗi `/callback`; realm Keycloak local (client `hr-api-admin`, SMTP Mailpit, bật quên mật khẩu). OTP cho `hr`, `admin` để lại cho TV3 `infra/idp-mfa` theo bảng việc ở `requirements.md` mục 4 | AC-8.1.6, 8.1.11, AC-8.3.x, 8.4.2, 8.4.3, AC-8.6.x |
 
-Phần staging (SNS → SQS `identity-sync`, IAM `cognito-idp:Admin*`, SES, MFA của Cognito) là của TV3, `infra/idp-account-lifecycle`.
+Phần staging (SNS → SQS `identity-sync`, IAM `cognito-idp:Admin*`, SES, MFA của Cognito) là việc của TV3, `infra/idp-account-lifecycle`.
 
 **Dữ liệu** (migration mới `AccountLifecycle`, `RoleAssignmentAudit`; không sửa migration cũ):
 
 - **`iam.user_account`** thêm `idp_status varchar(10) NOT NULL DEFAULT 'ACTIVE'` (CHECK `PENDING`, `INVITED`, `ACTIVE`, `DISABLED`,
-  `FAILED`; dòng có sẵn đều đã đăng nhập nên là `ACTIVE`), `invited_at timestamptz`, `idp_synced_at timestamptz`, `idp_error
-  varchar(40)` (chỉ mã lỗi). Index `(idp_status)` cho trang HR lọc tài khoản lỗi. `NONE` không lưu: là khi chưa có dòng.
+  `FAILED`; các dòng có sẵn đều đã đăng nhập nên là `ACTIVE`), `invited_at timestamptz`, `idp_synced_at timestamptz`, `idp_error
+  varchar(40)` (chỉ mã lỗi). Index `(idp_status)` giúp trang HR lọc tài khoản lỗi. `NONE` không được lưu, vì đó là trạng thái khi chưa có dòng.
 - **`iam.role_assignment`** thêm `granted_by uuid NULL` (ref `iam.user_account.id`), `granted_at timestamptz NOT NULL DEFAULT now()`,
-  `reason varchar(200) NULL`. Dòng cũ để `NULL`. Thu hồi xóa dòng; lịch sử nằm ở audit. Chặn ADMIN cuối cùng bằng
+  `reason varchar(200) NULL`. Dòng cũ để `NULL`. Thao tác thu hồi xóa dòng, còn lịch sử nằm ở audit. Việc chặn thu hồi ADMIN cuối cùng dùng
   `SELECT … FOR UPDATE` các dòng `ADMIN` trong cùng giao dịch.
 
 **Interface** (backend `src/modules/identity/idp-admin/`):
@@ -367,25 +367,25 @@ interface IdentityProviderAdmin {
 }
 ```
 
-Driver chọn bằng `IDP_ADMIN_DRIVER=keycloak|cognito|none` (`none` cho `AUTH_MODE=dev` và test: chỉ ghi log, trả thành công).
+Driver được chọn bằng `IDP_ADMIN_DRIVER=keycloak|cognito|none` (`none` dùng cho `AUTH_MODE=dev` và test: driver chỉ ghi log và trả thành công).
 
-- `cognito`: `@aws-sdk/client-cognito-identity-provider`: `AdminCreateUser` (`DesiredDeliveryMediums=EMAIL`, `email_verified=true`,
+- `cognito`: dùng `@aws-sdk/client-cognito-identity-provider` với `AdminCreateUser` (`DesiredDeliveryMediums=EMAIL`, `email_verified=true`,
   `MessageAction=RESEND` khi gửi lại), `AdminUpdateUserAttributes`, `AdminAddUserToGroup`, `AdminRemoveUserFromGroup`,
   `AdminDisableUser`, `AdminEnableUser`, `AdminUserGlobalSignOut`.
-- `keycloak`: Admin REST API bằng client `hr-api-admin` (client credentials, chỉ role `manage-users` của realm `hr`):
+- `keycloak`: gọi Admin REST API bằng client `hr-api-admin` (client credentials, chỉ role `manage-users` của realm `hr`):
   `POST /admin/realms/hr/users` với `requiredActions: ["UPDATE_PASSWORD"]`, `PUT …/execute-actions-email`, `PUT …/users/{id}`
   (`enabled`, `email`), `POST …/users/{id}/logout`, `PUT|DELETE …/users/{id}/role-mappings/realm`.
 
 **Worker:** `IdentityWorker.handle` (queue `identity.sync`, routing key `identity.*` từ 26/11) chuyển các event ở bảng 9.2 sang `IdentitySync` (`backend/src/worker/identity-sync.ts`,
-cùng bảng `processed_event` để không xử lý hai lần). Lỗi mạng, 5xx, 429 thì thử lại ngay trong worker (`IDP_SYNC_ATTEMPTS`,
-mặc định 5 lần, chờ nhân đôi từ `IDP_SYNC_RETRY_DELAY_MS`); hết lượt, hoặc lỗi 4xx của IdP (ví dụ email không hợp lệ) thì ghi
-`idp_error`, audit `ACCOUNT_SYNC_FAILED` rồi ném lỗi để message vào DLQ. Trạng thái thành `FAILED` chỉ với `EmployeeCreated`,
-`AccountInviteRequested` (chưa có tài khoản dùng được); event khác giữ trạng thái, chỉ ghi `idp_error`.
+dùng chung bảng `processed_event` để không xử lý hai lần). Với lỗi mạng, 5xx, 429, worker thử lại ngay tại chỗ (`IDP_SYNC_ATTEMPTS`,
+mặc định 5 lần, chờ nhân đôi từ `IDP_SYNC_RETRY_DELAY_MS`); khi hết lượt, hoặc khi gặp lỗi 4xx của IdP (ví dụ email không hợp lệ), worker ghi
+`idp_error`, ghi audit `ACCOUNT_SYNC_FAILED` rồi ném lỗi để message vào DLQ. Trạng thái chỉ chuyển thành `FAILED` với `EmployeeCreated`,
+`AccountInviteRequested` (chưa có tài khoản dùng được); các event khác giữ nguyên trạng thái và chỉ ghi `idp_error`.
 
 **Web:**
 
-- Hook `useIdleLogout` trong `AuthProvider`: thời gian lấy từ `VITE_IDLE_TIMEOUT_MINUTES` (mặc định 30); nghe `mousemove`,
-  `keydown`, `click`, `scroll`; đồng bộ giữa các tab bằng `BroadcastChannel`; cảnh báo 1 phút trước.
-- `CallbackPage`: bắt lỗi `signinRedirectCallback`, hiện E1, nút "Thử lại" gọi lại `signinRedirect`.
-- Hồ sơ nhân viên (HR): dòng "Tài khoản đăng nhập" trong mục thông tin công việc.
-- Trang `/admin/roles` trong menu "Quản trị" (chỉ ADMIN thấy menu; API vẫn kiểm).
+- Hook `useIdleLogout` nằm trong `AuthProvider`: thời gian được lấy từ `VITE_IDLE_TIMEOUT_MINUTES` (mặc định 30); hook nghe `mousemove`,
+  `keydown`, `click`, `scroll`, đồng bộ giữa các tab bằng `BroadcastChannel` và cảnh báo trước 1 phút.
+- `CallbackPage` bắt lỗi `signinRedirectCallback` và hiện E1; nút "Thử lại" gọi lại `signinRedirect`.
+- Hồ sơ nhân viên (HR) có dòng "Tài khoản đăng nhập" trong mục thông tin công việc.
+- Trang `/admin/roles` nằm trong menu "Quản trị" (chỉ ADMIN thấy menu, nhưng API vẫn kiểm quyền).

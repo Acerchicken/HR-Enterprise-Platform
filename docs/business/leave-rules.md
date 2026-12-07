@@ -1,8 +1,8 @@
 # Business rules – quy trình nghỉ phép
 
-> Phụ lục của [BRD](BRD.md): business rule `BR-nn` của luồng nghỉ phép. Bộ tài liệu: [`docs/README.md`](../README.md).
+> Đây là phụ lục của [BRD](BRD.md), chứa business rule `BR-nn` của luồng nghỉ phép. Mục lục bộ tài liệu nằm ở [`docs/README.md`](../README.md).
 
-Tài liệu này là nơi định nghĩa quy tắc nghiệp vụ `BR-nn` của luồng nghỉ phép. Luồng, API và tiêu chí chấp nhận ở đặc tả [UC3](../features/UC3-create-leave-request/spec.md) và [UC4](../features/UC4-approve-leave-request/spec.md); tình trạng code so với quy tắc ghi ở mục 12 của hai đặc tả đó, không ghi ở đây.
+Tài liệu này là nơi định nghĩa quy tắc nghiệp vụ `BR-nn` của luồng nghỉ phép. Luồng, API và tiêu chí chấp nhận nằm ở đặc tả [UC3](../features/UC3-create-leave-request/spec.md) và [UC4](../features/UC4-approve-leave-request/spec.md); tình trạng code so với quy tắc được ghi ở mục 12 của hai đặc tả đó, không ghi ở đây.
 
 **Thuật ngữ thống nhất:** "quản lý trực tiếp" là người quản lý được ghi trong thông tin tổ chức; "người duyệt thay" là quản lý đang làm việc được HR ghi nhận thay quyền quản lý trực tiếp trong khoảng thời gian xác định (xem BR-06). Cả hai được gọi chung là "người duyệt hợp lệ". CEO là ngoại lệ duy nhất không có quản lý trực tiếp; HR duyệt đơn của CEO theo BR-05.
 
@@ -62,16 +62,16 @@ flowchart TD
     J -. Nhân viên yêu cầu hủy trước ngày bắt đầu .-> K[Quản lý trực tiếp hoặc HR xác nhận; CANCELLED, trả pending theo năm, BR-08]
 ```
 
-Ghi chú: thao tác lặp cùng quyết định trên đơn đã ở trạng thái đích là idempotent, không đổi số dư; quyết định ngược lại bị chặn do xung đột trạng thái (BR-05, BR-11).
+Ghi chú: thao tác lặp lại cùng quyết định trên đơn đã ở trạng thái đích là idempotent, không đổi số dư; quyết định ngược lại bị chặn do xung đột trạng thái (BR-05, BR-11).
 
 ## Quyết định liên quan đã chốt
 
 - **UC2.3 / issue #22:** chỉ người giữ chức danh CEO là gốc duy nhất của sơ đồ và được có `managerId = null`; mọi nhân viên
   khác có đúng một quản lý trực tiếp đang làm việc. HR duyệt đơn của CEO (BR-05).
-- **UC2.2 / issue #21:** `GET /departments/tree` trả toàn bộ cây; UUID dùng cho chi tiết phòng ban và danh sách thành viên.
-- **BR-16 HR duyệt thêm (14/11/2026):** loại phép nào cần HR duyệt thêm ghi ở cột "Cần HR duyệt thêm" của
+- **UC2.2 / issue #21:** `GET /departments/tree` trả toàn bộ cây; UUID được dùng cho chi tiết phòng ban và danh sách thành viên.
+- **BR-16 HR duyệt thêm (14/11/2026):** loại phép nào cần HR duyệt thêm được ghi ở cột "Cần HR duyệt thêm" của
   [danh mục loại phép](leave-types-holidays.md). Claude soạn thay phần chốt của TV2 theo yêu cầu của TV1 (Duong); TV1, TV2 rà lại.
-- **Retention (BR-13)** là mốc nội bộ, HR/pháp chế xác nhận trước production; ngoài MVP, ghi ở SRS mục 8.
+- **Retention (BR-13)** là mốc nội bộ và cần HR/pháp chế xác nhận trước production; phần này nằm ngoài MVP và được ghi ở SRS mục 8.
 
-Tình trạng code so với từng BR: xem mục 12 của [UC3](../features/UC3-create-leave-request/spec.md) và
+Tình trạng code so với từng BR nằm ở mục 12 của [UC3](../features/UC3-create-leave-request/spec.md) và
 [UC4](../features/UC4-approve-leave-request/spec.md).

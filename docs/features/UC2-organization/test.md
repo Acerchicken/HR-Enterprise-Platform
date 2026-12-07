@@ -1,11 +1,11 @@
 # UC2 – Thông tin tổ chức: kiểm thử
 
-> Tiêu chí: [requirements.md](requirements.md). Cách chạy chung, tài khoản mẫu: [README](../README.md#kiểm-thử).
+> Tiêu chí chấp nhận nằm ở [requirements.md](requirements.md). Cách chạy chung và tài khoản mẫu nằm ở [README](../README.md#kiểm-thử).
 
 ## 1. Chiến lược
 
-Rủi ro chính: cây tổ chức sai (vòng, nhiều gốc) làm sai người duyệt đơn ở UC4, và danh bạ lộ người đã nghỉ việc. Unit test kiểm
-thuật toán chặn vòng; e2e kiểm cây, quy tắc một quản lý; ca SEC kiểm quyền tạo, sửa phòng ban.
+Rủi ro chính là cây tổ chức sai (vòng, nhiều gốc) làm sai người duyệt đơn ở UC4, và danh bạ lộ người đã nghỉ việc. Unit test kiểm
+thuật toán chặn vòng; e2e test kiểm cây và quy tắc một quản lý; ca SEC kiểm quyền tạo, sửa phòng ban.
 
 ## 2. Test tự động đã có
 
@@ -55,7 +55,7 @@ thuật toán chặn vòng; e2e kiểm cây, quy tắc một quản lý; ca SEC 
 
 ## 4. Dữ liệu và tài khoản
 
-Seed tạo 28 đơn vị (gốc Công ty mã `HQ`, 6 Trung tâm, các Phòng, 3 Nhóm), một CEO, mỗi nhân viên một dòng "Tuyển mới" trong quá trình công tác. Test tạo phòng ban, nhân viên dùng mã riêng để không trùng seed.
+Seed tạo 28 đơn vị (gốc Công ty mã `HQ`, 6 Trung tâm, các Phòng, 3 Nhóm), một CEO, mỗi nhân viên một dòng "Tuyển mới" trong quá trình công tác. Test tạo phòng ban và nhân viên dùng mã riêng để không trùng seed.
 
 ## 5. Cách chạy
 
@@ -68,8 +68,8 @@ npm run test:e2e
 ## 6. Kiểm thử phi chức năng
 
 - NFR-1.3: tìm đồng nghiệp p95 < 1 s với 2.000 nhân viên, trong load test tuần 11.
-- NFR-1.6: mọi danh sách tối đa 100 dòng (AC-2.1.4).
-- NFR-5.21: giới hạn 20 request tìm kiếm danh bạ (`GET /employees`) mỗi phút cho mỗi người dùng, vượt ngưỡng trả 429 (chống quét danh bạ T-11).
+- NFR-1.6: mọi danh sách có tối đa 100 dòng (AC-2.1.4).
+- NFR-5.21: giới hạn 20 request tìm kiếm danh bạ (`GET /employees`) mỗi phút cho mỗi người dùng; nếu vượt ngưỡng thì API trả 429 (chống quét danh bạ T-11).
 
 ## 7. Ca còn thiếu (TV4)
 

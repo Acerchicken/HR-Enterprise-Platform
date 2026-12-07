@@ -20,7 +20,7 @@
 
 Đăng nhập đã có từ tuần 7 – 9 (ADR-04, ADR-12): web đăng nhập OIDC Authorization Code + PKCE bằng `oidc-client-ts`, token chỉ ở
 `sessionStorage`; API kiểm chữ ký bằng JWKS và đọc được token của cả Keycloak (local) lẫn Cognito (staging). Kế hoạch tuần 10 – 11
-đã giao `infra/idp-hardening` và `infra/idp-mfa` cho TV3. Rà lại ngày 17/11/2026 (trên `dev` sau PR #94) thấy các điểm chưa ai nhận:
+đã giao `infra/idp-hardening` và `infra/idp-mfa` cho TV3. Lần rà lại ngày 17/11/2026 (trên `dev` sau PR #94) cho thấy các điểm chưa ai nhận:
 
 | # | Vấn đề | Ảnh hưởng |
 |---|---|---|
@@ -32,7 +32,7 @@
 | 6 | Cognito không có "hết phiên sau 30 phút không thao tác", không chỉnh được ngưỡng khóa 5 lần | NFR-5.3, NFR-5.5 khác giữa local và staging |
 | 7 | Chưa ghi sự kiện đăng nhập (NFR-5.10, AC-7.4.1) | Không truy được ai đăng nhập lúc nào |
 
-Ràng buộc: managed service cho identity (ADR-00); ngân sách AWS ~50 USD/tháng, biên còn ~3 USD (ADR-12); feature freeze 2/12/2026;
+Các ràng buộc gồm: managed service cho identity (ADR-00); ngân sách AWS ~50 USD/tháng, biên còn ~3 USD (ADR-12); feature freeze 2/12/2026;
 một người code (ADR-11).
 
 **Các giải pháp:**
@@ -62,15 +62,15 @@ lưu mật khẩu, trái NFR-5.1 và là phần dễ sai nhất về bảo mật
 
 1. **Luồng đăng nhập (giữ nguyên, sửa cấu hình).** OIDC Authorization Code + PKCE S256, client public, không client secret trong
    trình duyệt. Trang đăng nhập là của IdP (Cognito Managed Login có logo HRHelper; theme Keycloak), ứng dụng không có form mật khẩu.
-   Sửa trong `infra/idp-hardening`: thêm `/callback` vào `callback_urls`, bỏ `ALLOW_USER_PASSWORD_AUTH` và `ALLOW_USER_SRP_AUTH`
+   Nhánh `infra/idp-hardening` sửa các điểm sau: thêm `/callback` vào `callback_urls`, bỏ `ALLOW_USER_PASSWORD_AUTH` và `ALLOW_USER_SRP_AUTH`
    (chỉ giữ `ALLOW_REFRESH_TOKEN_AUTH`, vì đăng nhập đi qua Managed Login), đặt gói `ESSENTIALS` cho user pool.
 2. **MFA bằng ứng dụng TOTP.**
    - Keycloak (local): luồng đăng nhập có bước OTP có điều kiện (Conditional OTP) bắt với role `hr`, `admin`; nhân viên tự bật.
-     Đúng nguyên văn NFR-5.4, dùng để demo.
+     Cách này đúng nguyên văn NFR-5.4 và được dùng để demo.
    - Cognito (staging): `mfa_configuration = "ON"`, chỉ bật TOTP (không SMS để không tốn tiền và không cần số điện thoại). Mọi tài
      khoản phải đăng ký TOTP ở lần đăng nhập đầu. Staging chỉ có tài khoản demo nên không vướng người dùng thật.
      Cognito chỉ cho đặt `ON` lúc tạo user pool, nên phải khai báo trước lần `apply` đầu tiên (staging tạo T3 24/11).
-   - Chốt câu hỏi số 2 ở SRS mục 8 theo hướng này. Nếu sau này cần đúng "chỉ HR, ADMIN bắt buộc" trên Cognito thì để pool ở
+   - Câu hỏi số 2 ở SRS mục 8 được chốt theo hướng này. Nếu sau này cần đúng "chỉ HR, ADMIN bắt buộc" trên Cognito thì để pool ở
      `OPTIONAL` và API trả `403 MFA_REQUIRED` cho token có nhóm `hr`, `admin` mà tài khoản chưa bật TOTP; việc này để sau freeze.
 3. **Quên mật khẩu: dùng chức năng sẵn có của IdP, không code.** Cognito khôi phục qua email đã xác minh
    (`account_recovery_setting`: `verified_email`), gửi bằng Amazon SES (cùng identity với notification service, ADR-15) thay cho
@@ -81,11 +81,11 @@ lưu mật khẩu, trái NFR-5.1 và là phần dễ sai nhất về bảo mật
      `identity-sync` lọc các event `employee.created`, `employee.terminated`, `employee.reinstated`.
    - Consumer `identity-sync` chạy trong worker của lõi (không phải service mới) gọi Admin API qua interface `IdentityProviderAdmin`
      có hai driver `keycloak` và `cognito`, chọn bằng `IDP_ADMIN_DRIVER` (giống `QUEUE_DRIVER`).
-   - Tạo: Cognito `AdminCreateUser` (email đã xác minh, gửi thư mời kèm mật khẩu tạm 7 ngày, bắt đổi lần đầu); Keycloak tạo user
+   - Khi tạo tài khoản: Cognito gọi `AdminCreateUser` (email đã xác minh, gửi thư mời kèm mật khẩu tạm 7 ngày, bắt đổi lần đầu); Keycloak tạo user
      với `requiredActions` đổi mật khẩu và gửi thư qua `execute-actions-email`.
-   - Nghỉ việc: `AdminDisableUser` và `AdminUserGlobalSignOut` (thu hồi refresh token). Access token còn hạn tối đa 15 phút vẫn bị
+   - Khi nghỉ việc: gọi `AdminDisableUser` và `AdminUserGlobalSignOut` (thu hồi refresh token). Access token còn hạn tối đa 15 phút vẫn bị
      API chặn 403 nhờ kiểm trạng thái `TERMINATED` đã có (FR-1.7).
-   - Mỗi lệnh idempotent; lỗi thì SQS gửi lại, quá 5 lần vào DLQ. Trạng thái đồng bộ lưu ở `iam.user_account.idp_status` để HR
+   - Mỗi lệnh đều idempotent; nếu lỗi thì SQS gửi lại, quá 5 lần thì message vào DLQ. Trạng thái đồng bộ được lưu ở `iam.user_account.idp_status` để HR
      xem và gửi lại lời mời.
    - Quyền tối thiểu: role IAM của worker chỉ có các lệnh `cognito-idp:Admin*` cần dùng, giới hạn theo ARN của user pool.
 5. **Phiên làm việc.** Cognito: access token và ID token 15 phút, refresh token 10 giờ. Phần "30 phút không thao tác" mà Cognito
@@ -112,16 +112,16 @@ lưu mật khẩu, trái NFR-5.1 và là phần dễ sai nhất về bảo mật
 - Local và staging khác nhau ở ba điểm: MFA (theo role và cả pool), ngưỡng khóa (Keycloak 5 lần/15 phút, Cognito tự tăng thời gian
   chờ và không chỉnh được), ghi lần đăng nhập thất bại (Cognito gói Essentials chỉ ghi được lần thành công; xuất log đầy đủ cần gói
   Plus). Giảm thiểu: ghi rõ trong `deploy.md`, ca kiểm thử chạy cả hai môi trường, demo phần khác biệt bằng Keycloak.
-- Vòng đời tài khoản bất đồng bộ: có độ trễ vài giây giữa lúc HR tạo hồ sơ và lúc email mời tới; IdP lỗi thì tài khoản ở
-  `FAILED` để HR gửi lại. Đổi lại API không phụ thuộc IdP khi lưu hồ sơ.
-- Trang đăng nhập của IdP khó chỉnh giao diện bằng form tự làm. Chấp nhận vì ứng dụng không phải giữ mật khẩu.
+- Vòng đời tài khoản bất đồng bộ: có độ trễ vài giây giữa lúc HR tạo hồ sơ và lúc email mời tới; nếu IdP lỗi thì tài khoản ở
+  `FAILED` để HR gửi lại. Đổi lại, API không phụ thuộc IdP khi lưu hồ sơ.
+- Trang đăng nhập của IdP khó chỉnh giao diện bằng form tự làm. Nhóm chấp nhận điều này vì ứng dụng không phải giữ mật khẩu.
 
 **Tiêu chí nghiệm thu:**
 
 - Đăng nhập trên staging bằng 4 tài khoản demo thành công (hết lỗi `redirect_mismatch`); app client không còn `ALLOW_USER_PASSWORD_AUTH`.
 - HR, ADMIN đăng nhập phải nhập mã TOTP ở cả hai môi trường; nhân viên trên Keycloak không bị hỏi nếu chưa tự bật.
-- "Quên mật khẩu" gửi được email và đặt lại được mật khẩu ở cả hai môi trường.
-- HR tạo nhân viên mới thì trong 1 phút người đó nhận email mời và đăng nhập được; cho nghỉ việc thì trong 1 phút không đăng nhập
+- Chức năng "Quên mật khẩu" gửi được email và đặt lại được mật khẩu ở cả hai môi trường.
+- HR tạo nhân viên mới thì trong 1 phút người đó nhận email mời và đăng nhập được; khi HR cho nghỉ việc thì trong 1 phút người đó không đăng nhập
   lại được và refresh token bị thu hồi.
 - `audit.audit_log` có bản ghi đăng nhập thành công (cả hai môi trường) và thất bại (local).
 - Các tiêu chí `AC-8.x.y` trong [`requirements.md`](../../features/UC8-authentication/requirements.md) có ca kiểm thử.
