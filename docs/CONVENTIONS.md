@@ -118,6 +118,21 @@ Ngoài 3 trường hợp này, PR chưa đạt thì được để mở và sử
 > quay lại review trên PR như trên, vì góp ý tách khỏi PR thì mất ngữ cảnh review. Mục "Góp ý review" trong các file tuần 9
 > được giữ lại làm lịch sử, còn góp ý mới ghi trên PR.
 
+### Issue
+
+Nhóm dùng issue trên GitHub để ghi lỗi và việc cần làm, để mỗi PR đều truy được về một yêu cầu.
+
+- Người tạo issue chọn một trong hai mẫu trong `.github/ISSUE_TEMPLATE/`: **Báo lỗi** (`bug.md`) khi hệ thống chạy sai so với tài liệu
+  hoặc ca kiểm thử, và **Việc cần làm** (`task.md`) cho một việc trong kế hoạch tuần. Nhóm không mở issue trống.
+- Tiêu đề có dạng `[UCn] Mô tả ngắn`, ví dụ `[UC4] Duyệt đơn nghỉ trả lỗi 500 khi đơn đã hủy`. Việc không thuộc tính năng nào thì
+  dùng tiền tố theo loại việc như tên nhánh, ví dụ `[infra] Thêm cảnh báo chi phí AWS`.
+- Mỗi issue được gắn ba loại nhãn: nhãn loại (`bug` hoặc `task`), nhãn tính năng (`UC1` → `UC8`) và nhãn người làm (`TV1` → `TV4`).
+  Người tạo issue cũng gán (assign) issue cho tài khoản GitHub của người làm.
+- Báo lỗi phải ghi cách tái hiện, kết quả mong đợi (theo mã AC hoặc ca kiểm thử nếu có), kết quả thực tế và môi trường. Người báo chỉ
+  ghi những gì đã chạy thật, theo mục Quy tắc chung bên dưới.
+- PR giải quyết issue ghi `Closes #n` trong mô tả PR, để GitHub tự đóng issue khi PR được merge. PR chỉ liên quan mà chưa giải quyết
+  xong thì ghi `Refs #n`.
+
 ### Review
 
 | PR của | Người review |
