@@ -16,7 +16,7 @@
 HR đăng tài liệu chính sách (PDF, DOCX) kèm tiêu đề, loại và phạm vi xem: toàn công ty, phòng ban (gồm phòng ban con) hoặc
 vai trò. Nhân viên chỉ thấy và tải tài liệu thuộc phạm vi của mình; tài liệu ngoài phạm vi không lộ ra dưới bất kỳ hình thức
 nào, kể cả tiêu đề hay số lượng. Mỗi lần đăng file mới là một phiên bản mới; phiên bản cũ được giữ. HR ẩn tài liệu thay vì
-xóa.
+xóa tài liệu.
 
 ## 2. Tác nhân và quyền
 
@@ -26,28 +26,28 @@ xóa.
 | HR | Thêm: tạo tài liệu, thêm phiên bản, sửa tiêu đề, loại, phạm vi; ẩn, khôi phục; xem metadata mọi tài liệu ở trang quản lý | Không tự có quyền tải nội dung ngoài phạm vi (DR-03) |
 | ADMIN | Như nhân viên | Không quản lý kho. Tài khoản chỉ có vai trò ADMIN, không gắn hồ sơ (UC8), nhận danh sách rỗng, kể cả tài liệu có phạm vi vai trò `ADMIN` |
 
-Phạm vi xem dùng hai khái niệm của module khác, cùng tính lại ở mỗi request:
+Phạm vi xem dùng hai khái niệm của module khác, và cả hai được tính lại ở mỗi request:
 
 - **Đơn vị** (UC2, ADR-14): `scope.departmentIds` nhận đơn vị mọi loại (`COMPANY`, `CENTER`, `DEPARTMENT`, `TEAM`). Người xem
   khớp khi đơn vị hiện tại của họ là đơn vị đó hoặc đơn vị con cháu. Điều chuyển có ngày hiệu lực (UC2 FR-2.7) chỉ đổi quyền khi
   job áp dụng điều chuyển chạy (tối đa 5 phút sau 0:00 ngày hiệu lực), không đổi lúc HR lên lịch.
 - **Vai trò** (UC8, ADR-10, ADR-18): `EMPLOYEE` là mọi người có hồ sơ đang làm việc; `MANAGER` là người **có cấp dưới trực
-  tiếp**, không phải trưởng, phó đơn vị; `HR`, `ADMIN` là vai trò được cấp trong ứng dụng. Thu hồi HR thì mất quyền xem tài liệu
+  tiếp**, không phải trưởng, phó đơn vị; `HR`, `ADMIN` là vai trò được cấp trong ứng dụng. Khi bị thu hồi HR, người dùng mất quyền xem tài liệu
   phạm vi `HR` ở request kế tiếp.
 
 ## 3. Điều kiện
 
 - **Điều kiện trước:**
   - Người dùng đã đăng nhập.
-  - Kho file đã cấu hình (`STORAGE_*`); nếu chưa, các API đụng tới file (tạo, thêm phiên bản, xác nhận, tải xuống) trả 503.
+  - Kho file đã được cấu hình (`STORAGE_*`); nếu chưa, các API đụng tới file (tạo, thêm phiên bản, xác nhận, tải xuống) trả 503.
     Danh sách và chi tiết vẫn trả 200 vì chỉ đọc database.
-  - Người xem có hồ sơ đang làm việc; nếu không, danh sách rỗng.
+  - Người xem có hồ sơ đang làm việc; nếu không, danh sách trả về rỗng.
 - **Kích hoạt:** HR bấm "Đăng tài liệu" hoặc "Thêm phiên bản"; nhân viên mở "Tài liệu".
 - **Điều kiện sau khi thành công (đăng):**
   - Tài liệu và phiên bản ở trạng thái `READY`, file nằm trong object storage.
-  - Có audit `DOCUMENT_CREATE` hoặc `DOCUMENT_PUBLISH`.
+  - Hệ thống ghi audit `DOCUMENT_CREATE` hoặc `DOCUMENT_PUBLISH`.
   - Phiên bản mới nhất được hiển thị mặc định.
-- **Điều kiện sau khi thất bại:** phiên bản ở `PENDING` (chưa xác nhận) hoặc `REJECTED` (file sai), không hiện với nhân viên.
+- **Điều kiện sau khi thất bại:** phiên bản ở `PENDING` (chưa xác nhận) hoặc `REJECTED` (file sai) và không hiện với nhân viên.
 
 ## 4. Luồng chính: HR đăng tài liệu mới
 
@@ -80,7 +80,7 @@ sequenceDiagram
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f1](flows/flows.html#f1), [g1](flows/flows.html#g1) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f1](flows/flows.html#f1), [g1](flows/flows.html#g1) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: hộp đăng tài liệu: phạm vi, file, tiến độ tải lên*
 
@@ -98,20 +98,20 @@ Chạy từng bước: [f1](flows/flows.html#f1), [g1](flows/flows.html#g1) (m�
 
 - **A1, nhân viên xem và tải (FR-5.2):**
   1. `GET /documents?type=` trả tài liệu trong phạm vi, mới cập nhật trước, có phân trang.
-  2. Mở chi tiết: `GET /documents/{id}`.
-  3. Tải bản mới nhất: `GET /documents/{id}/download`. Tải bản cũ: `GET /documents/{id}/versions/{versionId}/download`.
-  4. Mỗi lần tải, API kiểm lại phạm vi rồi stream file từ storage; không phát link tải (DR-06, ADR-13).
+  2. Để mở chi tiết, client gọi `GET /documents/{id}`.
+  3. Để tải bản mới nhất, client gọi `GET /documents/{id}/download`; để tải bản cũ, client gọi `GET /documents/{id}/versions/{versionId}/download`.
+  4. Mỗi lần tải, API kiểm lại phạm vi rồi stream file từ storage; API không phát link tải (DR-06, ADR-13).
 - **A2, thêm phiên bản (FR-5.3):** HR gọi `POST /documents/{id}/versions`, rồi đi tiếp bước 5–8. Số phiên bản tăng 1, bản cũ
-  giữ nguyên (DR-04).
-- **A3, sửa metadata:** `PATCH /documents/{id}` kèm `version`. Phạm vi mới áp dụng cho mọi phiên bản; người mất quyền không tải
-  được nữa, kể cả bản cũ. Audit `DOCUMENT_UPDATE`.
-- **A4, ẩn và khôi phục (DR-05):** `POST /documents/{id}/hide` và `POST /documents/{id}/restore`. Tài liệu ẩn biến khỏi mọi
-  danh sách, tìm kiếm, tải xuống. Audit `DOCUMENT_HIDE`, `DOCUMENT_RESTORE`.
-- **A5, HR quản lý:** `GET /documents/manage` và `GET /documents/manage/{id}` thấy mọi tài liệu, kể cả đã ẩn, chỉ metadata.
+  được giữ nguyên (DR-04).
+- **A3, sửa metadata:** HR gọi `PATCH /documents/{id}` kèm `version`. Phạm vi mới áp dụng cho mọi phiên bản; người mất quyền không tải
+  được nữa, kể cả bản cũ. Hệ thống ghi audit `DOCUMENT_UPDATE`.
+- **A4, ẩn và khôi phục (DR-05):** HR gọi `POST /documents/{id}/hide` và `POST /documents/{id}/restore`. Tài liệu ẩn biến khỏi mọi
+  danh sách, kết quả tìm kiếm và thao tác tải xuống. Hệ thống ghi audit `DOCUMENT_HIDE`, `DOCUMENT_RESTORE`.
+- **A5, HR quản lý:** qua `GET /documents/manage` và `GET /documents/manage/{id}`, HR thấy mọi tài liệu, kể cả tài liệu đã ẩn, nhưng chỉ ở mức metadata.
 
 **Minh họa luồng thay thế: A1**
 
-Chạy từng bước: [f2](flows/flows.html#f2), [g2](flows/flows.html#g2) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f2](flows/flows.html#f2), [g2](flows/flows.html#g2) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: trang "Tra cứu tài liệu" /documents*
 
@@ -135,7 +135,7 @@ Chạy từng bước: [f2](flows/flows.html#f2), [g2](flows/flows.html#g2) (m�
 
 **Minh họa luồng thay thế: A2**
 
-Chạy từng bước: [f3](flows/flows.html#f3) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f3](flows/flows.html#f3) (mở `flows.html` bằng trình duyệt để xem).
 
 *Sơ đồ f3: thêm phiên bản (A2)*
 
@@ -143,7 +143,7 @@ Chạy từng bước: [f3](flows/flows.html#f3) (mở `flows.html` bằng trìn
 
 **Minh họa luồng thay thế: A3, A4, A5**
 
-Chạy từng bước: [f4](flows/flows.html#f4), [f5](flows/flows.html#f5) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f4](flows/flows.html#f4), [f5](flows/flows.html#f5) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: HR quản lý tài liệu /documents/manage*
 
@@ -175,7 +175,7 @@ Ngoại lệ chung của mọi API không lặp lại ở đây ([error-codes.md
 
 ### 6.1 Ngoại lệ bổ sung (rà 24/11/2026)
 
-Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** chưa đối chiếu, test phải xác nhận; **Chưa đạt** code chưa làm đúng (mục 12); **Đề xuất** cần TV2 chốt nghiệp vụ.
+Phần này được rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** nghĩa là đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** nghĩa là chưa đối chiếu và test phải xác nhận; **Chưa đạt** nghĩa là code chưa làm đúng (mục 12); **Đề xuất** nghĩa là TV2 cần chốt nghiệp vụ.
 
 | Mã | Nhóm | Tình huống | Hệ thống phản hồi | Code |
 |---|---|---|---|---|
@@ -190,7 +190,7 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 
 ## 7. Quy tắc áp dụng
 
-- [DR-01](../../business/document-rules.md) file hợp lệ.
+- [DR-01](../../business/document-rules.md) quy định file hợp lệ.
 - DR-02 phạm vi xem (phép OR, gồm phòng ban con).
 - DR-03 chỉ HR quản lý, DR-04 phiên bản, DR-05 ẩn không xóa.
 - DR-06 quyền đổi ngay khi đổi phòng ban, DR-08 không lộ metadata.
@@ -198,7 +198,7 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
   ngay trong truy vấn SQL.
 - [ADR-18](../../architecture/adr/ADR-18-authorization.md): lớp 1 `@Roles('HR')` ở controller cho thao tác quản lý; lớp 3 điều
   kiện phạm vi trong `WHERE` (`visibleQuery` trong `document.service.ts`). Hàm thuần `canView` trong `document-rules.ts` chỉ dùng
-  cho unit test, nên phải giữ cùng logic với câu SQL (13.3).
+  cho unit test, nên hàm này phải giữ cùng logic với câu SQL (13.3).
 - [ADR-15](../../architecture/adr/ADR-15-service-extraction.md): module document phát event qua outbox chung cho assistant
   service (13.2).
 
@@ -224,9 +224,9 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 
 ### 9.1 Bản vẽ giao diện
 
-Bản vẽ để duyệt bố cục trước khi code (15/11/2026), cùng phong cách với bản vẽ UC1 ở
-[giao diện chung mục 10](../frontend.md#10-bản-vẽ-giao-diện). Nguồn ở [`mockups.html`](../mockups/mockups.html), dữ liệu là người
-mẫu. Ô vàng là ghi chú cho người đọc. Chỗ nào bản vẽ khác chữ trong spec thì chữ đúng.
+Bản vẽ dùng để duyệt bố cục trước khi code (15/11/2026), cùng phong cách với bản vẽ UC1 ở
+[giao diện chung mục 10](../frontend.md#10-bản-vẽ-giao-diện). Nguồn nằm ở [`mockups.html`](../mockups/mockups.html), và dữ liệu là người
+mẫu. Các ô vàng là ghi chú cho người đọc. Chỗ nào bản vẽ khác phần chữ trong spec thì phần chữ là đúng.
 
 **Trang "Tra cứu tài liệu" `/documents`: danh sách (A1) cùng ô tìm và khung trợ lý của UC6**
 
@@ -250,8 +250,8 @@ mẫu. Ô vàng là ghi chú cho người đọc. Chỗ nào bản vẽ khác ch
 
 ### 9.2 Hợp đồng API
 
-Tất cả dưới `/api/v1`, cần đăng nhập. Bảng ghi đúng code hiện tại (PR #64); `docs/openapi.yaml` sinh từ code nhưng chưa có
-schema response cho nhóm này. Lỗi theo dạng chung `{code, message, traceId, fields?}`
+Tất cả API nằm dưới `/api/v1` và cần đăng nhập. Bảng ghi đúng code hiện tại (PR #64); `docs/openapi.yaml` được sinh từ code nhưng chưa có
+schema response cho nhóm này. Lỗi có dạng chung `{code, message, traceId, fields?}`
 ([error-codes.md](../../development/error-codes.md#kho-tài-liệu-document)).
 
 | API | Ai gọi | Vào | Ra | Lỗi |
@@ -271,19 +271,19 @@ schema response cho nhóm này. Lỗi theo dạng chung `{code, message, traceId
 `Version`: `{id, versionNo, fileName, contentType, sizeBytes, status, createdAt}`.
 
 **Audit** (`entityType = document`, [UC7 spec](../UC7-audit-log/spec.md)): `DOCUMENT_CREATE` (`changedFields`: tiêu đề, loại,
-phạm vi), `DOCUMENT_PUBLISH` (số phiên bản, tên file), `DOCUMENT_UPDATE` (trường đổi), `DOCUMENT_HIDE`, `DOCUMENT_RESTORE`. Thêm
-phiên bản chưa ghi audit cho tới khi xác nhận; phiên bản bị `REJECTED` không ghi audit. Tải xuống không ghi audit (tài liệu chính
+phạm vi), `DOCUMENT_PUBLISH` (số phiên bản, tên file), `DOCUMENT_UPDATE` (trường đổi), `DOCUMENT_HIDE`, `DOCUMENT_RESTORE`. Thao tác thêm
+phiên bản chưa ghi audit cho tới khi xác nhận; phiên bản bị `REJECTED` không ghi audit. Thao tác tải xuống không ghi audit (vì tài liệu chính
 sách không phải dữ liệu nhạy cảm).
 
 Lỗi 400 ở service có `fields` theo tên trường của request (`scope`, `scope.departmentIds`, `fileName`, `contentType`,
-`sizeBytes`), helper chung `common/field-error.ts`.
+`sizeBytes`) và dùng helper chung `common/field-error.ts`.
 
-**Event:** chưa có. Thiết kế ở 13.2.
+**Event:** chưa có; thiết kế nằm ở 13.2.
 
 ### 9.3 Sơ đồ luồng
 
-Bấm "Chạy" để xem từng bước: [`flows/flows.html`](flows/flows.html) (tải về hoặc mở từ repo đã clone). Ảnh PNG nằm cùng thư mục,
-xuất lại bằng `flows/render.js` (Playwright) hoặc `flows/render.ps1` (Edge, Windows). Đánh chỉ mục tài liệu cho trợ lý ở
+Bấm "Chạy" để xem từng bước: [`flows/flows.html`](flows/flows.html) (tải về hoặc mở từ repo đã clone). Ảnh PNG nằm cùng thư mục và được
+xuất lại bằng `flows/render.js` (Playwright) hoặc `flows/render.ps1` (Edge, Windows). Phần đánh chỉ mục tài liệu cho trợ lý nằm ở
 [UC6 mục 9.3](../UC6-policy-assistant/spec.md#93-sơ-đồ-luồng).
 
 | Luồng | Sơ đồ |
@@ -302,12 +302,12 @@ xuất lại bằng `flows/render.js` (Playwright) hoặc `flows/render.ps1` (Ed
 - NFR-5.19: bucket chặn public. URL tải lên hết hạn sau 10 phút, đủ để tải file 20 MiB trên mạng chậm; tải xuống không dùng
   presigned URL (ADR-13). SRS 1.6 đã sửa NFR-5.19 cho khớp (22/11).
 - NFR-5.23: kiểm loại file theo nội dung.
-- NFR-3.4: storage lỗi không ảnh hưởng chức năng khác (kịch bản lỗi trong SRS mục 6.14).
-- Đánh đổi của ADR-13: tải xuống tốn băng thông API. Đo khi load test tuần 11.
+- NFR-3.4: lỗi storage không ảnh hưởng chức năng khác (kịch bản lỗi trong SRS mục 6.14).
+- Đánh đổi của ADR-13 là thao tác tải xuống tốn băng thông API; nhóm đo điều này khi load test tuần 11.
 
 ## 11. Kiểm thử
 
-Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [test.md](test.md). Cách triển khai: [deploy.md](deploy.md).
+Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu nằm ở [test.md](test.md). Cách triển khai nằm ở [deploy.md](deploy.md).
 
 ## 12. Hiện trạng và việc còn lại
 
@@ -328,8 +328,8 @@ Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [te
 
 ### 13.1 Giao diện
 
-> Đã làm ngày 22/11/2026. Khác đề xuất ban đầu: đăng, sửa, thêm phiên bản là **hộp thoại** trên `/documents/manage` theo bản vẽ
-> uc5-upload, không có trang `/documents/manage/new`, `/documents/manage/:id`. Code: `frontend/src/pages/documents/`,
+> Phần này đã làm ngày 22/11/2026. Điểm khác đề xuất ban đầu là đăng, sửa, thêm phiên bản là **hộp thoại** trên `/documents/manage` theo bản vẽ
+> uc5-upload, không có trang `/documents/manage/new`, `/documents/manage/:id`. Code nằm ở `frontend/src/pages/documents/`,
 > `frontend/src/api/documents.ts`; tải lên, tải về dùng chung `frontend/src/api/transfer.ts` với file hồ sơ UC1.
 
 | Màn hình | Ai | Nội dung | API |
@@ -340,16 +340,16 @@ Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [te
 | Hộp "Đăng tài liệu" | HR | Tiêu đề, loại, phạm vi (toàn công ty / đơn vị chọn theo cây / vai trò), chọn file. Kiểm đuôi và dung lượng ngay ở trình duyệt; thanh tiến độ khi PUT; xác nhận tự động khi PUT xong. Tải lên lỗi sau khi đã tạo tài liệu thì bấm lại sẽ thêm phiên bản cho chính tài liệu đó | `POST /documents`, PUT presigned URL, `POST …/confirm` |
 | Hộp "Sửa thông tin, phạm vi", "Thêm phiên bản" | HR | Sửa tiêu đề, loại, phạm vi (gửi `version`); thêm phiên bản chỉ có phần file; ẩn, khôi phục có hộp xác nhận | `PATCH /documents/{id}`, `POST …/versions`, `POST …/hide`, `POST …/restore` |
 
-Lỗi khi tải lên: PUT thất bại hoặc URL hết hạn (sau 10 phút) thì giao diện báo "Tải lên không thành công" và cho tạo phiên bản
+Lỗi khi tải lên: nếu PUT thất bại hoặc URL hết hạn (sau 10 phút) thì giao diện báo "Tải lên không thành công" và cho tạo phiên bản
 mới; phiên bản cũ ở `PENDING` được bỏ lại (ADR-13).
 
-Theo giao diện chung: trang `/documents` mở từ ô "Tra cứu tài liệu" ở trang chủ, không đặt trên nav bar (UC6, quyết định
-14/11); `/documents/manage` nằm trong nhóm của HR. Phạm vi đơn vị chọn trong danh sách đơn vị của UC2 (`GET /departments`, chỉ
-`ACTIVE`, xếp và thụt lề theo cây). Ô chọn vai trò ghi chú `MANAGER` là "người có cấp dưới trực tiếp" (D4). Không có xem trước, chỉ có nút tải (D5).
+Theo giao diện chung, trang `/documents` mở từ ô "Tra cứu tài liệu" ở trang chủ, không đặt trên nav bar (UC6, quyết định
+14/11); `/documents/manage` nằm trong nhóm của HR. Phạm vi đơn vị được chọn trong danh sách đơn vị của UC2 (`GET /departments`, chỉ
+`ACTIVE`, xếp và thụt lề theo cây). Ô chọn vai trò ghi chú `MANAGER` là "người có cấp dưới trực tiếp" (D4). Trang không có xem trước, chỉ có nút tải (D5).
 
 ### 13.2 Event cho trợ lý (ADR-15)
 
-> Tên mục giữ nguyên để không gãy link. Từ 22/11/2026 consumer là **assistant service** của trợ lý UC6 (ADR-16); UC6 không còn
+> Tên mục được giữ nguyên để không gãy link. Từ 22/11/2026 consumer là **assistant service** của trợ lý UC6 (ADR-16); UC6 không còn
 > tìm tài liệu theo từ khóa.
 
 Assistant service của UC6 không đọc schema `document`, nên phải nhận đủ dữ liệu qua event. Module document ghi event vào
@@ -366,14 +366,14 @@ publisher. Code: `backend/src/modules/document/document-events.ts` (`feat/assist
 
 - Assistant service giữ bản sao **phạm vi của tài liệu**, không giữ đơn vị của nhân viên; khi tìm, API tính đơn vị, vai trò hiện
   tại của người dùng rồi gửi kèm (ADR-15 mục 2), nên DR-06 vẫn có hiệu lực ngay.
-- Phạm vi trong event là phạm vi **sau** thay đổi, gửi cả bộ: consumer ghi đè, không cần ghép. Thứ tự giữ theo `id` outbox.
+- Phạm vi trong event là phạm vi **sau** thay đổi và được gửi cả bộ: consumer ghi đè, không cần ghép. Thứ tự được giữ theo `id` outbox.
 - Thao tác không đổi gì (xác nhận lại bản `READY`, `PATCH` không đổi trường nào) không phát event.
 - Tài liệu đã `READY` trước khi có event (dữ liệu tuần 10, 11) cần lệnh đồng bộ một lần: ghi `DocumentPublished` cho bản
   `READY` mới nhất của mọi tài liệu, rồi `DocumentHidden` cho tài liệu đã ẩn: `npm run assistant:sync` (local) hoặc
   `node dist/database/sync-document-events.js` (container API). Chạy lại an toàn.
-- Không gửi email cho event tài liệu (D2): notification service nhận event nhưng bỏ qua loại `document.*`.
+- Hệ thống không gửi email cho event tài liệu (D2): notification service nhận event nhưng bỏ qua loại `document.*`.
 
-Lệch với UC6 ghi ngày 22/11 đã sửa ngày 23/11 (nhánh `docs/adr-16-policy-assistant`): index nằm ở schema `assistant` của
+Điểm lệch với UC6 ghi ngày 22/11 đã được sửa ngày 23/11 (nhánh `docs/adr-16-policy-assistant`): index nằm ở schema `assistant` của
 assistant service ([UC6 spec 13.1](../UC6-policy-assistant/spec.md#131-dữ-liệu-schema-assistant)), không thêm cột vào
 `document.document_version`.
 

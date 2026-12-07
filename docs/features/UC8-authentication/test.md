@@ -1,16 +1,16 @@
 # UC8 – Đăng nhập và tài khoản: kiểm thử
 
-> Tiêu chí: [`requirements.md`](requirements.md). Cách chạy chung: [README](../README.md#kiểm-thử).
+> Tiêu chí chấp nhận nằm ở [`requirements.md`](requirements.md). Cách chạy chung nằm ở [README](../README.md#kiểm-thử).
 
 ## 1. Chiến lược
 
-- **Unit:** đọc claim Keycloak và Cognito, driver `IdentityProviderAdmin` (mock SDK, mock HTTP), consumer `identity-sync`
+- **Unit:** test đọc claim Keycloak và Cognito, driver `IdentityProviderAdmin` (mock SDK, mock HTTP), consumer `identity-sync`
   idempotent, hook tự đăng xuất.
-- **e2e (API):** gắn tài khoản theo `sub` và email đã xác minh, 401, 403 khi `TERMINATED`, API gửi lại lời mời chỉ HR; token có
-  nhóm `hr` nhưng database không thì 403; API cấp, thu hồi vai trò (mỗi lỗi E10 → E14 một ca; audit; outbox có event).
-- **Tay, cả hai môi trường:** mọi phần chạy trên trang của IdP (đăng nhập, khóa, quên mật khẩu, MFA) vì không tự động hóa được dễ
-  dàng. Chạy trên local và staging, ghi môi trường vào biên bản.
-- **Rủi ro chính:** cấu hình khác nhau giữa Keycloak và Cognito (ADR-17 mục Trade-off); gắn nhầm tài khoản theo email chưa xác
+- **e2e (API):** test gắn tài khoản theo `sub` và email đã xác minh, lỗi 401, lỗi 403 khi `TERMINATED`, API gửi lại lời mời chỉ cho HR; token có
+  nhóm `hr` nhưng database không cấp thì API trả 403; API cấp, thu hồi vai trò (mỗi lỗi E10 → E14 có một ca; có audit; outbox có event).
+- **Tay, cả hai môi trường:** mọi phần chạy trên trang của IdP (đăng nhập, khóa, quên mật khẩu, MFA) được kiểm tay vì khó tự động
+  hóa. Người kiểm chạy trên local và staging, rồi ghi môi trường vào biên bản.
+- **Rủi ro chính** gồm cấu hình khác nhau giữa Keycloak và Cognito (ADR-17 mục Trade-off); gắn nhầm tài khoản theo email chưa xác
   minh (T-02); tài khoản người nghỉ việc vẫn mở.
 
 ## 2. Test tự động đã có
@@ -52,23 +52,23 @@
 
 ## 4. Dữ liệu và tài khoản
 
-`employee@hr.local`, `manager@hr.local`, `hr@hr.local`, `admin@hr.local`. Local mật khẩu `Passw0rd!` (đạt NFR-5.2); staging lấy từ
-Secrets Manager. Cần một ứng dụng TOTP (Google Authenticator, Microsoft Authenticator) cho tài khoản HR, ADMIN. Nhân viên thử tạo
-mới dùng email đã xác minh trên SES khi chạy staging.
+Các tài khoản dùng để kiểm thử là `employee@hr.local`, `manager@hr.local`, `hr@hr.local`, `admin@hr.local`. Trên local, mật khẩu là `Passw0rd!` (đạt NFR-5.2); trên staging, mật khẩu được lấy từ
+Secrets Manager. Người kiểm cần một ứng dụng TOTP (Google Authenticator, Microsoft Authenticator) cho tài khoản HR, ADMIN. Nhân viên thử tạo
+mới phải dùng email đã xác minh trên SES khi chạy staging.
 
 ## 5. Cách chạy
 
-Unit, e2e theo README chung. Ca tay: local `docker compose up -d --build`, Mailpit ở `http://localhost:8025`; staging theo
+Unit và e2e chạy theo README chung. Với ca tay, local chạy bằng `docker compose up -d --build`, Mailpit nằm ở `http://localhost:8025`; staging làm theo
 [`deploy.md`](deploy.md) mục 5.
 
 ## 6. Kiểm thử phi chức năng
 
-- NFR-5.7: mở DevTools, token chỉ trong `sessionStorage`, không có trong `localStorage`, URL sau `/callback`.
-- NFR-5.5: giải mã access token, `exp - iat` = 900 giây.
-- AC-8.3.1: đo thời gian từ lúc HR lưu tới lúc thư mời tới (≤ 1 phút).
+- NFR-5.7: mở DevTools và kiểm token chỉ nằm trong `sessionStorage`, không có trong `localStorage` hay URL sau `/callback`.
+- NFR-5.5: giải mã access token và kiểm `exp - iat` = 900 giây.
+- AC-8.3.1: đo thời gian từ lúc HR lưu tới lúc thư mời tới (phải ≤ 1 phút).
 
 ## 7. Ca còn thiếu (TV4)
 
-Toàn bộ ca tay ở mục 3 cột "Chưa", nhánh `docs/test-cases-uc8` (tuần 12). Ca MFA, khóa, tự đăng ký đã giao ở
-`docs/security-test-cases-week11` thì dẫn chiếu sang, không viết lại.
-- Ngoại lệ bổ sung [spec mục 6.1](spec.md#61-ngoại-lệ-bổ-sung-rà-24112026) (E15 → E21): mỗi mã ít nhất một ca e2e hoặc unit. ca của E16, E17, E20 xác nhận code đã đúng, sai thì chuyển sang "Chưa đạt" trong spec.
+TV4 cần viết toàn bộ ca tay đang ở cột "Chưa" của mục 3, trên nhánh `docs/test-cases-uc8` (tuần 12). Các ca MFA, khóa, tự đăng ký đã giao ở
+`docs/security-test-cases-week11` thì chỉ dẫn chiếu sang, không viết lại.
+- Ngoại lệ bổ sung [spec mục 6.1](spec.md#61-ngoại-lệ-bổ-sung-rà-24112026) (E15 → E21): mỗi mã có ít nhất một ca e2e hoặc unit. Ca của E16, E17, E20 xác nhận code đã đúng; nếu sai thì chuyển sang "Chưa đạt" trong spec.

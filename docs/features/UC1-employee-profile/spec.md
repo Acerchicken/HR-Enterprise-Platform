@@ -16,21 +16,21 @@
 Mỗi nhân viên có một hồ sơ duy nhất trên hệ thống, thay cho các file Excel và hồ sơ giấy. Trang hồ sơ chia thành các nhóm
 giống ứng dụng HR di động: đầu trang, Thông tin cá nhân, Công việc, Tài chính, Phúc lợi, Khác (mục 9.1).
 
-Ai được xem gì phụ thuộc quan hệ với chủ hồ sơ:
+Việc ai được xem gì phụ thuộc vào quan hệ với chủ hồ sơ:
 
 - Người khác (không phải HR, không phải quản lý trực tiếp) chỉ thấy thông tin danh bạ: mã, họ tên, ảnh, chức danh, phòng ban,
-  quản lý trực tiếp, số điện thoại, email công ty. Không thấy địa chỉ, ngày sinh.
+  quản lý trực tiếp, số điện thoại, email công ty. Họ không thấy địa chỉ, ngày sinh.
 - Quản lý trực tiếp thấy thêm thông tin cá nhân và công việc.
 - Chủ hồ sơ thấy toàn bộ hồ sơ của mình; lương, số tài khoản chỉ hiện khi bấm biểu tượng mắt.
 - HR thấy toàn bộ mọi hồ sơ. Mỗi lần xem trường nhạy cảm đều ghi audit.
 
-Thông tin chia làm hai loại theo người nhập:
+Thông tin được chia làm hai loại theo người nhập:
 
 - **Nhân viên đề xuất, HR xác nhận:** điện thoại, địa chỉ, người liên hệ khẩn cấp, thân nhân và người phụ thuộc, chuyên môn
   và bằng cấp, tài khoản ngân hàng, nơi khám chữa bệnh ban đầu, ảnh đại diện, CV. Nhân viên tự sửa trên form và tải file kèm,
-  nhưng bấm "Gửi yêu cầu" chỉ tạo một **yêu cầu cập nhật**. HR so giá trị cũ và mới, đối chiếu giấy tờ; đúng thì duyệt và dữ
-  liệu mới được ghi vào hồ sơ, sai thì từ chối kèm lý do. Mọi bước đều ghi nhật ký.
-- **HR quản lý:** thông tin tổ chức, hợp đồng, lương, bảo hiểm, phụ cấp, khen thưởng kỷ luật. Nhân viên chỉ xem.
+  nhưng bấm "Gửi yêu cầu" chỉ tạo một **yêu cầu cập nhật**. HR so giá trị cũ và mới, đối chiếu giấy tờ; nếu đúng thì HR duyệt và dữ
+  liệu mới được ghi vào hồ sơ, nếu sai thì HR từ chối kèm lý do. Mọi bước đều được ghi nhật ký.
+- **HR quản lý:** thông tin tổ chức, hợp đồng, lương, bảo hiểm, phụ cấp, khen thưởng kỷ luật. Nhân viên chỉ được xem.
 
 Mọi thao tác ghi và tải file có giới hạn tần suất và hạn mức để chống spam, chống cào dữ liệu.
 
@@ -66,16 +66,16 @@ Mục nào chưa làm vẫn hiện trên trang với tiêu đề màu đỏ, đ�
   - HR mở "Yêu cầu cập nhật hồ sơ".
   - HR bấm "Thêm nhân viên" hoặc "Sửa hồ sơ".
 - **Điều kiện sau khi thành công:**
-  - Nhân viên gửi: yêu cầu `PENDING` được lưu, hồ sơ chưa đổi.
-  - HR duyệt hoặc HR sửa trực tiếp: dữ liệu được ghi; `version` của hồ sơ (trường chính) hoặc của dòng (các mục) tăng 1 sau mọi
+  - Khi nhân viên gửi: yêu cầu `PENDING` được lưu, hồ sơ chưa đổi.
+  - Khi HR duyệt hoặc HR sửa trực tiếp: dữ liệu được ghi; `version` của hồ sơ (trường chính) hoặc của dòng (các mục) tăng 1 sau mọi
     lần ghi, kể cả khi chỉ đổi trường nhạy cảm.
   - Trường nhạy cảm được mã hóa trước khi lưu.
-  - Có đúng một bản ghi audit cho thao tác, ghi cùng giao dịch, theo quy tắc ở mục 7.
-  - Thao tác file: object trên storage và bản ghi file khớp trạng thái (`READY`, `REJECTED`, `DELETED`).
-- **Điều kiện sau khi thất bại:** dữ liệu và `version` giữ nguyên, không có audit nghiệp vụ. File bị từ chối thì object bị xóa.
+  - Hệ thống ghi đúng một bản ghi audit cho thao tác, trong cùng giao dịch, theo quy tắc ở mục 7.
+  - Với thao tác file, object trên storage và bản ghi file khớp trạng thái (`READY`, `REJECTED`, `DELETED`).
+- **Điều kiện sau khi thất bại:** dữ liệu và `version` giữ nguyên, hệ thống không ghi audit nghiệp vụ. Nếu file bị từ chối thì object bị xóa.
 - **Nghỉ việc:** khi hồ sơ chuyển `TERMINATED`, người đó không dùng được hệ thống nữa: HR khóa tài khoản ở identity provider
   trong ngày, và API từ chối mọi request của tài khoản gắn với hồ sơ `TERMINATED` (kể cả khi token cũ còn hạn). Hồ sơ, file và
-  nhật ký vẫn giữ để HR tra cứu.
+  nhật ký vẫn được giữ để HR tra cứu.
 
 ## 4. Luồng chính
 
@@ -96,7 +96,7 @@ bước: bấm "Chạy", hoặc dùng phím ← → để lùi, tiến; bấm v�
 | Trạng thái yêu cầu cập nhật | 4.2, 4.7, E19 → E21 | [uc1-g2.png](flows/uc1-g2.png) |
 | Trạng thái file hồ sơ | 4.3, 4.7, E12, E13 | [uc1-g3.png](flows/uc1-g3.png) |
 
-Sơ đồ vẽ theo spec (hành vi đúng), không theo code; phần code chưa đạt xem mục 12. Sửa luồng ở mục 4 → 7 thì sửa biến `FLOWS`
+Sơ đồ được vẽ theo spec (hành vi đúng), không theo code; phần code chưa đạt được ghi ở mục 12. Khi sửa luồng ở mục 4 → 7, người làm sửa biến `FLOWS`
 trong `flows.html` rồi xuất lại ảnh: trên Windows chạy
 `powershell -ExecutionPolicy Bypass -File docs/features/UC1-employee-profile/flows/render.ps1` (dùng Edge, không cần cài gì);
 máy có Playwright chạy `node docs/features/UC1-employee-profile/flows/render.js`.
@@ -113,7 +113,7 @@ máy có Playwright chạy `node docs/features/UC1-employee-profile/flows/render
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f1](flows/flows.html#f1), [g1](flows/flows.html#g1) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f1](flows/flows.html#f1), [g1](flows/flows.html#g1) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: popup hồ sơ dạng ngăn bên phải (máy tính)*
 
@@ -137,7 +137,7 @@ Chạy từng bước: [f1](flows/flows.html#f1), [g1](flows/flows.html#g1) (m�
 
 ### 4.2 Nhân viên gửi yêu cầu cập nhật (FR-1.9)
 
-Ví dụ: thêm người liên hệ khẩn cấp. Sửa, xóa dòng và sửa điện thoại, địa chỉ đi cùng luồng.
+Ví dụ dưới đây là thêm người liên hệ khẩn cấp. Việc sửa, xóa dòng và sửa điện thoại, địa chỉ cũng đi theo luồng này.
 
 | Bước | Tác nhân | Hệ thống |
 |---|---|---|
@@ -151,7 +151,7 @@ Ví dụ: thêm người liên hệ khẩn cấp. Sửa, xóa dòng và sửa đ
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f2](flows/flows.html#f2), [g2](flows/flows.html#g2) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f2](flows/flows.html#f2), [g2](flows/flows.html#g2) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: trang con và form gửi yêu cầu*
 
@@ -167,7 +167,7 @@ Chạy từng bước: [f2](flows/flows.html#f2), [g2](flows/flows.html#g2) (m�
 
 ### 4.3 Nhân viên tải file lên hồ sơ (FR-1.10)
 
-Ví dụ: tải CV. File bằng cấp, giấy tờ người phụ thuộc gắn vào một dòng (`itemId`); CV, ảnh đại diện gắn vào mục.
+Ví dụ dưới đây là tải CV. File bằng cấp, giấy tờ người phụ thuộc được gắn vào một dòng (`itemId`); CV, ảnh đại diện được gắn vào mục.
 
 | Bước | Tác nhân | Hệ thống |
 |---|---|---|
@@ -183,12 +183,12 @@ Ví dụ: tải CV. File bằng cấp, giấy tờ người phụ thuộc gắn 
 | 10 | | File `PENDING_REVIEW` (chỉ chủ hồ sơ và HR thấy); ghi audit `PROFILE_FILE_UPLOAD` (mã file, mục, loại, dung lượng, SHA-256; không có tên file gốc). File chỉ `READY` khi HR duyệt yêu cầu có kèm file (luồng 4.7); file không gắn vào yêu cầu nào trong 24 giờ thì bị xóa |
 | 11 | Thấy file trong khung yêu cầu, bấm "Gửi yêu cầu" | Trả file; nhân viên gửi yêu cầu như luồng 4.2 kèm mã file |
 
-Tải xuống: `GET /employees/{id}/files/{fileId}/download`, API kiểm quyền rồi stream. Nhân viên muốn xóa file thì gửi yêu cầu
+Để tải xuống, client gọi `GET /employees/{id}/files/{fileId}/download`; API kiểm quyền rồi stream file. Nhân viên muốn xóa file thì gửi yêu cầu
 xóa (luồng 4.2, thao tác `DELETE`); HR xóa trực tiếp bằng `DELETE /employees/{id}/files/{fileId}`.
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f3](flows/flows.html#f3), [g3](flows/flows.html#g3) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f3](flows/flows.html#f3), [g3](flows/flows.html#g3) (mở `flows.html` bằng trình duyệt để xem).
 
 *Sơ đồ f3: tải file lên hồ sơ (4.3, A8)*
 
@@ -212,7 +212,7 @@ Chạy từng bước: [f3](flows/flows.html#f3), [g3](flows/flows.html#g3) (m�
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f6](flows/flows.html#f6) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f6](flows/flows.html#f6) (mở `flows.html` bằng trình duyệt để xem).
 
 *Sơ đồ f6: HR tạo hồ sơ (4.4, A3)*
 
@@ -225,13 +225,13 @@ Chạy từng bước: [f6](flows/flows.html#f6) (mở `flows.html` bằng trìn
 | 1 | HR mở hồ sơ, bấm biểu tượng mắt ở một giá trị nhạy cảm | Gọi `GET /employees/{id}?include=sensitive`. Chỉ gọi khi bấm; mở hồ sơ hay mở form sửa không tự tải giá trị nhạy cảm |
 | 2 | | Kiểm giới hạn tần suất xem nhạy cảm; kiểm vai trò; giải mã; ghi audit `VIEW_SENSITIVE` |
 | 3 | HR bấm "Sửa hồ sơ", đổi trường bất kỳ, bấm Lưu. Trường nhạy cảm để trống nghĩa là giữ nguyên | Gửi `PATCH /employees/{id}` kèm `version`, chỉ gửi trường đã đổi |
-| 4 | | Kiểm `version`, kiểm quy tắc quản lý nếu đổi `managerId`, mã hóa trường nhạy cảm. Khi đã có điều chuyển (UC2 FR-2.7): `departmentId`, `positionId`, `managerId` không sửa ở đây mà qua nút "Điều chuyển" (UC2 luồng 4.4); gửi các trường này thì trả 400 (UC2 AC-2.7.7) |
+| 4 | | Kiểm `version`, kiểm quy tắc quản lý nếu đổi `managerId`, mã hóa trường nhạy cảm. Khi đã có điều chuyển (UC2 FR-2.7): `departmentId`, `positionId`, `managerId` không sửa ở đây mà qua nút "Điều chuyển" (UC2 luồng 4.4); gửi các trường này thì API trả 400 (UC2 AC-2.7.7) |
 | 5 | | Lưu, tăng `version`, ghi audit `UPDATE` theo nhóm trường (mục 7) |
 | 6 | Với mục HR quản lý (hợp đồng, lương theo thời gian, BHXH…): HR thêm, sửa dòng như luồng 4.2, tải file như luồng 4.3 | Như 4.2, 4.3; `source = HR`; nhân viên không sửa, không xóa được |
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f5](flows/flows.html#f5) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f5](flows/flows.html#f5) (mở `flows.html` bằng trình duyệt để xem).
 
 *Sơ đồ f5: HR xem nhạy cảm, sửa hồ sơ (4.5, A2, A4, A9)*
 
@@ -247,7 +247,7 @@ Chạy từng bước: [f5](flows/flows.html#f5) (mở `flows.html` bằng trìn
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f7](flows/flows.html#f7) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f7](flows/flows.html#f7) (mở `flows.html` bằng trình duyệt để xem).
 
 *Sơ đồ f7: xem lịch sử thay đổi (4.6)*
 
@@ -267,7 +267,7 @@ Chạy từng bước: [f7](flows/flows.html#f7) (mở `flows.html` bằng trìn
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f4](flows/flows.html#f4) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f4](flows/flows.html#f4) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: trang "Việc cần duyệt", tab "Sửa hồ sơ"*
 
@@ -281,23 +281,23 @@ Chạy từng bước: [f4](flows/flows.html#f4) (mở `flows.html` bằng trìn
 
 - **A1 (từ 4.1 bước 1):** người dùng mở hồ sơ của người khác qua danh bạ. Hệ thống trả mức danh bạ, hoặc mức QL nếu người gọi
   là quản lý trực tiếp hoặc gián tiếp (AC-1.1.4), hoặc toàn bộ nếu là HR. `sections` chỉ liệt kê mục người gọi được xem.
-- **A2 (từ 4.5 bước 3):** client không gửi `version`. Hệ thống từ chối (E9), không ghi đè.
-- **A3 (từ 4.4 bước 4):** chức danh là CEO. Cho phép không có quản lý; chỉ được có một CEO đang làm việc.
+- **A2 (từ 4.5 bước 3):** client không gửi `version`. Hệ thống từ chối (E9) và không ghi đè.
+- **A3 (từ 4.4 bước 4):** chức danh là CEO. Hệ thống cho phép hồ sơ không có quản lý; chỉ được có một CEO đang làm việc.
 - **A4 (từ 4.5 bước 3), HR chuyển nhân viên sang `TERMINATED`:** nếu người đó còn cấp dưới đang làm việc, hệ thống từ chối
-  (E10) và yêu cầu HR chuyển các cấp dưới sang quản lý khác trước. Đơn nghỉ `SUBMITTED` người đó đang chờ duyệt chuyển sang
+  (E10) và yêu cầu HR chuyển các cấp dưới sang quản lý khác trước. Các đơn nghỉ `SUBMITTED` đang chờ người đó duyệt được chuyển sang
   quản lý mới theo BR-05.
-- **A5 (từ 4.7 bước 5), HR duyệt yêu cầu đổi tài khoản ngân hàng:** ngoài email báo xử lý, ghi một event outbox để gửi email
+- **A5 (từ 4.7 bước 5), HR duyệt yêu cầu đổi tài khoản ngân hàng:** ngoài email báo xử lý, hệ thống ghi một event outbox để gửi email
   tới email công ty của chủ hồ sơ: "Thông tin tài khoản ngân hàng trên HRHelper vừa thay đổi. Nếu không phải bạn yêu cầu, hãy
   báo HR." Email không chứa số tài khoản (BR-15 áp dụng tương tự).
-- **A6 (từ 4.2 bước 4), thân nhân là người phụ thuộc:** bắt buộc mã số thuế hoặc CCCD của người đó và ngày bắt đầu giảm trừ;
+- **A6 (từ 4.2 bước 4), thân nhân là người phụ thuộc:** nhân viên bắt buộc nhập mã số thuế hoặc CCCD của người đó và ngày bắt đầu giảm trừ;
   sau khi duyệt, mục "Thông tin thuế TNCN" đếm số người phụ thuộc đang hiệu lực.
-- **A7 (từ 4.2 bước 2), gửi lại cùng `Idempotency-Key`:** trả lại yêu cầu đã tạo, không tạo yêu cầu mới, không ghi audit lần hai.
-- **A8 (từ 4.3 bước 2), HR tải file lên hồ sơ nhân viên** (hợp đồng, quyết định): file `READY` ngay, có `uploadedBy` là HR;
-  nhân viên xem, tải được nhưng không đề xuất xóa được.
-- **A9 (từ 4.5), HR sửa trực tiếp:** HR sửa hồ sơ hoặc mục thì ghi thẳng, không qua yêu cầu; nếu trường đó đang có yêu cầu
+- **A7 (từ 4.2 bước 2), gửi lại cùng `Idempotency-Key`:** hệ thống trả lại yêu cầu đã tạo, không tạo yêu cầu mới và không ghi audit lần hai.
+- **A8 (từ 4.3 bước 2), HR tải file lên hồ sơ nhân viên** (hợp đồng, quyết định): file chuyển `READY` ngay, có `uploadedBy` là HR;
+  nhân viên xem và tải được nhưng không đề xuất xóa được.
+- **A9 (từ 4.5), HR sửa trực tiếp:** khi HR sửa hồ sơ hoặc mục, dữ liệu được ghi thẳng, không qua yêu cầu; nếu trường đó đang có yêu cầu
   `PENDING` của nhân viên thì yêu cầu đó sẽ bị 409 khi duyệt (E19) và HR từ chối hoặc nhân viên gửi lại.
-- **A10 (từ 4.7 bước 1), yêu cầu quá hạn:** yêu cầu chờ quá 2 ngày làm việc có nhãn "Quá hạn" và đứng đầu danh sách; không tự
-  duyệt, không tự hủy.
+- **A10 (từ 4.7 bước 1), yêu cầu quá hạn:** yêu cầu chờ quá 2 ngày làm việc có nhãn "Quá hạn" và đứng đầu danh sách; hệ thống không tự
+  duyệt và không tự hủy yêu cầu.
 
 ## 6. Ngoại lệ
 
@@ -330,7 +330,7 @@ Ngoại lệ chung của mọi API không lặp lại ở đây ([error-codes.md
 
 ### 6.1 Ngoại lệ bổ sung (rà 24/11/2026)
 
-Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** chưa đối chiếu, test phải xác nhận; **Chưa đạt** code chưa làm đúng (mục 12); **Đề xuất** cần TV2 chốt nghiệp vụ.
+Phần này được rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** nghĩa là đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** nghĩa là chưa đối chiếu và test phải xác nhận; **Chưa đạt** nghĩa là code chưa làm đúng (mục 12); **Đề xuất** nghĩa là TV2 cần chốt nghiệp vụ.
 
 | Mã | Nhóm | Tình huống | Hệ thống phản hồi | Code |
 |---|---|---|---|---|
@@ -356,7 +356,7 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 - FR-2.5 (UC2) và issue #22: quy tắc một quản lý trực tiếp, trừ CEO.
 - [Ma trận phân quyền – Hồ sơ nhân viên](../../security/access-control-matrix.md#hồ-sơ-nhân-viên).
 
-**Audit (FR-1.11).** Mỗi thao tác ghi đúng một bản ghi, cùng giao dịch với thay đổi:
+**Audit (FR-1.11).** Mỗi thao tác được ghi đúng một bản ghi, trong cùng giao dịch với thay đổi:
 
 | Thao tác | Action | Ghi gì |
 |---|---|---|
@@ -371,7 +371,7 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 Audit, log API, log worker không bao giờ chứa giá trị trường cá nhân, trường nhạy cảm, tên file gốc (tên file có thể chứa
 tên người, số CCCD) hay nội dung file.
 
-**Giới hạn tần suất và hạn mức (FR-1.14).** Tính theo từng người dùng (`sub` của token), áp dụng cả với HR:
+**Giới hạn tần suất và hạn mức (FR-1.14).** Giới hạn được tính theo từng người dùng (`sub` của token), áp dụng cả với HR:
 
 | Nhóm thao tác | Giới hạn | Vượt thì |
 |---|---|---|
@@ -384,27 +384,27 @@ tên người, số CCCD) hay nội dung file.
 | Số file mỗi hồ sơ | 50 file `READY`, tổng 200 MiB | 409 (E11) |
 | Kích thước body | 64 KiB | 413 |
 
-Một người nhận 429 quá 20 lần trong 10 phút thì có cảnh báo trên dashboard vận hành. Hạn mức file đếm từ database nên chính
+Nếu một người nhận 429 quá 20 lần trong 10 phút thì dashboard vận hành hiện cảnh báo. Hạn mức file được đếm từ database nên chính
 xác; giới hạn tần suất dùng chung cơ chế với NFR-5.21 (nhánh `feat/security-headers-ratelimit`).
 
 **Tệp đính kèm:**
 
-- Chỉ nhận PDF, DOCX, JPG, PNG; kiểm loại theo nội dung, không chỉ theo đuôi (NFR-5.23). Mỗi file tối đa 10 MiB, ảnh đại diện
+- Hệ thống chỉ nhận PDF, DOCX, JPG, PNG và kiểm loại theo nội dung, không chỉ theo đuôi (NFR-5.23). Mỗi file tối đa 10 MiB, ảnh đại diện
   tối đa 2 MiB.
-- Bucket riêng cho hồ sơ, chặn public, mã hóa khi lưu (SSE-KMS). Khóa object ngẫu nhiên, không chứa tên người hay tên file.
-- URL tải lên hết hạn sau 10 phút. Tải xuống luôn qua API, có `Content-Disposition: attachment` và `nosniff`; không xem trước
+- Hồ sơ dùng bucket riêng, chặn public và mã hóa khi lưu (SSE-KMS). Khóa object được sinh ngẫu nhiên, không chứa tên người hay tên file.
+- URL tải lên hết hạn sau 10 phút. Việc tải xuống luôn đi qua API, có `Content-Disposition: attachment` và `nosniff`; hệ thống không xem trước
   DOCX trong trình duyệt.
-- File xóa giữ 30 ngày (HR vẫn tải được) rồi lifecycle của bucket xóa object; bản ghi file và audit còn lại.
-- Quét mã độc ngoài MVP; ghi vào rủi ro đã chấp nhận vì file chỉ được tải xuống, không chạy trên server.
+- File đã xóa được giữ 30 ngày (HR vẫn tải được), sau đó lifecycle của bucket xóa object; bản ghi file và audit còn lại.
+- Quét mã độc nằm ngoài MVP; nhóm ghi việc này vào rủi ro đã chấp nhận vì file chỉ được tải xuống, không chạy trên server.
 
 **Dữ liệu cá nhân (NFR-11):** thông tin thân nhân là dữ liệu của người thứ ba; giao diện nhắc nhân viên chỉ khai khi cần cho
-giảm trừ thuế hoặc liên hệ khẩn cấp. Không thu tôn giáo, tiền sử bệnh, nhóm máu.
+giảm trừ thuế hoặc liên hệ khẩn cấp. Hệ thống không thu tôn giáo, tiền sử bệnh, nhóm máu.
 
 ## 8. Dữ liệu vào
 
 Cột "Nhập" cho biết ai thêm, sửa: **NV** nhân viên đề xuất qua yêu cầu cập nhật, HR duyệt mới ghi (HR cũng sửa thẳng được),
 **HR** chỉ HR, **Tự tính** do hệ thống tính.
-Cột "Mức" theo ký hiệu ở mục 2. "Tối đa" là số dòng tối đa của mục.
+Cột "Mức" dùng ký hiệu ở mục 2. "Tối đa" là số dòng tối đa của mục.
 
 ### 8.1 Trường chính của hồ sơ (đã có, trừ ảnh đại diện)
 
@@ -468,7 +468,7 @@ Cột "Mức" theo ký hiệu ở mục 2. "Tối đa" là số dòng tối đa 
 | Sơ yếu lý lịch | File CV hoặc sơ yếu lý lịch; bản mới nhất hiện đầu | NV | CN | 5 file | Như mục 7, tệp đính kèm |
 | Lịch sử thay đổi | Nhật ký thao tác (luồng 4.6) | Tự tính từ audit | CN | – | – |
 
-Mọi trường văn bản tự do tối đa 255 ký tự nếu không ghi khác. Mọi dòng có `createdBy`, `updatedBy`, `version`, và nếu ghi từ
+Mọi trường văn bản tự do dài tối đa 255 ký tự nếu không ghi khác. Mọi dòng có `createdBy`, `updatedBy`, `version`, và nếu ghi từ
 yêu cầu thì `changeRequestId` (biết ai đề xuất, HR nào duyệt).
 
 ## 9. Giao diện và API
@@ -493,9 +493,9 @@ Mã `{section}`: `emergency-contacts`, `relatives`, `career-history`, `contracts
 
 Hồ sơ (của mình và của người khác) mở trong **popup hồ sơ** theo [giao diện chung mục 4](../frontend.md#4-popup-hồ-sơ):
 ngăn bên phải rộng 720 px trên màn hình rộng, toàn màn hình trên điện thoại, có URL riêng (`/me/profile`, `/employees/{id}`,
-mục con `/employees/{id}/{section}`); mục con mở bên trong popup. Bố cục bên trong theo mẫu ứng dụng HR di động, một cột.
+mục con `/employees/{id}/{section}`); mục con mở bên trong popup. Bố cục bên trong theo mẫu ứng dụng HR di động, gồm một cột.
 Người xem chỉ thấy nhóm và mục mức xem của mình cho phép (cột "Mức", ký hiệu ở mục 2); mục không được xem thì không hiện.
-Bản vẽ: [giao diện chung mục 10](../frontend.md#10-bản-vẽ-giao-diện) (hồ sơ desktop, điện thoại, trang con, người khác xem,
+Bản vẽ nằm ở [giao diện chung mục 10](../frontend.md#10-bản-vẽ-giao-diện) (hồ sơ desktop, điện thoại, trang con, người khác xem,
 HR duyệt yêu cầu).
 
 **Quy ước màu:**
@@ -503,15 +503,15 @@ HR duyệt yêu cầu).
 - **Màu chủ đạo cyan** cho toàn ứng dụng, thay màu xanh dương `#2457C5`: `--primary: #0E7490` (cyan-700) cho nút, link, tiêu
   đề nhóm, biểu tượng, đủ tương phản với chữ trắng (WCAG AA). Nền đầu trang dải chuyển `#ECFEFF` → `#CFFAFE`, điểm nhấn
   `#06B6D4`.
-- **Mục chưa làm có tiêu đề đỏ** `#DC2626` kèm nhãn "Chưa có"; bấm vào mở trang "Chức năng đang phát triển", không gọi API.
-  Trạng thái từng mục lấy từ `GET /employees/{id}/sections` (`available: true|false`); làm xong mục nào thì đổi cờ của mục đó ở
+- **Mục chưa làm có tiêu đề đỏ** `#DC2626` kèm nhãn "Chưa có"; khi bấm vào, trang "Chức năng đang phát triển" mở ra và không có lời gọi API.
+  Trạng thái từng mục được lấy từ `GET /employees/{id}/sections` (`available: true|false`); làm xong mục nào thì đổi cờ của mục đó ở
   backend, giao diện tự đổi màu.
 - **Tải theo nhu cầu:** trang mặc định chỉ gọi `GET /employees/{id}/summary`. Dữ liệu của mỗi mục chỉ được lấy khi người dùng
-  bấm vào mục đó; giá trị nhạy cảm chỉ được lấy khi bấm mắt. Không gọi trước, không tải sẵn các mục chưa mở, để không kéo
+  bấm vào mục đó; giá trị nhạy cảm chỉ được lấy khi bấm mắt. Giao diện không gọi trước, không tải sẵn các mục chưa mở, để không kéo
   dữ liệu thừa và để mỗi lượt đọc dữ liệu cá nhân gắn với một thao tác thật của người dùng.
-- Giá trị nhạy cảm hiện `********` kèm biểu tượng mắt; bấm mắt mới gọi API và ghi audit.
+- Giá trị nhạy cảm hiện dạng `********` kèm biểu tượng mắt; chỉ khi bấm mắt, giao diện mới gọi API và hệ thống mới ghi audit.
 - Mục có yêu cầu đang chờ có nhãn "Chờ HR xác nhận"; trong trang con, giá trị đề xuất hiện trong khung riêng dưới giá trị hiện
-  tại. Yêu cầu bị từ chối hiện lý do cho tới khi nhân viên đóng.
+  tại. Yêu cầu bị từ chối hiện lý do cho tới khi nhân viên đóng thông báo.
 - HR duyệt yêu cầu ở trang "Việc cần duyệt" chung (ô ở trang chủ và chuông có số yêu cầu đang chờ), không có trang duyệt
   riêng của UC1.
 
@@ -559,12 +559,12 @@ HR duyệt yêu cầu).
 - Quản lý trực tiếp và gián tiếp (mọi cấp phía trên trong chuỗi quản lý, AC-1.1.4): thêm các mục mức QL.
 - Chủ hồ sơ: mọi mục của mình; nút "Sửa", "Thêm", "Tải lên" ở mục NV đều kết thúc bằng "Gửi yêu cầu".
 - HR: mọi mục, nút "Sửa hồ sơ", "Thêm" ở mọi mục (ghi thẳng), "Hiện dòng đã xóa"; danh sách yêu cầu chờ của hồ sơ đó.
-- Số dư phép không nằm trên trang hồ sơ; xem ở trang "Đơn nghỉ" (UC3).
+- Số dư phép không nằm trên trang hồ sơ; người dùng xem số dư ở trang "Đơn nghỉ" (UC3).
 
 ## 10. Yêu cầu phi chức năng liên quan
 
 - NFR-1.1: xem hồ sơ (`summary`, từng mục) p95 < 300 ms. Response `summary` dưới 4 KB, không chứa trường của mục chưa mở.
-- NFR-1.2: sửa hồ sơ, thêm dòng p95 < 500 ms. Tải file không tính vì đi thẳng lên storage.
+- NFR-1.2: sửa hồ sơ, thêm dòng p95 < 500 ms. Thao tác tải file không được tính vì file đi thẳng lên storage.
 - NFR-5.13: phân quyền theo dữ liệu, từng mục. NFR-5.17: mã hóa trường nhạy cảm. NFR-5.18: không lộ giá trị nhạy cảm, tên file
   gốc qua log, audit.
 - NFR-5.21: giới hạn tần suất (mục 7). NFR-5.23: kiểm loại file theo nội dung.
@@ -573,19 +573,19 @@ HR duyệt yêu cầu).
 
 ## 11. Kiểm thử
 
-Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [test.md](test.md). Cách triển khai: [deploy.md](deploy.md).
+Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu nằm ở [test.md](test.md). Cách triển khai nằm ở [deploy.md](deploy.md).
 
 ## 12. Hiện trạng và việc còn lại
 
 Quyết định 14/11/2026 (rà soát trước khi làm UC1):
 
-- Không viết lại code; `feat/profile-layout` không có migration. Bảng `profile_item`, `profile_change_request`, `profile_file`
-  thêm bằng migration mới ở nhánh của chúng, không sửa migration cũ.
+- Nhóm không viết lại code; `feat/profile-layout` không có migration. Các bảng `profile_item`, `profile_change_request`, `profile_file`
+  được thêm bằng migration mới ở nhánh của chúng, không sửa migration cũ.
 - Nhánh yêu cầu cập nhật hồ sơ tên là `feat/profile-change-requests` (trước là `feat/profile-self-service`, dễ nhầm với UC6).
 - Ô tìm kiếm trên nav bar chỉ tìm đồng nghiệp (UC2 AC-2.1.6 → AC-2.1.9); trợ lý AI ở trang "Tra cứu tài liệu" (UC6).
 - Biểu tượng dùng `lucide-react`.
-- Mục "Các mốc trong công ty" để tiêu đề đỏ tới khi tính thâm niên (FR-1.13); ngày vào làm xem ở "Thông tin cá nhân".
-- Danh sách cấp dưới trực tiếp không nằm trong popup hồ sơ; xem ở sơ đồ tổ chức.
+- Mục "Các mốc trong công ty" để tiêu đề đỏ tới khi có tính thâm niên (FR-1.13); ngày vào làm được xem ở "Thông tin cá nhân".
+- Danh sách cấp dưới trực tiếp không nằm trong popup hồ sơ; người dùng xem danh sách này ở sơ đồ tổ chức.
 
 | Nội dung | Trạng thái | PR |
 |---|---|---|
@@ -613,7 +613,7 @@ Quyết định 14/11/2026 (rà soát trước khi làm UC1):
 
 ### 13.1 Dữ liệu
 
-Các mục có cấu trúc khác nhau nhưng cùng cách xử lý (thêm, sửa, xóa mềm, `version`, audit, quyền theo mục). Dùng **một bảng
+Các mục có cấu trúc khác nhau nhưng cùng cách xử lý (thêm, sửa, xóa mềm, `version`, audit, quyền theo mục). Nhóm dùng **một bảng
 chung cho các dòng** thay vì một bảng cho mỗi mục, để thêm mục mới không cần migration:
 
 | Bảng | Cột chính |
@@ -628,24 +628,24 @@ chung cho các dòng** thay vì một bảng cho mỗi mục, để thêm mục 
 - Duyệt yêu cầu dùng cùng hàm ghi với HR sửa trực tiếp, để quy tắc kiểm dữ liệu, mã hóa, `version` chỉ viết một lần.
 - Index `(employee_id, section) WHERE deleted_at IS NULL` cho đọc từng mục; unique `(employee_id, section, sha256) WHERE status
   = 'READY'` cho AC-1.10.4.
-- Kiểm dữ liệu của `data` bằng schema theo từng mục trong code (một file mô tả mục: trường, kiểu, bắt buộc, độ dài, ai nhập,
+- Dữ liệu của `data` được kiểm bằng schema theo từng mục trong code (một file mô tả mục: trường, kiểu, bắt buộc, độ dài, ai nhập,
   mức xem, số dòng tối đa). Cùng file đó sinh danh sách `sections` và cờ `available` cho giao diện.
-- Đánh đổi: database không ràng buộc được từng trường của `data`; bù bằng kiểm ở API và test cho từng mục. Hợp đồng cần kiểm
-  trùng khoảng ngày (E18) thì kiểm trong giao dịch với khóa theo `employee_id`.
+- Đánh đổi là database không ràng buộc được từng trường của `data`; nhóm bù bằng kiểm tra ở API và test cho từng mục. Riêng hợp đồng cần kiểm
+  trùng khoảng ngày (E18) nên được kiểm trong giao dịch với khóa theo `employee_id`.
 
 ### 13.2 Quyền
 
 Một hàm `canAccess(viewer, employee, section, action)` đọc mức xem và cột "Nhập" từ file mô tả mục, dùng chung cho API mục,
-API file và danh sách `sections`. Không được xem thì trả 404 (E7).
+API file và danh sách `sections`. Nếu không được xem thì API trả 404 (E7).
 
 ### 13.3 File
 
-Dùng lại cách làm của UC5 (ADR-13): presigned PUT 10 phút, xác nhận, kiểm theo nội dung, stream khi tải. Bucket riêng
+Nhóm dùng lại cách làm của UC5 (ADR-13): presigned PUT 10 phút, xác nhận, kiểm theo nội dung, stream khi tải. Bucket riêng
 `hr-profile-files-{env}` vì quyền đọc và thời hạn giữ khác bucket tài liệu chính sách. Lifecycle rule xóa object có tag
 `deleted=true` sau 30 ngày.
 
 ### 13.4 Giới hạn tần suất
 
-Dùng chung cơ chế với NFR-5.21: guard NestJS đọc nhóm giới hạn từ decorator trên từng endpoint (`@RateLimit('profile-write')`).
+Giới hạn dùng chung cơ chế với NFR-5.21: guard NestJS đọc nhóm giới hạn từ decorator trên từng endpoint (`@RateLimit('profile-write')`).
 Đếm trong bộ nhớ từng instance là đủ cho giới hạn phút; giới hạn ngày và hạn mức file đếm trong PostgreSQL để đúng khi App
 Runner chạy nhiều instance (ADR-07: không dùng Redis).

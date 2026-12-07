@@ -1,17 +1,17 @@
 # UC1 – Hồ sơ nhân viên: kiểm thử
 
-> Tiêu chí: [requirements.md](requirements.md). Cách chạy chung, tài khoản mẫu: [README](../README.md#kiểm-thử).
+> Tiêu chí chấp nhận nằm ở [requirements.md](requirements.md). Cách chạy chung và tài khoản mẫu nằm ở [README](../README.md#kiểm-thử).
 
 ## 1. Chiến lược
 
 Rủi ro chính của UC1 là **lộ dữ liệu**: người không đủ quyền thấy trường cá nhân, trường nhạy cảm, file hồ sơ, hoặc giá trị nhạy
 cảm lọt vào audit. Rủi ro thứ hai là **dữ liệu chưa kiểm lọt vào hồ sơ**: thay đổi của nhân viên phải qua HR duyệt, kể cả khi gọi API trực
-tiếp. Rủi ro thứ ba là **lạm dụng**: tải file độc hại, spam yêu cầu, cào dữ liệu. Vì vậy:
+tiếp. Rủi ro thứ ba là **lạm dụng**: tải file độc hại, spam yêu cầu, cào dữ liệu. Vì vậy nhóm kiểm thử như sau:
 
 - Unit test kiểm hàm quyết định mức xem và trường được sửa, chạy trong CI.
-- e2e kiểm từng vai trò trên API thật, kể cả audit.
+- e2e test kiểm từng vai trò trên API thật, kể cả audit.
 - Ca kiểm thử bảo mật SEC đi hết các ô của ma trận phân quyền.
-- Kiểm tay trên giao diện HR: lỗi hiện đúng ô, 409 khi sửa đồng thời.
+- Người kiểm thử kiểm tay trên giao diện HR: lỗi hiện đúng ô và có 409 khi sửa đồng thời.
 
 ## 2. Test tự động đã có
 
@@ -64,7 +64,7 @@ tiếp. Rủi ro thứ ba là **lạm dụng**: tải file độc hại, spam y�
 ## 4. Dữ liệu và tài khoản
 
 - `employee@hr.local` có quản lý trực tiếp là `manager@hr.local`; `hr@hr.local`, `admin@hr.local`.
-- Seed sinh ~2.000 hồ sơ có trường nhạy cảm đã mã hóa. Test tạo hồ sơ dùng mã `E99xxx` để không trùng seed.
+- Seed sinh ~2.000 hồ sơ có trường nhạy cảm đã mã hóa. Test tạo hồ sơ dùng mã `E99xxx` để không trùng với seed.
 
 ## 5. Cách chạy
 
@@ -78,17 +78,17 @@ npm run test:e2e               # cần docker compose (db, keycloak) đã chạy
 
 - NFR-1.1: `GET /employees/{id}` trong load test tuần 11, p95 < 300 ms.
 - NFR-5.18: tìm giá trị CCCD, lương, số tài khoản, mã số thuế người phụ thuộc và tên file mẫu trong log API và bảng audit sau
-  khi chạy e2e: không được có.
+  khi chạy e2e: các giá trị này không được xuất hiện.
 - NFR-5.21: đo giới hạn tần suất (AC-1.14.x) trên staging, kể cả khi API chạy nhiều task ECS (co giãn 1–5 task).
 
 ## 7. Ca còn thiếu (TV4)
 
 - AC-1.3.3: HR mở hồ sơ không kèm `include=sensitive` thì không có `VIEW_SENSITIVE`.
-- AC-1.5.3: tạo trùng mã hoặc email trả 409.
+- AC-1.5.3: khi tạo trùng mã hoặc email, API trả 409.
 - AC-1.4.2: biên bản kiểm tay giao diện HR (ngày, môi trường, commit).
 - AC-1.8.x, AC-1.3.5: viết khi `feat/profile-layout` xong.
 - AC-1.9.x, AC-1.6.4, AC-1.11.x: viết khi `feat/profile-change-requests` xong.
 - AC-1.10.x: ca bảo mật file trong `docs/security-test-cases-week11` (TV4), chạy khi `feat/profile-files` xong.
 - AC-1.14.x: ca rate limit trong `docs/security-test-cases-week11`.
 - AC-1.3.4, AC-1.4.3, AC-1.4.4, AC-1.6.2, AC-1.6.3, AC-1.7.1, AC-1.7.2: viết khi `fix/employee-org-integrity` xong.
-- Ngoại lệ bổ sung [spec mục 6.1](spec.md#61-ngoại-lệ-bổ-sung-rà-24112026) (E23 → E32): mỗi mã ít nhất một ca e2e hoặc unit. Với E29, tạo yêu cầu cập nhật rồi cho nhân viên nghỉ việc: yêu cầu tự `CANCELLED` với reason `TERMINATED`, vẫn xem được lịch sử/audit, HR duyệt yêu cầu cũ nhận 409. **E29 đã có e2e** ("nghỉ việc hủy yêu cầu sửa hồ sơ đang chờ…", chạy xanh 25/11); các mã khác còn chờ TV4.
+- Ngoại lệ bổ sung [spec mục 6.1](spec.md#61-ngoại-lệ-bổ-sung-rà-24112026) (E23 → E32): mỗi mã có ít nhất một ca e2e hoặc unit. Với E29, tạo yêu cầu cập nhật rồi cho nhân viên nghỉ việc: yêu cầu tự `CANCELLED` với reason `TERMINATED`, vẫn xem được lịch sử/audit, HR duyệt yêu cầu cũ nhận 409. **E29 đã có e2e** ("nghỉ việc hủy yêu cầu sửa hồ sơ đang chờ…", chạy xanh 25/11); các mã khác còn chờ TV4.

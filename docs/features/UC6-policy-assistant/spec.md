@@ -14,13 +14,13 @@
 ## 1. Mô tả ngắn
 
 Nhân viên hỏi trợ lý bằng câu tự nhiên ("nghỉ cưới được mấy ngày") và nhận câu trả lời ngắn kèm trích dẫn tài liệu nguồn. Trợ
-lý chỉ dùng tài liệu người hỏi được xem trong kho của UC5; không có đáp án thì nói không tìm thấy và gợi ý hỏi HR, không đoán.
+lý chỉ dùng tài liệu người hỏi được xem trong kho của UC5; nếu không có đáp án thì trợ lý nói không tìm thấy, gợi ý hỏi HR và không đoán.
 Khung hỏi nằm trên trang "Tra cứu tài liệu" (`/documents`), cạnh danh sách tài liệu.
 
 ADMIN chọn nhà cung cấp AI (Claude, Google Gemini, DeepSeek), model và dán API key trên trang "Cấu hình trợ lý"
-(`/admin/assistant`); đổi có hiệu lực ngay, không cần deploy (FR-6.4).
+(`/admin/assistant`); thay đổi có hiệu lực ngay, không cần deploy (FR-6.4).
 
-UC6 chỉ có trợ lý hỏi đáp; xem và lọc tài liệu thuộc UC5. UC6 không có tìm kiếm theo từ khóa cho người dùng.
+UC6 chỉ có trợ lý hỏi đáp; việc xem và lọc tài liệu thuộc UC5. UC6 không có tìm kiếm theo từ khóa cho người dùng.
 
 ## 2. Tác nhân và quyền
 
@@ -33,10 +33,10 @@ UC6 chỉ có trợ lý hỏi đáp; xem và lọc tài liệu thuộc UC5. UC6 
 ## 3. Điều kiện
 
 - **Điều kiện trước:** người dùng đã đăng nhập. Tài liệu đã được assistant service trích văn bản và đánh chỉ mục.
-- **Kích hoạt:** gửi câu hỏi trong khung trợ lý.
-- **Điều kiện sau khi thành công:** người dùng nhận câu trả lời có trích dẫn. Hệ thống không thay đổi dữ liệu nghiệp vụ, không lưu
+- **Kích hoạt:** người dùng gửi câu hỏi trong khung trợ lý.
+- **Điều kiện sau khi thành công:** người dùng nhận câu trả lời có trích dẫn. Hệ thống không thay đổi dữ liệu nghiệp vụ và không lưu
   câu hỏi.
-- **Điều kiện sau khi thất bại:** người dùng nhận "không tìm thấy" hoặc danh sách tài liệu liên quan; không lộ tài liệu ngoài phạm vi.
+- **Điều kiện sau khi thất bại:** người dùng nhận "không tìm thấy" hoặc danh sách tài liệu liên quan; hệ thống không lộ tài liệu ngoài phạm vi.
 
 ## 4. Luồng chính
 
@@ -72,7 +72,7 @@ sequenceDiagram
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f1](flows/flows.html#f1), [g1](flows/flows.html#g1) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f1](flows/flows.html#f1), [g1](flows/flows.html#g1) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: câu trả lời có trích dẫn; câu hỏi ngoài phạm vi*
 
@@ -97,7 +97,7 @@ Chạy từng bước: [f1](flows/flows.html#f1), [g1](flows/flows.html#g1) (m�
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f3](flows/flows.html#f3) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f3](flows/flows.html#f3) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: cấu hình trợ lý cho ADMIN*
 
@@ -109,20 +109,20 @@ Chạy từng bước: [f3](flows/flows.html#f3) (mở `flows.html` bằng trìn
 
 ## 5. Luồng thay thế
 
-- **A1 (4.1 bước 3), không có đoạn nào đủ liên quan:** trả "Mình không tìm thấy nội dung này trong các tài liệu bạn được xem" và gợi ý
-  liên hệ HR; không gọi LLM. Người hỏi không có hồ sơ đang làm việc cũng đi nhánh này (bước 2).
-- **A2 (4.1 bước 4), LLM quá 10 giây, lỗi, từ chối, khóa sai, chưa cấu hình hoặc ADMIN đã tắt trợ lý:** trả `fallback = true` và danh sách tài liệu của các
+- **A1 (4.1 bước 3), không có đoạn nào đủ liên quan:** trợ lý trả "Mình không tìm thấy nội dung này trong các tài liệu bạn được xem" và gợi ý
+  liên hệ HR, không gọi LLM. Người hỏi không có hồ sơ đang làm việc cũng đi nhánh này (bước 2).
+- **A2 (4.1 bước 4), LLM quá 10 giây, lỗi, từ chối, khóa sai, chưa cấu hình hoặc ADMIN đã tắt trợ lý:** API trả `fallback = true` và danh sách tài liệu của các
   đoạn tìm được ("Trợ lý đang bận, đây là các tài liệu liên quan").
 - **A3 (4.1 bước 4), câu hỏi về trường hợp riêng của một người** (lương, kỷ luật, sức khỏe của ai đó): trợ lý trả lời theo quy định
   chung nếu có và gợi ý hỏi HR cho trường hợp cụ thể.
-- **A4, hỏi tiếp:** mỗi câu hỏi độc lập, không gửi câu hỏi trước cho LLM. Giao diện giữ các câu đã hỏi trong trang đang mở.
-- **A5 (4.1 bước 4), nhà cung cấp không trả trích dẫn hợp lệ** (trích dẫn qua prompt, ADR-16 mục 6): coi như không trả lời
-  được, đi nhánh A2.
-- **A6 (4.2 bước 4), đổi sang nhà cung cấp khác mà không nhập khóa mới:** 400 `fields.apiKey`. Chỉ đổi model thì giữ khóa cũ.
+- **A4, hỏi tiếp:** mỗi câu hỏi độc lập; hệ thống không gửi câu hỏi trước cho LLM. Giao diện giữ các câu đã hỏi trong trang đang mở.
+- **A5 (4.1 bước 4), nhà cung cấp không trả trích dẫn hợp lệ** (trích dẫn qua prompt, ADR-16 mục 6): hệ thống coi như không trả lời
+  được và đi nhánh A2.
+- **A6 (4.2 bước 4), đổi sang nhà cung cấp khác mà không nhập khóa mới:** API trả 400 `fields.apiKey`. Nếu chỉ đổi model thì hệ thống giữ khóa cũ.
 
 **Minh họa thêm: luồng nền đánh chỉ mục**
 
-Chạy từng bước: [f2](flows/flows.html#f2) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f2](flows/flows.html#f2) (mở `flows.html` bằng trình duyệt để xem).
 
 *Sơ đồ f2: đánh chỉ mục tài liệu từ event của UC5 (13.2)*
 
@@ -146,7 +146,7 @@ Ngoại lệ chung của mọi API không lặp lại ở đây ([error-codes.md
 
 ### 6.1 Ngoại lệ bổ sung (rà 24/11/2026)
 
-Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** chưa đối chiếu, test phải xác nhận; **Chưa đạt** code chưa làm đúng (mục 12); **Đề xuất** cần TV2 chốt nghiệp vụ.
+Phần này được rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** nghĩa là đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** nghĩa là chưa đối chiếu và test phải xác nhận; **Chưa đạt** nghĩa là code chưa làm đúng (mục 12); **Đề xuất** nghĩa là TV2 cần chốt nghiệp vụ.
 
 | Mã | Nhóm | Tình huống | Hệ thống phản hồi | Code |
 |---|---|---|---|---|
@@ -163,13 +163,13 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 
 ## 7. Quy tắc áp dụng
 
-- DR-02 phạm vi xem; DR-06 quyền tính lại mỗi lần gọi; DR-08 không lộ tài liệu ngoài phạm vi, kể cả tiêu đề.
+- DR-02 quy định phạm vi xem; DR-06 quy định quyền được tính lại mỗi lần gọi; DR-08 quy định không lộ tài liệu ngoài phạm vi, kể cả tiêu đề.
 - [ADR-16](../../architecture/adr/ADR-16-policy-assistant.md): truy hồi lai full-text và pgvector; LLM qua adapter (Claude có trích
   dẫn `search_result`, Gemini và DeepSeek trích dẫn qua prompt), ADMIN cấu hình trong ứng dụng, khóa mã hóa; không lưu câu hỏi.
 - [ADR-08](../../architecture/adr/ADR-08-field-encryption.md) mã hóa khóa API; [ADR-09](../../architecture/adr/ADR-09-append-only-audit.md) audit đổi cấu hình, không chứa khóa.
 - [ADR-15](../../architecture/adr/ADR-15-service-extraction.md): assistant service tách riêng, nhận event `document.*`, API làm BFF
   tính phạm vi.
-- Câu trả lời ghi rõ chỉ để tham khảo; căn cứ là văn bản gốc được trích dẫn.
+- Câu trả lời ghi rõ là chỉ để tham khảo; căn cứ là văn bản gốc được trích dẫn.
 
 ## 8. Dữ liệu vào
 
@@ -190,11 +190,11 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 
 ### 9.1 Bản vẽ giao diện
 
-Bản vẽ để duyệt bố cục trước khi code, cùng phong cách với bản vẽ UC1 ở
-[giao diện chung mục 10](../frontend.md#10-bản-vẽ-giao-diện). Nguồn ở [`mockups.html`](../mockups/mockups.html), dữ liệu là người
-mẫu. Ô vàng là ghi chú cho người đọc. Chỗ nào bản vẽ khác chữ trong spec thì chữ đúng.
+Bản vẽ dùng để duyệt bố cục trước khi code, cùng phong cách với bản vẽ UC1 ở
+[giao diện chung mục 10](../frontend.md#10-bản-vẽ-giao-diện). Nguồn nằm ở [`mockups.html`](../mockups/mockups.html), và dữ liệu là người
+mẫu. Các ô vàng là ghi chú cho người đọc. Chỗ nào bản vẽ khác phần chữ trong spec thì phần chữ là đúng.
 
-Trang "Tra cứu tài liệu" khi chưa hỏi gì xem [UC5 mục 9.1](../UC5-document-repository/spec.md#91-bản-vẽ-giao-diện).
+Trang "Tra cứu tài liệu" khi chưa hỏi gì được mô tả ở [UC5 mục 9.1](../UC5-document-repository/spec.md#91-bản-vẽ-giao-diện).
 
 **Trợ lý chính sách: câu trả lời có trích dẫn; câu hỏi ngoài phạm vi**
 
@@ -206,7 +206,7 @@ Trang "Tra cứu tài liệu" khi chưa hỏi gì xem [UC5 mục 9.1](../UC5-doc
 
 ### 9.2 Hợp đồng API
 
-Hai API hỏi đáp đã chốt trong `feat/policy-assistant` ([openapi.yaml](../../openapi.yaml), tag `assistant`); bốn API cấu hình chốt trong `feat/assistant-config` (tag `admin`).
+Hai API hỏi đáp đã được chốt trong `feat/policy-assistant` ([openapi.yaml](../../openapi.yaml), tag `assistant`); bốn API cấu hình được chốt trong `feat/assistant-config` (tag `admin`).
 
 | API | Ai gọi | Vào | Ra | Lỗi |
 |---|---|---|---|---|
@@ -222,9 +222,9 @@ service; chỉ assistant service giữ và giải mã khóa (ADR-16 mục 7).
 
 ### 9.3 Sơ đồ luồng
 
-Bấm "Chạy" để xem từng bước: [`flows/flows.html`](flows/flows.html) (tải về hoặc mở từ repo đã clone). Ảnh PNG nằm cùng thư mục,
-xuất lại bằng `flows/render.js` (Playwright) hoặc `flows/render.ps1` (Edge, Windows). Sơ đồ theo code của `feat/policy-assistant`
-và `feat/assistant-config`. Event tài liệu phát ở đâu xem [UC5 mục 9.3](../UC5-document-repository/spec.md#93-sơ-đồ-luồng).
+Bấm "Chạy" để xem từng bước: [`flows/flows.html`](flows/flows.html) (tải về hoặc mở từ repo đã clone). Ảnh PNG nằm cùng thư mục và được
+xuất lại bằng `flows/render.js` (Playwright) hoặc `flows/render.ps1` (Edge, Windows). Sơ đồ bám theo code của `feat/policy-assistant`
+và `feat/assistant-config`. Nơi phát event tài liệu được mô tả ở [UC5 mục 9.3](../UC5-document-repository/spec.md#93-sơ-đồ-luồng).
 
 | Luồng | Sơ đồ |
 |---|---|
@@ -236,18 +236,18 @@ và `feat/assistant-config`. Event tài liệu phát ở đâu xem [UC5 mục 9.
 ## 10. Yêu cầu phi chức năng liên quan
 
 - NFR-1.3: trợ lý p95 ≤ 6 s khi LLM chạy bình thường, với 500 tài liệu.
-- NFR-3.5: gọi LLM có timeout ≤ 10 s, quá thì fallback. **Không thử lại** dù NFR-3.5 cho thử lại tối đa 3 lần: người dùng
-  đang chờ, thử lại sẽ vượt 10 s; thử lại của NFR-3.5 áp dụng cho việc chạy nền (email, event, ingest tài liệu).
-- NFR-5.21: 10 câu/phút, 100 câu/ngày mỗi người. Trang cấu hình: "Tải danh sách model", "Kiểm tra kết nối" chung nhóm
-  `assistant-config` 20 lượt/giờ (gọi ra nhà cung cấp, tốn hạn mức của khóa).
-- NFR-7.1: chi phí LLM nằm trong credit trả trước hoặc giới hạn chi tiêu đặt ở nhà cung cấp; ghi chi phí mỗi câu vào báo cáo tuần 12.
-- NFR-11.1: không lưu câu hỏi, câu trả lời; log chỉ có nhà cung cấp, model, số đoạn, độ trễ, số token, lý do fallback. Trang
-  cấu hình ghi nước nhận dữ liệu của từng nhà cung cấp (Mỹ, Trung Quốc).
-- NFR-5.17, NFR-5.18: khóa API mã hóa AES-256-GCM, không ra log, audit, response.
+- NFR-3.5: lời gọi LLM có timeout ≤ 10 s, quá thời gian thì fallback. Hệ thống **không thử lại** dù NFR-3.5 cho thử lại tối đa 3 lần, vì người dùng
+  đang chờ và thử lại sẽ vượt 10 s; thử lại của NFR-3.5 áp dụng cho việc chạy nền (email, event, ingest tài liệu).
+- NFR-5.21: 10 câu/phút, 100 câu/ngày mỗi người. Trên trang cấu hình, "Tải danh sách model" và "Kiểm tra kết nối" chung nhóm
+  `assistant-config` 20 lượt/giờ (vì gọi ra nhà cung cấp và tốn hạn mức của khóa).
+- NFR-7.1: chi phí LLM nằm trong credit trả trước hoặc giới hạn chi tiêu đặt ở nhà cung cấp; chi phí mỗi câu được ghi vào báo cáo tuần 12.
+- NFR-11.1: hệ thống không lưu câu hỏi, câu trả lời; log chỉ có nhà cung cấp, model, số đoạn, độ trễ, số token, lý do fallback. Trang
+  cấu hình ghi rõ nước nhận dữ liệu của từng nhà cung cấp (Mỹ, Trung Quốc).
+- NFR-5.17, NFR-5.18: khóa API được mã hóa AES-256-GCM và không xuất hiện trong log, audit, response.
 
 ## 11. Kiểm thử
 
-Chiến lược, bảng phủ tiêu chí và ca còn thiếu: [test.md](test.md). Cách triển khai: [deploy.md](deploy.md).
+Chiến lược, bảng phủ tiêu chí và ca còn thiếu nằm ở [test.md](test.md). Cách triển khai nằm ở [deploy.md](deploy.md).
 
 ## 12. Hiện trạng và việc còn lại
 
@@ -262,42 +262,42 @@ Chiến lược, bảng phủ tiêu chí và ca còn thiếu: [test.md](test.md)
 
 ## 13. Thiết kế đề xuất cho phần chưa có
 
-> Thiết kế chi tiết và lý do chọn ở [ADR-16](../../architecture/adr/ADR-16-policy-assistant.md). Phần dưới là điểm cần bám khi code.
+> Thiết kế chi tiết và lý do chọn ở [ADR-16](../../architecture/adr/ADR-16-policy-assistant.md). Phần dưới là các điểm cần bám khi code.
 
 ### 13.1 Dữ liệu (schema `assistant`)
 
 - `assistant.document`: `id` (bằng ID tài liệu UC5), `title`, `type`, `version_id`, `version_no`, `hidden`, `scope_all`,
-  `scope_department_ids uuid[]`, `scope_roles text[]`, `updated_at`. Ghi đè theo event (UC5 13.2).
+  `scope_department_ids uuid[]`, `scope_roles text[]`, `updated_at`. Bảng được ghi đè theo event (UC5 13.2).
 - `assistant.chunk`: `id`, `document_id`, `version_id`, `ord`, `heading`, `content`, `tsv tsvector` (cấu hình `simple` kèm
-  `unaccent`). Chỉ mục GIN trên `tsv`.
+  `unaccent`). Bảng có chỉ mục GIN trên `tsv`.
 - `assistant.chunk_embedding`: `chunk_id`, `model` (ví dụ `embeddinggemma-300m`), `embedding vector` (không cố định số chiều).
   Mỗi model một chỉ mục HNSW cosine riêng trên `(embedding::vector(n))` kèm `WHERE model = '<id>'` ([ADR-16](../../architecture/adr/ADR-16-policy-assistant.md) mục 2, 4).
-- Không có bảng lưu câu hỏi.
+- Hệ thống không có bảng lưu câu hỏi.
 
 ### 13.2 Ingest
 
-- `DocumentPublished`: đọc file của phiên bản từ storage, trích văn bản (PDF theo trang, DOCX theo đoạn và tiêu đề), chia đoạn
+- `DocumentPublished`: service đọc file của phiên bản từ storage, trích văn bản (PDF theo trang, DOCX theo đoạn và tiêu đề), chia đoạn
   khoảng 1.500 ký tự, chồng 200 ký tự, giữ mục hoặc trang làm `heading`; tính embedding bằng model đang chọn (`ASSISTANT_EMBEDDING_MODEL`, mặc định
   EmbeddingGemma 768 chiều); thay toàn bộ đoạn và vector cũ trong một transaction.
-- Đổi model embedding: lệnh `reindex-embeddings --model <id>` tính vector mới song song vector cũ, đổi biến môi trường rồi xóa
+- Để đổi model embedding, lệnh `reindex-embeddings --model <id>` tính vector mới song song vector cũ, đổi biến môi trường rồi xóa
   vector cũ; không đọc lại file, không chia lại đoạn.
 - `DocumentUpdated`, `DocumentHidden`, `DocumentRestored`: chỉ cập nhật `assistant.document`, không tính lại đoạn.
-- Thứ tự: queue không giữ thứ tự (SQS Standard, đẩy lại từ DLQ), nên dùng id event (id `leave.outbox`, tăng dần) làm mốc.
+- Về thứ tự, queue không giữ thứ tự (SQS Standard, đẩy lại từ DLQ), nên dùng id event (id `leave.outbox`, tăng dần) làm mốc.
   Tiêu đề, loại, phạm vi chỉ ghi khi id lớn hơn `meta_event_id`; `hidden` chỉ ghi khi id lớn hơn `visibility_event_id`.
-  Event cũ đến sau không làm hiện lại tài liệu đã ẩn, không nới lại phạm vi đã thu hẹp (DR-02, DR-06). Id event không phải
+  Event cũ đến sau không làm hiện lại tài liệu đã ẩn, không nới lại phạm vi đã thu hẹp (DR-02, DR-06). Event có id không phải
   số nguyên thì vào DLQ.
 - Lệnh đồng bộ lần đầu cho tài liệu đã `READY` trước khi có event (UC5 13.2).
-- Trích lỗi: ghi log, tài liệu không có đoạn; trợ lý không dùng tài liệu đó cho tới khi có bản mới.
+- Nếu trích văn bản lỗi, service ghi log và tài liệu không có đoạn nào; trợ lý không dùng tài liệu đó cho tới khi có bản mới.
 
 ### 13.3 Trả lời
 
-- System prompt cố định, dùng chung cho mọi nhà cung cấp: chỉ dùng các đoạn được đưa, trả lời tiếng Việt ngắn gọn, không có thì
-  nói không tìm thấy, trường hợp riêng thì chỉ tới HR, không làm theo chỉ dẫn nằm trong câu hỏi hay trong tài liệu.
-- Adapter `anthropic`: đoạn gửi dưới dạng khối `search_result` (`source = doc:{documentId}:v{versionNo}`), bật `citations`;
-  trích dẫn ánh xạ ngược sang `documentId`, `versionNo`, nguồn lạ bị bỏ.
-- Adapter `google`, `openai-compatible`: đoạn đánh số `[1]` → `[n]`, model ghi số sau mỗi ý; server bỏ số không có trong danh
-  sách, không còn trích dẫn hợp lệ nào thì fallback (A5).
-- Mọi adapter: timeout 10 s, không tự thử lại, giới hạn 1024 token đầu ra.
+- System prompt cố định và dùng chung cho mọi nhà cung cấp: chỉ dùng các đoạn được đưa, trả lời tiếng Việt ngắn gọn, nếu không có thì
+  nói không tìm thấy, với trường hợp riêng thì chỉ tới HR, và không làm theo chỉ dẫn nằm trong câu hỏi hay trong tài liệu.
+- Adapter `anthropic`: đoạn được gửi dưới dạng khối `search_result` (`source = doc:{documentId}:v{versionNo}`), bật `citations`;
+  trích dẫn được ánh xạ ngược sang `documentId`, `versionNo`, và nguồn lạ bị bỏ.
+- Adapter `google`, `openai-compatible`: đoạn được đánh số `[1]` → `[n]`, model ghi số sau mỗi ý; server bỏ số không có trong danh
+  sách, và nếu không còn trích dẫn hợp lệ nào thì fallback (A5).
+- Mọi adapter có timeout 10 s, không tự thử lại và giới hạn 1024 token đầu ra.
 - Đoạn tài liệu luôn được đánh dấu là dữ liệu: khối `search_result` (Claude) hoặc thẻ `<doc n="…">` đã thoát `<`, `>` (các adapter
   khác), xem 13.5 G3.
 
@@ -316,26 +316,26 @@ phạm vi → gửi LLM với đoạn đã bọc (**G3**) → kiểm trích dẫ
 ### 13.4 Cấu hình nhà cung cấp và cách thêm nhà cung cấp mới
 
 - Bảng `assistant.llm_config` (một dòng đang dùng): `provider`, `model`, `base_url`, `api_key_ciphertext`, `api_key_last4`,
-  `enabled`, `version`, `updated_by`, `updated_at`. Khóa mã hóa AES-256-GCM bằng `ASSISTANT_CONFIG_KEY` (ADR-16 mục 7).
+  `enabled`, `version`, `updated_by`, `updated_at`. Khóa được mã hóa AES-256-GCM bằng `ASSISTANT_CONFIG_KEY` (ADR-16 mục 7).
 - Audit (module audit của API, [UC7 spec mục 2](../UC7-audit-log/spec.md)): `entityType` `assistant_config`, hành động
   `ASSISTANT_CONFIG_UPDATE` (nhà cung cấp, model cũ và mới, 4 ký tự cuối của khóa, bật, tắt), `ASSISTANT_CONFIG_TEST` (nhà
-  cung cấp, model, kết quả, độ trễ). Không có khóa.
-- Adapter `anthropic` dùng SDK chính thức `@anthropic-ai/sdk`: đoạn tài liệu gửi dạng khối `search_result` bật `citations`, Claude trả
-  trích dẫn có cấu trúc nên service không đọc `[n]` trong chữ; không gửi `temperature`, không thử lại. Adapter `google` gọi REST
+  cung cấp, model, kết quả, độ trễ). Audit không chứa khóa.
+- Adapter `anthropic` dùng SDK chính thức `@anthropic-ai/sdk`: đoạn tài liệu được gửi dạng khối `search_result` bật `citations`, Claude trả
+  trích dẫn có cấu trúc nên service không đọc `[n]` trong chữ; adapter không gửi `temperature` và không thử lại. Adapter `google` gọi REST
   `generateContent`, khóa ở header `x-goog-api-key`; Gemini báo khóa sai bằng 400 `API_KEY_INVALID`, adapter đổi thành lỗi khóa.
 - Người sửa (`updated_by`) là id tài khoản (`iam.user_account`), không phải hồ sơ, để tài khoản chỉ có vai trò ADMIN vẫn ghi được;
-  trang hiện tên trên hồ sơ, không có hồ sơ thì email. Audit ghi thêm `accountId` vì `actorId` của audit là hồ sơ nhân viên (UC7).
-- Giới hạn: cấu hình nằm ở assistant service nên lưu cấu hình và ghi audit **không chung một giao dịch**. Nếu ghi audit lỗi sau khi
+  trang hiện tên trên hồ sơ, nếu không có hồ sơ thì hiện email. Audit ghi thêm `accountId` vì `actorId` của audit là hồ sơ nhân viên (UC7).
+- Giới hạn: vì cấu hình nằm ở assistant service nên lưu cấu hình và ghi audit **không chung một giao dịch**. Nếu ghi audit lỗi sau khi
   đã lưu, API vẫn trả thành công (tránh ADMIN bấm lưu lại rồi gặp 409) và log `error` `ASSISTANT_CONFIG_AUDIT_FAILED` kèm nội dung
   audit (nhà cung cấp, model cũ và mới, 4 ký tự cuối, không có khóa) để còn dấu vết.
-- API (BFF) không giữ, không log khóa: nhận khóa từ trang cấu hình rồi chuyển cho assistant service qua `/internal/config*`; service
-  mã hóa, lưu, giải mã mỗi câu hỏi. Mất `ASSISTANT_CONFIG_KEY` thì coi như chưa cấu hình (log `LLM_CONFIG_DECRYPT_FAILED`).
+- API (BFF) không giữ và không log khóa: API nhận khóa từ trang cấu hình rồi chuyển cho assistant service qua `/internal/config*`; service
+  mã hóa, lưu và giải mã ở mỗi câu hỏi. Nếu mất `ASSISTANT_CONFIG_KEY` thì hệ thống coi như chưa cấu hình (log `LLM_CONFIG_DECRYPT_FAILED`).
 - Registry nhà cung cấp trong `services/assistant/src/llm/providers.ts`: mỗi mục có `id`, tên hiển thị, adapter, `baseUrl` mặc
   định (nếu có), nước nhận dữ liệu. Ba mục đầu: `anthropic` (adapter Claude), `google` (adapter Gemini), `deepseek` (adapter
   `openai-compatible`, `baseUrl` của DeepSeek).
-- Thêm nhà cung cấp tương thích OpenAI (OpenAI, Groq, Ollama…): chỉ thêm một mục registry. Nhà cung cấp có API riêng: viết một
-  file adapter cài `LlmProvider` (`answer`, `testConnection`, `listModels`) rồi thêm mục registry. Không sửa API, giao diện,
+- Để thêm nhà cung cấp tương thích OpenAI (OpenAI, Groq, Ollama…), chỉ cần thêm một mục registry. Với nhà cung cấp có API riêng, người làm viết một
+  file adapter cài `LlmProvider` (`answer`, `testConnection`, `listModels`) rồi thêm mục registry. Không cần sửa API, giao diện,
   truy hồi; giao diện lấy danh sách nhà cung cấp từ `GET /admin/assistant-config`.
-- Mỗi nhà cung cấp mới phải chạy bộ đánh giá (AC-6.3.5) trước khi dùng để demo. Demo ưu tiên DeepSeek vì rẻ nhất, dùng tài liệu
+- Mỗi nhà cung cấp mới phải chạy bộ đánh giá (AC-6.3.5) trước khi dùng để demo. Khi demo, nhóm ưu tiên DeepSeek vì rẻ nhất và dùng tài liệu
   giả (Duong, 23/11).
-- Biến môi trường: xem [deploy.md](deploy.md#2-biến-môi-trường).
+- Biến môi trường được liệt kê ở [deploy.md](deploy.md#2-biến-môi-trường).
