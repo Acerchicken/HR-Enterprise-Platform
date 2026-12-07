@@ -31,7 +31,8 @@
 2. **Năng lực chịu tải chuẩn 50 req/s (Turn A2):** Khi tách riêng độ trễ phía server bằng X-Ray và ALB steady (`Period = 900s`), API đọc đạt `p95 = 48,0 ms` (`< 300 ms`, đạt `NFR-1.1`) và API ghi đạt `p95 = 164,0 ms` (`< 500 ms`, đạt `NFR-1.2`). Độ trễ đo từ máy `k6` tại Việt Nam (`435,41 ms` đọc / `554,21 ms` ghi) bao gồm khoảng `~360 ms` RTT mạng đi Singapore.
 3. **Điểm nghẽn khi failover 1/2 task và stress 250 req/s:** Với 2 task × `0,5 vCPU`, hệ thống đạt ngưỡng bão hòa CPU API ở khoảng `~82 req/s` (`98,3%` CPU trong khi RDS CPU chỉ `31,4%`), và khi dừng 1 task ở tải `50 req/s` (Turn B) thì 1 task còn lại chịu `93,75%` CPU gây `7,46%` lỗi `503/504` trong ~90 giây chuyển tiếp. Để giữ lỗi `< 1%` khi failover ở `50 req/s`, cấu hình tối thiểu cần `api_min_tasks ≥ 3` hoặc nâng tài nguyên lên `1 vCPU`/task.
 4. **Bằng chứng CloudWatch & đồng bộ số liệu M7:** Toàn bộ biểu đồ CloudWatch và đối chiếu chi phí thực tế đã được xuất và lưu tại [docs/cloud/slo-dashboard-cost.md](../cloud/slo-dashboard-cost.md) cùng các ảnh chụp màn hình:
-   * [docs/cloud/evidence/slo-sli1-4.png](../cloud/evidence/slo-sli1-4.png)
-   * [docs/cloud/evidence/slo-alb-latency.png](../cloud/evidence/slo-alb-latency.png)
-   * [docs/cloud/evidence/slo-ecs-rds-cpu.png](../cloud/evidence/slo-ecs-rds-cpu.png)
-   * [docs/cloud/evidence/slo-outbox-sqs.png](../cloud/evidence/slo-outbox-sqs.png)
+   * [docs/cloud/evidence/slo-1-availability.png](../cloud/evidence/slo-1-availability.png)
+   * [docs/cloud/evidence/slo-2-latency.png](../cloud/evidence/slo-2-latency.png)
+   * [docs/cloud/evidence/slo-3-4-sqs-dlq.png](../cloud/evidence/slo-3-4-sqs-dlq.png)
+   * [docs/cloud/evidence/slo-5-rds-ecs.png](../cloud/evidence/slo-5-rds-ecs.png)
+   * [docs/cloud/evidence/slo-6-outbox-sqs-age.png](../cloud/evidence/slo-6-outbox-sqs-age.png)
