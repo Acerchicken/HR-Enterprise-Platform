@@ -37,14 +37,14 @@
 | Phù hợp tải (peak 10 RPS, thiết kế 50 RPS) | 5 | 5 | 3 |
 | Chi phí hạ tầng | 5 | 5 | 2 |
 
-**Giải pháp được chọn:** B. Transaction cục bộ, không cần Saga; deploy và debug dễ; module có ranh giới rõ để tách khi cần.
+**Giải pháp được chọn:** B. Phương án này dùng transaction cục bộ, không cần Saga; deploy và debug dễ; module có ranh giới rõ để tách khi cần.
 
 **Trade-off:** phải scale cả ứng dụng; các module deploy cùng nhau; cần kỷ luật để không phá ranh giới module.
-Ứng viên tách đầu tiên: Notification và AI assistant.
+Ứng viên tách đầu tiên là Notification và AI assistant.
 
 **Tiêu chí nghiệm thu:**
 - Không module nào inject repository hay đọc bảng của module khác (kiểm tra khi review PR).
 - Không có foreign key chéo schema trong migration.
-- Duyệt đơn cập nhật đơn, số dư, lịch sử và audit trong đúng một transaction: lỗi giữa chừng thì không bảng nào bị thay đổi (e2e test tuần 8).
+- Thao tác duyệt đơn cập nhật đơn, số dư, lịch sử và audit trong đúng một transaction: nếu lỗi giữa chừng thì không bảng nào bị thay đổi (e2e test tuần 8).
 
-**Khi nào xem lại:** một module cần scale hoặc release độc lập (ví dụ AI assistant tốn tài nguyên), hoặc nhóm lớn hơn 8 người.
+**Khi nào xem lại:** khi một module cần scale hoặc release độc lập (ví dụ AI assistant tốn tài nguyên), hoặc nhóm lớn hơn 8 người.

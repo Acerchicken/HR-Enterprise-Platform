@@ -44,7 +44,7 @@ Keycloak tốn khoảng 500 MB RAM khi chạy local.
 
 **Tiêu chí nghiệm thu:**
 - Mọi thành viên clone repo và chạy được hệ thống trong dưới 15 phút theo hướng dẫn.
-- Đổi từ Keycloak local sang managed identity provider chỉ bằng biến môi trường `OIDC_ISSUER`, `OIDC_JWKS_URI`.
+- Việc đổi từ Keycloak local sang managed identity provider chỉ cần đổi biến môi trường `OIDC_ISSUER`, `OIDC_JWKS_URI`.
 - `npm run lint` chạy được trên cả Windows và Linux.
 
-**Khi nào xem lại:** nếu phần AI cần thư viện chỉ có ở Python, tách AI assistant thành service Python riêng (đã là ứng viên tách theo ADR-01).
+**Khi nào xem lại:** nếu phần AI cần thư viện chỉ có ở Python thì nhóm tách AI assistant thành service Python riêng (đã là ứng viên tách theo ADR-01).

@@ -44,12 +44,12 @@
 Nhóm quyết định chọn **Phương án C**: Chuyển đổi tầng tính toán API sang **Amazon ECS Fargate + Application Load Balancer (ALB)**, tích hợp **AWS CloudFront** làm lớp reverse proxy và bảo mật đầu cuối:
 
 1. **Application Load Balancer (ALB):**
-   - Đặt tại 2 Public Subnet thuộc VPC staging.
+   - ALB được đặt tại 2 Public Subnet thuộc VPC staging.
    - Target Group trỏ cổng 3000 kiểm tra sức khỏe tại `/api/v1/health` với `health_check_grace_period_seconds = 60`.
    - Security Group của ALB: Giới hạn cổng 80 chỉ chấp nhận kết nối từ AWS Managed Prefix List của CloudFront (`com.amazonaws.global.cloudfront.origin-facing`, ID `pl-31a34658`), ngăn chặn hoàn toàn truy cập trực tiếp vượt mặt CDN.
 2. **ECS Fargate Service API (`hr-platform-staging-api`):**
    - Chạy container API trong 2 Private Subnet, tái sử dụng cụm ECS cluster `hr-platform-staging-cluster` có sẵn (chung với Worker và Notification).
-   - Cấu hình cấu hình Auto-scaling: Ngưỡng CPU 70% (từ 1 đến 5 task) theo ADR-06 và NFR-3.2.
+   - Cấu hình Auto-scaling: Ngưỡng CPU 70% (từ 1 đến 5 task) theo ADR-06 và NFR-3.2.
    - Tích hợp container phụ ADOT Collector (sidecar) cho phân tán X-Ray.
    - Cấu hình `TRUST_PROXY = "2"` (2 lớp proxy: CloudFront -> ALB -> ECS) để Express lấy chính xác IP người dùng cho audit log và rate limit (NFR-5).
 3. **CloudFront Multi-Origin Routing (Giải quyết triệt để Mixed Content):**

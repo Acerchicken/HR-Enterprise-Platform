@@ -1,6 +1,6 @@
 # Business rules – kho tài liệu và tra cứu
 
-> Phụ lục của [BRD](BRD.md): business rule kho tài liệu và tra cứu. Bộ tài liệu: [`docs/README.md`](../README.md).
+> Đây là phụ lục của [BRD](BRD.md), chứa business rule của kho tài liệu và tra cứu. Mục lục bộ tài liệu nằm ở [`docs/README.md`](../README.md).
 
 Tài liệu này chốt quy tắc nghiệp vụ cho kho tài liệu chính sách (UC5) và trợ lý chính sách (UC6) trong
 [`BRD.md`](BRD.md), làm cơ sở cho TV1 triển khai và TV4 viết ca kiểm thử. Các quy tắc truy cập áp dụng đồng nhất cho
@@ -25,20 +25,20 @@ file. "Nhân viên đang làm việc" là người dùng đã đăng nhập, g�
 
 ## Đối chiếu với hiện thực hiện tại
 
-Cập nhật khi kiểm chéo UC5 ngày 22/11/2026.
+Mục này được cập nhật khi kiểm chéo UC5 ngày 22/11/2026.
 
 - DR-01 → DR-06, DR-08 đã thực thi ở `backend/src/modules/document` (PR #64): tải lên bằng presigned URL PUT, tải xuống qua
-  API, lọc phạm vi trong câu SQL ([ADR-13](../architecture/adr/ADR-13-document-storage.md)). Kiến trúc hệ thống đã sửa theo
-  ADR-13. DR-07 (tìm kiếm theo từ khóa) bỏ khỏi UC6 ngày 22/11/2026 (UC6 thu gọn còn trợ lý; trợ lý truy hồi đoạn văn bản theo
+  API và lọc phạm vi trong câu SQL ([ADR-13](../architecture/adr/ADR-13-document-storage.md)). Kiến trúc hệ thống đã sửa theo
+  ADR-13. DR-07 (tìm kiếm theo từ khóa) được bỏ khỏi UC6 ngày 22/11/2026 (UC6 thu gọn còn trợ lý; trợ lý truy hồi đoạn văn bản theo
   [ADR-16](../architecture/adr/ADR-16-policy-assistant.md), vẫn chỉ trên tài liệu người hỏi được xem, DR-02, DR-08). Ngày
-  26/11/2026 **làm lại một phần** ở UC5 (FR-5.4, `feat/document-search`): nhân viên tìm theo từ khóa **trong tiêu đề**, không
+  26/11/2026, DR-07 được **làm lại một phần** ở UC5 (FR-5.4, `feat/document-search`): nhân viên tìm theo từ khóa **trong tiêu đề**, không
   phân biệt hoa thường và dấu, lọc theo loại, chỉ trên tài liệu trong phạm vi. Phần tìm **trong nội dung file** và thứ tự
   "khớp tiêu đề trước, khớp nội dung sau" của DR-07 vẫn chưa làm; nội dung file chỉ dùng cho trợ lý.
 - "Phòng ban" trong DR-02, DR-06 là **đơn vị** mọi loại (Công ty, Trung tâm, Phòng, Nhóm) theo
   [ADR-14](../architecture/adr/ADR-14-org-unit-types.md); "gồm phòng ban con" là mọi đơn vị con cháu.
 - Role `MANAGER` trong DR-02 là người **có cấp dưới trực tiếp** (ADR-10, tính lại mỗi request), không phải trưởng, phó đơn vị
-  (UC2 FR-2.9). Trưởng đơn vị không có cấp dưới trực tiếp thì không khớp phạm vi `MANAGER`.
-- "Xem trước" ở DR-05, DR-06, DR-08: version 1 không làm, chỉ tải về (`Content-Disposition: attachment`). Nếu thêm sau thì
-  đi cùng đường tải qua API và kiểm quyền như tải xuống.
+  (UC2 FR-2.9). Nếu trưởng đơn vị không có cấp dưới trực tiếp thì người đó không khớp phạm vi `MANAGER`.
+- "Xem trước" ở DR-05, DR-06, DR-08 không làm ở version 1; người dùng chỉ tải về (`Content-Disposition: attachment`). Nếu thêm sau thì
+  chức năng này đi cùng đường tải qua API và kiểm quyền như tải xuống.
 - Đã chốt 22/11 ([UC5 spec mục 13.4](../features/UC5-document-repository/spec.md#134-điểm-cần-quyết)): phạm vi chỉ nhận đơn vị
   `ACTIVE`; không có phạm vi theo trưởng, phó đơn vị; không gửi email khi có tài liệu mới hoặc bản mới.

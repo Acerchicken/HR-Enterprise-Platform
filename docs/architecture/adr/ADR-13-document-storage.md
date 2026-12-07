@@ -41,13 +41,13 @@ DR-08 yêu cầu không lộ tài liệu ngoài phạm vi, kể cả tiêu đề
 
 - Tải lên: HR khai báo tên file, loại, dung lượng → API kiểm DR-01 và ký URL PUT 10 phút; trình duyệt PUT thẳng lên storage
   (MinIO/S3); HR gọi `confirm`, API kiểm file đã có, đúng dung lượng, đúng định dạng thực (magic number) rồi mới cho phiên bản
-  thành `READY`. Sai thì xóa file, phiên bản `REJECTED`.
+  thành `READY`. Nếu sai thì API xóa file và phiên bản chuyển thành `REJECTED`.
 - Tải xuống: `GET /documents/{id}/download` kiểm quyền ở mỗi lần gọi rồi stream từ storage; không phát link tải.
-- Phạm vi xem: tính lại mỗi request từ phòng ban hiện tại (kèm phòng ban cha) và vai trò hiện tại; lọc bằng điều kiện SQL ngay
-  trong truy vấn danh sách, nên phân trang và số lượng không lộ tài liệu ngoài phạm vi. Ngoài phạm vi trả 404 như không tồn tại.
+- Phạm vi xem được tính lại ở mỗi request từ phòng ban hiện tại (kèm phòng ban cha) và vai trò hiện tại; lọc bằng điều kiện SQL ngay
+  trong truy vấn danh sách, nên phân trang và số lượng không lộ tài liệu ngoài phạm vi. Nếu ngoài phạm vi thì API trả 404 như khi không tồn tại.
 - Tìm kiếm (`feat/document-search`) dùng full-text PostgreSQL trên cùng điều kiện phạm vi, không thêm dịch vụ search riêng.
 
 **Đánh đổi:** tải xuống tốn băng thông API (file ≤ 20 MiB, lượng tải thấp); thêm bước `confirm` sau khi upload; phiên bản
 `PENDING` bỏ dở cần dọn định kỳ (chưa làm).
 
-**Khi nào xem lại:** tải xuống làm API chậm rõ rệt khi load test tuần 11, hoặc cần file lớn hơn 20 MiB.
+**Khi nào xem lại:** khi việc tải xuống làm API chậm rõ rệt khi load test tuần 11, hoặc cần file lớn hơn 20 MiB.

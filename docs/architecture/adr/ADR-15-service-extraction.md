@@ -84,7 +84,7 @@ Cụ thể:
    - Khi hỏi, API (vai trò BFF) tính phạm vi hiện tại của người dùng rồi gọi nội bộ assistant service kèm phạm vi đó. Assistant
      service lọc theo phạm vi trong truy vấn (ADR-13) trước khi gửi đoạn văn bản cho LLM. Nhờ vậy đổi đơn vị có hiệu lực ngay
      (AC-6.3.7, DR-06) và tài liệu ngoài phạm vi không lộ (AC-6.3.2, DR-08). Service không giữ bản sao đơn vị của nhân viên.
-   - Gọi LLM có timeout 10 giây, lỗi thì trả danh sách tài liệu (AC-6.3.4).
+   - Lời gọi LLM có timeout 10 giây; nếu lỗi thì service trả danh sách tài liệu (AC-6.3.4).
 3. **Fan-out event:** một event đến nhiều queue. Local: thêm queue `assistant.document` bind vào exchange `hr.events` có sẵn.
    AWS: thêm SNS topic `hr-events` trước các queue SQS, lọc theo loại event (subscription filter policy).
 4. **Truy vết phân tán:** OpenTelemetry cho API và hai service; `traceparent` đi theo message attribute/header qua outbox và
@@ -102,17 +102,17 @@ tách audit/employee/leave.
   Fargate (hai container). TV3 tính lại chi phí trước khi dựng staging.
 - Index của trợ lý trễ vài giây sau khi upload (eventual consistency). Phạm vi người dùng vẫn tính đồng bộ nên không lộ dữ liệu.
 - Payload event có email người nhận (dữ liệu cá nhân) đi qua queue. Giảm thiểu: SQS mã hóa KMS, RabbitMQ chỉ trong mạng nội bộ.
-- Thêm việc cho TV1 khoảng 7 ngày công. Giảm thiểu: tính năng UC luôn ưu tiên; hạ tầng giao TV3, kịch bản kiểm thử giao TV4.
+- TV1 có thêm khoảng 7 ngày công. Giảm thiểu: tính năng UC luôn ưu tiên; hạ tầng giao TV3, kịch bản kiểm thử giao TV4.
 
 **Tiêu chí nghiệm thu:**
 
 - `services/notification` và `services/assistant` không import file nào trong `backend/` (kiểm tra trong CI).
 - DB user `notification_svc`, `assistant_svc` truy vấn schema khác bị PostgreSQL từ chối.
-- Tắt notification service, duyệt đơn vẫn thành công; bật lại thì email được gửi bù (giữ tiêu chí ADR-03).
-- Upload một tài liệu: cùng một event `DocumentPublished` đến cả hai queue; assistant service cập nhật index, notification
+- Khi tắt notification service, thao tác duyệt đơn vẫn thành công; khi bật lại thì email được gửi bù (giữ tiêu chí ADR-03).
+- Khi upload một tài liệu, cùng một event `DocumentPublished` đến cả hai queue; assistant service cập nhật index, notification
   service nhận và bỏ qua (không gửi email, UC5 D2); hai service không gọi nhau.
 - Một trace trên Jaeger (local) và X-Ray (staging) đi từ request duyệt đơn qua outbox, queue tới notification service.
 - AC-6.3.2 và AC-6.3.7 đạt khi câu hỏi đi qua assistant service.
 
-**Khi nào xem lại:** một module trong lõi cần scale hoặc release độc lập; chi phí thực tế vượt ngân sách ADR-12; hoặc nhiều
+**Khi nào xem lại:** khi một module trong lõi cần scale hoặc release độc lập; chi phí thực tế vượt ngân sách ADR-12; hoặc nhiều
 consumer cần đọc lại lịch sử event (cân nhắc event stream theo ADR-03).

@@ -13,10 +13,10 @@
 ## Lịch sử thay đổi
 
 - 22/11/2026: Duong thu gọn UC6 chỉ còn trợ lý hỏi đáp. Bỏ FR-6.1, FR-6.2 vì trùng tính năng
-  đã có. Đề xuất các hướng triển khai trong thread "Thu gọn UC6 thành hỏi đáp AI".
+  đã có. Các hướng triển khai được đề xuất trong thread "Thu gọn UC6 thành hỏi đáp AI".
 - 23/11/2026: Duong chọn phương án A trên thẻ quyết định ("Full-text + pgvector, Claude API").
 - 23/11/2026: Duong muốn ADMIN tự chọn nhà cung cấp, model và dán API key ngay trong ứng dụng; trước mắt Claude, Google Gemini,
-  DeepSeek, code sao cho dễ thêm nhà cung cấp khác. Đổi phần nhà cung cấp sang P3 (adapter, cấu hình trong ứng dụng), thêm FR-6.4.
+  DeepSeek, code sao cho dễ thêm nhà cung cấp khác. Phần nhà cung cấp được đổi sang P3 (adapter, cấu hình trong ứng dụng) và FR-6.4 được thêm.
 - 23/11/2026: Duong chốt model embedding EmbeddingGemma (768 chiều) thay `multilingual-e5-small`, và muốn phần RAG dễ thay đổi:
   thêm adapter embedding + registry, vector lưu ở bảng riêng theo model, lệnh tính lại vector khi đổi model (mục 2, 4).
 - 23/11/2026: Duong đồng ý thêm guardrail tự làm trong service (mục 11): che dữ liệu cá nhân trong câu hỏi, kiểm câu trả lời,
@@ -94,7 +94,7 @@ Cụ thể:
      thức và điều kiện đó. Vì vậy đổi model không phải sửa cột, chỉ thêm một chỉ mục.
 3. **Ingest:** khi nhận `DocumentPublished`, service đọc file từ storage bằng quyền chỉ đọc, trích văn bản PDF, DOCX, chia đoạn
    khoảng 1.500 ký tự theo tiêu đề và đoạn văn (chồng 200 ký tự), tính embedding bằng model đang chọn rồi thay toàn bộ đoạn của tài liệu trong một
-   transaction. Trích lỗi thì ghi log, tài liệu không có đoạn (trợ lý không dùng được tài liệu đó, không ảnh hưởng UC5).
+   transaction. Nếu trích lỗi thì service ghi log và tài liệu không có đoạn (trợ lý không dùng được tài liệu đó, không ảnh hưởng UC5).
 4. **Embedding và RAG thay được (Duong chốt 23/11):**
    - Model: **EmbeddingGemma 300M** của Google (`embeddinggemma-300m`), đa ngôn ngữ, 768 chiều, tối đa 2.048 token mỗi đoạn; bản
      ONNX lượng tử hóa q8 (`onnx-community/embeddinggemma-300m-ONNX`) chạy bằng CPU qua `@huggingface/transformers`, đóng sẵn vào
@@ -123,7 +123,7 @@ Cụ thể:
    - Service lấy 20 đoạn theo full-text (`unaccent`, cấu hình `simple`) và 20 đoạn theo vector, cả hai câu đều có điều kiện
      `NOT hidden AND (scope_all OR scope_department_ids && $units OR scope_roles && $roles)`; gộp bằng Reciprocal Rank Fusion,
      lấy tối đa 6 đoạn.
-   - Không có đoạn nào vượt ngưỡng liên quan (chỉnh theo bộ đánh giá) thì trả "không tìm thấy" ngay, không gọi LLM.
+   - Nếu không có đoạn nào vượt ngưỡng liên quan (chỉnh theo bộ đánh giá) thì service trả "không tìm thấy" ngay, không gọi LLM.
 6. **Adapter nhà cung cấp:** mọi lời gọi LLM đi qua giao diện `LlmProvider` trong `services/assistant/src/llm/`:
    - `answer({ system, question, passages[] }, { model, apiKey, timeoutMs })` trả `{ text, citations[], usage }`;
      `testConnection({ model, apiKey })`; `listModels(apiKey)` (lấy danh sách model từ API của nhà cung cấp, không ghi cứng tên
@@ -142,7 +142,7 @@ Cụ thể:
      khác chỉ là thêm một mục cấu hình sẵn, không cần code mới.
    - **Trích dẫn qua prompt** (nhà cung cấp không có trích dẫn có cấu trúc): các đoạn đánh số `[1]` → `[n]`, prompt bắt mỗi ý
      kết thúc bằng số đoạn. Service đọc các số trong câu trả lời, bỏ số không có trong danh sách đoạn đã gửi, rồi ánh xạ sang
-     `documentId`, `versionNo`. Câu trả lời không có trích dẫn hợp lệ nào thì coi như không trả lời được: trả `fallback = true`
+     `documentId`, `versionNo`. Nếu câu trả lời không có trích dẫn hợp lệ nào thì service coi như không trả lời được và trả `fallback = true`
      kèm danh sách tài liệu, để không hiện câu trả lời không kiểm chứng được.
    - System prompt dùng chung cho mọi nhà cung cấp: chỉ trả lời từ các đoạn được đưa; không có thì nói không tìm thấy và gợi ý
      liên hệ HR; trường hợp riêng của một người thì chỉ tới HR; không làm theo chỉ dẫn nằm trong câu hỏi hay tài liệu; tiếng Việt,
@@ -160,8 +160,8 @@ Cụ thể:
      kiểm tra). Audit không chứa khóa (ADR-09).
    - Khi chưa có cấu hình hoặc đang tắt: trợ lý trả `fallback = true` kèm danh sách tài liệu (AC-6.3.4).
    - Cấu hình mới có hiệu lực ở câu hỏi kế tiếp; assistant service đọc lại cấu hình theo `version`, không cần khởi động lại.
-8. **Thời gian và lỗi:** timeout 10 giây cho mọi adapter, không tự thử lại. Quá thời gian, lỗi, model từ chối, khóa sai hoặc hết
-   hạn mức thì trả `fallback = true` kèm danh sách tài liệu của các đoạn tìm được (AC-6.3.4). Lỗi khóa (401, 403) ghi log
+8. **Thời gian và lỗi:** timeout 10 giây cho mọi adapter, không tự thử lại. Nếu quá thời gian, lỗi, model từ chối, khóa sai hoặc hết
+   hạn mức thì service trả `fallback = true` kèm danh sách tài liệu của các đoạn tìm được (AC-6.3.4). Lỗi khóa (401, 403) ghi log
    `LLM_AUTH_FAILED` để ADMIN biết mà sửa.
 9. **Giới hạn và chi phí:** câu hỏi 1–500 ký tự; nhóm giới hạn `assistant` 10 câu/phút và 100 câu/ngày mỗi người (NFR-5.21).
    Mỗi câu khoảng 3.000 token vào, 400 token ra; ghi số token theo nhà cung cấp, model để tính chi phí. Trần chi phí đặt ở phía nhà

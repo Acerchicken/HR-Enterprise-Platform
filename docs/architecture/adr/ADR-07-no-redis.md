@@ -35,13 +35,13 @@
 | Dữ liệu nhất quán giữa các instance | 5 | 3 | 5 |
 | Độ phức tạp code | 5 | 4 | 3 |
 
-**Giải pháp được chọn:** B, dù điểm gần bằng A. Lý do nghiêng về B: tuần 11 cần chứng minh được chiến lược cache; dữ liệu
+**Giải pháp được chọn:** B, dù điểm gần bằng A. Lý do nghiêng về B là tuần 11 cần chứng minh được chiến lược cache; dữ liệu
 cũ tối đa 10 phút là chấp nhận được với phòng ban, chức danh.
 
-**Trade-off:** hai instance có thể lệch nhau tối đa 10 phút sau khi HR sửa phòng ban. Không cache số dư phép, quyền truy cập
+**Trade-off:** hai instance có thể lệch nhau tối đa 10 phút sau khi HR sửa phòng ban. Hệ thống không cache số dư phép, quyền truy cập
 và dữ liệu nhạy cảm.
 
-**Tiêu chí nghiệm thu:** gọi danh sách phòng ban 100 lần liên tiếp chỉ tạo 1 truy vấn database trong 10 phút; sửa phòng ban
-xong thì instance đó trả dữ liệu mới ngay.
+**Tiêu chí nghiệm thu:** gọi danh sách phòng ban 100 lần liên tiếp chỉ tạo 1 truy vấn database trong 10 phút; sau khi sửa phòng ban
+thì instance đó trả dữ liệu mới ngay.
 
-**Khi nào xem lại:** cần session dùng chung, rate limit dùng chung, hoặc database CPU > 60% khi load test.
+**Khi nào xem lại:** khi cần session dùng chung, rate limit dùng chung, hoặc database CPU > 60% khi load test.

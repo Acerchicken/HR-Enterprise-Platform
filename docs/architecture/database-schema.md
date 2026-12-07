@@ -1,6 +1,6 @@
 # Database schema – HRHelper (HR Enterprise Platform)
 
-> Phụ lục của [SAD phần 2](SAD-2-software-architecture.md#6-dữ-liệu). Mô tả cấu trúc database **đúng như code hiện tại**:
+> Đây là phụ lục của [SAD phần 2](SAD-2-software-architecture.md#6-dữ-liệu). File này mô tả cấu trúc database **đúng như code hiện tại**;
 > nguồn là các migration trong `backend/src/database/migrations/` và entity trong `backend/src/modules/**/*.entity.ts`.
 > Khi hai nguồn lệch nhau, **migration là chuẩn** (database được tạo từ migration, `synchronize` luôn tắt).
 
@@ -12,12 +12,12 @@
 
 ## 1. Tổng quan
 
-- **Một PostgreSQL 16, mỗi module một schema** (ADR-01 modular monolith, ADR-02 data ownership). Chạy local bằng
-  docker-compose, staging dùng Amazon RDS.
-- Extension: `pgcrypto` (hàm `gen_random_uuid()` sinh khóa uuid), `pg_trgm` (index trigram cho tìm kiếm danh bạ), `vector`
+- **Một PostgreSQL 16, mỗi module một schema** (ADR-01 modular monolith, ADR-02 data ownership). Local chạy bằng
+  docker-compose, còn staging dùng Amazon RDS.
+- Các extension gồm `pgcrypto` (hàm `gen_random_uuid()` sinh khóa uuid), `pg_trgm` (index trigram cho tìm kiếm danh bạ), `vector`
   (pgvector, embedding của trợ lý UC6), `unaccent` (full-text không dấu). Local dùng image `infra/postgres-pgvector`
   (postgres:16-alpine thêm pgvector).
-- Bảng tạo và đổi **chỉ qua migration** TypeORM (`npm run migration:run`), xem [mục 11](#11-lịch-sử-migration).
+- Bảng chỉ được tạo và đổi **qua migration** TypeORM (`npm run migration:run`); chi tiết ở [mục 11](#11-lịch-sử-migration).
 
 | Schema | Module sở hữu (`backend/src/modules/`) | Bảng | Tạo ở migration |
 |---|---|---|---|
@@ -35,19 +35,19 @@
 1. **Không có foreign key chéo schema** ([CONVENTIONS mục 1](../CONVENTIONS.md#1-ranh-giới-module-quan-trọng-nhất), ADR-02).
    Cột trỏ sang bảng của module khác (ví dụ `employee.department_id` → `org.department`) chỉ là **tham chiếu logic**:
    kiểu `uuid`, không có `REFERENCES`, việc kiểm tra tồn tại do service của module sở hữu đảm nhận. Nhờ vậy sau này có
-   thể chuyển một schema sang database riêng mà không phải gỡ ràng buộc. Danh sách đầy đủ ở [mục 9](#9-tham-chiếu-logic-chéo-schema).
+   thể chuyển một schema sang database riêng mà không phải gỡ ràng buộc. Danh sách đầy đủ nằm ở [mục 9](#9-tham-chiếu-logic-chéo-schema).
 2. **Foreign key trong cùng schema thì có** và được khai báo ở database (ví dụ `leave_request.leave_type_id` → `leave_type`).
 3. **Khóa chính:** bảng nghiệp vụ dùng `uuid` sinh bằng `gen_random_uuid()`; bảng ghi nối tiếp (log, history, outbox) dùng
    `bigserial` để chèn nhanh và có thứ tự. Bảng quan hệ nhiều-nhiều hoặc theo năm dùng khóa chính ghép.
-4. **Giá trị liệt kê** (status, role, loại…) lưu `varchar` + ràng buộc `CHECK (... IN (...))`, không dùng kiểu `enum` của
-   PostgreSQL, để thêm giá trị chỉ cần một migration đổi `CHECK`.
+4. **Giá trị liệt kê** (status, role, loại…) được lưu bằng `varchar` + ràng buộc `CHECK (... IN (...))`, không dùng kiểu `enum` của
+   PostgreSQL, để khi thêm giá trị chỉ cần một migration đổi `CHECK`.
 5. **Thời gian** dùng `timestamptz` (lưu UTC); **ngày** (sinh nhật, ngày nghỉ) dùng `date`. **Số ngày phép** dùng
    `numeric(5,1)` để có nửa ngày (0.5) mà không sai số dấu phẩy động.
-6. **Optimistic locking:** bảng sửa đồng thời được có cột `version` (`@VersionColumn` của TypeORM); request gửi `version` cũ
+6. **Optimistic locking:** bảng có thể bị sửa đồng thời thì có cột `version` (`@VersionColumn` của TypeORM); nếu request gửi `version` cũ
    thì API trả 409.
 7. **Ràng buộc nghiệp vụ quan trọng đặt cả ở database** làm chốt chặn cuối nếu code sai: số dư phép không âm, audit không
    sửa được, ngày kết thúc không trước ngày bắt đầu… ([mục 10](#10-ràng-buộc-nghiệp-vụ-ở-database)).
-8. Tên bảng, cột `snake_case`; entity map sang `camelCase` bằng `@Column({ name: ... })`.
+8. Tên bảng, cột đặt theo `snake_case`; entity map sang `camelCase` bằng `@Column({ name: ... })`.
 
 Ký hiệu trong bảng cột bên dưới: **PK** khóa chính, **FK** foreign key (cùng schema), **UQ** unique, **ref** tham chiếu
 logic chéo schema (không có ràng buộc), **NN** not null.
@@ -55,7 +55,7 @@ logic chéo schema (không có ràng buộc), **NN** not null.
 ## 3. Sơ đồ ERD tổng thể
 
 Đường liền là foreign key có trong database (cùng schema). Đường nét đứt là tham chiếu logic chéo schema, không có ràng buộc.
-Sơ đồ chỉ ghi khóa; cột đầy đủ ở sơ đồ từng schema.
+Sơ đồ chỉ ghi khóa; cột đầy đủ nằm ở sơ đồ của từng schema.
 
 ```mermaid
 erDiagram
@@ -96,7 +96,7 @@ erDiagram
 
 ## 4. Schema `iam` – tài khoản và vai trò
 
-Liên kết người đăng nhập (subject từ Keycloak/Cognito) với hồ sơ nhân viên, và lưu vai trò. Role `MANAGER` được suy ra từ
+Schema này liên kết người đăng nhập (subject từ Keycloak/Cognito) với hồ sơ nhân viên và lưu vai trò. Role `MANAGER` được suy ra từ
 việc có cấp dưới trực tiếp (ADR-10), không bắt buộc phải có dòng trong `role_assignment`.
 
 ```mermaid
@@ -150,14 +150,14 @@ Index `ix_user_account_idp_status (idp_status)`. Migration `AccountLifecycle`.
 | `reason` | varchar(200) | | Lý do cấp (5 – 200 ký tự khi cấp qua API) |
 
 Index `ix_role_assignment_role (role)` cho trang Phân quyền. API chỉ ghi `HR`, `ADMIN`; `IdentityService` bỏ qua dòng `EMPLOYEE`,
-`MANAGER` nếu có (hai vai trò này luôn suy ra, ADR-18). Thu hồi xóa dòng; lịch sử ở audit `ROLE_GRANT`, `ROLE_REVOKE`. Migration
+`MANAGER` nếu có (hai vai trò này luôn suy ra, ADR-18). Thao tác thu hồi xóa dòng; lịch sử nằm ở audit `ROLE_GRANT`, `ROLE_REVOKE`. Migration
 `RoleAssignmentAudit`.
 
 
 ### `iam.rate_limit_counter`
 
-Bộ đếm giới hạn tần suất theo **ngày** (NFR-5.21, UC1 FR-1.14). Giới hạn theo phút, giờ đếm trong bộ nhớ từng instance; giới
-hạn ngày cần đúng khi API chạy nhiều task ECS nên đếm ở đây (ADR-07 không dùng Redis). Không có dữ liệu nghiệp vụ;
+Bộ đếm giới hạn tần suất theo **ngày** (NFR-5.21, UC1 FR-1.14). Giới hạn theo phút, giờ được đếm trong bộ nhớ từng instance; giới
+hạn ngày cần đúng khi API chạy nhiều task ECS nên được đếm ở đây (ADR-07 không dùng Redis). Bảng không có dữ liệu nghiệp vụ;
 `RateLimitService` thỉnh thoảng xóa cửa sổ cũ hơn 2 ngày.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
@@ -220,7 +220,7 @@ erDiagram
 
 Index: `ix_department_parent (parent_id)` để lấy cây tổ chức và phòng ban con; `ix_department_head (head_employee_id) WHERE
 head_employee_id IS NOT NULL` để tìm vai trò trưởng của một người (điều chuyển, nghỉ việc); `ux_department_company` (unique, chỉ dòng
-`unit_type = 'COMPANY'`) bảo đảm đúng một Công ty. CHECK `ck_department_company_root`: Công ty khi và chỉ khi `parent_id` NULL.
+`unit_type = 'COMPANY'`) bảo đảm đúng một Công ty. CHECK `ck_department_company_root` bảo đảm một đơn vị là Công ty khi và chỉ khi `parent_id` NULL.
 
 ### `org.department_deputy`
 
@@ -358,7 +358,7 @@ Index:
 
 ### `employee.employee_sensitive`
 
-Tách khỏi `employee` để query danh bạ không bao giờ đọc nhầm trường nhạy cảm. Giá trị được mã hóa AES-256-GCM bằng
+Bảng này được tách khỏi `employee` để query danh bạ không bao giờ đọc nhầm trường nhạy cảm. Giá trị được mã hóa AES-256-GCM bằng
 `FieldCrypto` (`backend/src/common/field-crypto.ts`) trước khi ghi (ADR-08); audit chỉ ghi **tên** trường đã đổi.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
@@ -371,7 +371,7 @@ Tách khỏi `employee` để query danh bạ không bao giờ đọc nhầm tr�
 
 ### `employee.profile_item`
 
-Một bảng chung cho **dòng của mọi mục hồ sơ** (UC1 spec 13.1), thay vì một bảng cho mỗi mục: thêm mục mới chỉ cần khai báo ở
+Một bảng chung cho **dòng của mọi mục hồ sơ** (UC1 spec 13.1), thay vì một bảng cho mỗi mục; khi thêm mục mới chỉ cần khai báo ở
 `profile-schema.ts`, không cần migration. Trường của từng mục được kiểm ở API theo mô tả mục (kiểu, bắt buộc, độ dài, ai nhập).
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
@@ -390,11 +390,11 @@ Một bảng chung cho **dòng của mọi mục hồ sơ** (UC1 spec 13.1), tha
 Index: `ix_profile_item_section (employee_id, section) WHERE deleted_at IS NULL`.
 
 Số tài khoản ngân hàng không nằm trong `sensitive_data` của mục `bank-account` mà vẫn ở `employee_sensitive.bank_account_enc`
-(dữ liệu có từ trước); dòng chỉ giữ ngân hàng, chi nhánh, chủ tài khoản.
+(dữ liệu có từ trước); dòng của mục chỉ giữ ngân hàng, chi nhánh, chủ tài khoản.
 
 ### `employee.profile_change_request`
 
-Yêu cầu cập nhật hồ sơ (FR-1.9): nhân viên đề xuất, HR duyệt hoặc từ chối. Duyệt dùng chung hàm ghi với HR sửa thẳng.
+Bảng lưu yêu cầu cập nhật hồ sơ (FR-1.9): nhân viên đề xuất, HR duyệt hoặc từ chối. Thao tác duyệt dùng chung hàm ghi với thao tác HR sửa thẳng.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
@@ -419,13 +419,13 @@ Index:
 
 - `uq_profile_change_pending_place (employee_id, section, item_id) WHERE status = 'PENDING' AND item_id IS NOT NULL` và
   `uq_profile_change_pending_main (employee_id, section) WHERE status = 'PENDING' AND item_id IS NULL AND action = 'UPDATE'`:
-  mỗi chỗ chỉ một yêu cầu đang chờ (AC-1.9.7).
+  mỗi chỗ chỉ có một yêu cầu đang chờ (AC-1.9.7).
 - `ix_profile_change_status (status, submitted_at)` cho danh sách của HR (cũ nhất trước); `ix_profile_change_employee
   (employee_id, status)`.
 
 ### `employee.profile_file`
 
-File hồ sơ (FR-1.10): CV, bằng cấp, giấy tờ người phụ thuộc, hợp đồng, quyết định, ảnh đại diện. Object nằm ở bucket riêng
+Bảng lưu file hồ sơ (FR-1.10): CV, bằng cấp, giấy tờ người phụ thuộc, hợp đồng, quyết định, ảnh đại diện. Object nằm ở bucket riêng
 `PROFILE_STORAGE_BUCKET`, khóa `profiles/{employeeId}/{fileId}` (ngẫu nhiên, không chứa tên người); file không đi qua API khi
 tải lên (presigned PUT 10 phút) và luôn đi qua API khi tải xuống (ADR-13).
 
@@ -447,12 +447,12 @@ tải lên (presigned PUT 10 phút) và luôn đi qua API khi tải xuống (ADR
 | `created_at`, `deleted_at` | timestamptz | | |
 
 Index: `ix_profile_file_employee (employee_id, section, status)`; `uq_profile_file_ready_sha (employee_id, section, sha256)
-WHERE status = 'READY'` (cùng nội dung không lưu hai lần, AC-1.10.4). Hạn mức 50 file `READY`, 200 MiB mỗi người đếm từ bảng
+WHERE status = 'READY'` (cùng nội dung không lưu hai lần, AC-1.10.4). Hạn mức 50 file `READY`, 200 MiB mỗi người được đếm từ bảng
 này.
 
 ### `employee.employment_assignment`
 
-Quá trình công tác và điều chuyển có ngày hiệu lực (UC2 FR-2.7, FR-2.8). Chỉ thêm dòng; dòng cũ chỉ đổi `status`,
+Bảng lưu quá trình công tác và điều chuyển có ngày hiệu lực (UC2 FR-2.7, FR-2.8). Bảng chỉ thêm dòng; dòng cũ chỉ được đổi `status`,
 `effective_to`. Cột `department_id`, `position_id`, `manager_id` của `employee.employee` vẫn là giá trị hiện tại.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
@@ -545,7 +545,7 @@ erDiagram
 > năm), đổi số dư sang `numeric(5,2)`, thêm `carried_in` (phép năm chuyển từ năm trước, chốt 21/11), thêm `quota_kind` cho loại phép, `event_date`, `requires_hr_approval`, trạng thái
 > `PENDING_HR`, các cột đề nghị hủy và nhắc đơn cho `leave_request`, cột `action` cho lịch sử, `kind` cho ngày lễ. Bảng đủ ở
 > [UC3 spec mục 13.6](../features/UC3-create-leave-request/spec.md#136-thiết-kế-dữ-liệu-chung-uc3-uc4), mỗi cột ghi nhánh code
-> sẽ thêm nó. Khi migration merge thì cập nhật các bảng dưới và sơ đồ.
+> sẽ thêm nó. Khi migration được merge thì cần cập nhật các bảng dưới và sơ đồ.
 
 ### `leave.leave_type`
 
@@ -558,7 +558,7 @@ erDiagram
 
 ### `leave.leave_balance`
 
-Mỗi nhân viên, mỗi loại phép, mỗi năm một dòng.
+Mỗi nhân viên có một dòng cho mỗi loại phép trong mỗi năm.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
@@ -594,7 +594,7 @@ Index: `ix_leave_request_employee (employee_id, status)` – "đơn của tôi";
 
 ### `leave.leave_request_history`
 
-Lịch sử chuyển trạng thái của đơn, chỉ chèn thêm.
+Bảng lưu lịch sử chuyển trạng thái của đơn và chỉ chèn thêm.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
@@ -608,7 +608,7 @@ Lịch sử chuyển trạng thái của đơn, chỉ chèn thêm.
 
 ### `leave.holiday`
 
-Ngày lễ không trừ phép (BR-03). Migration `LeaveWorkflow` nạp sẵn 13 ngày lễ năm 2026.
+Bảng lưu ngày lễ không trừ phép (BR-03). Migration `LeaveWorkflow` nạp sẵn 13 ngày lễ năm 2026.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
@@ -617,7 +617,7 @@ Ngày lễ không trừ phép (BR-03). Migration `LeaveWorkflow` nạp sẵn 13 
 
 ### `leave.outbox`
 
-Transactional outbox: event ghi **cùng transaction** với thao tác nghiệp vụ, publisher đọc dòng chưa gửi và đẩy lên
+Đây là transactional outbox: event được ghi **cùng transaction** với thao tác nghiệp vụ, publisher đọc dòng chưa gửi và đẩy lên
 RabbitMQ (SQS trên staging), nên không có chuyện đơn đã duyệt mà mất thông báo.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
@@ -639,7 +639,7 @@ lớn dần cũng không chậm.
 
 ### `notification.processed_event`
 
-Ghi event đã xử lý để bỏ qua bản trùng (hàng đợi giao **ít nhất một lần**). Người ghi:
+Bảng ghi event đã xử lý để bỏ qua bản trùng (hàng đợi giao **ít nhất một lần**). Các bên ghi vào bảng gồm:
 
 - Notification service (user `notification_svc`, chỉ có quyền trên schema này): id event, `<id>#<nhóm>` cho từng nhóm người nhận
   đã gửi, dòng `ProfileHrDigest` (`profile-digest-<khoảng>`) khi gửi email gộp cho HR (AC-1.9.13).
@@ -670,10 +670,10 @@ erDiagram
   }
 ```
 
-Append-only (ADR-09): trigger `trg_audit_append_only` (theo dòng) gọi hàm `audit.forbid_change()` và báo lỗi với mọi
+Bảng là append-only (ADR-09): trigger `trg_audit_append_only` (theo dòng) gọi hàm `audit.forbid_change()` và báo lỗi với mọi
 `UPDATE`/`DELETE`; trigger `trg_audit_no_truncate` (theo câu lệnh, migration `ExceptionGuards`, UC7 E10) chặn `TRUNCATE`. Chủ
 bảng vẫn tắt được trigger (seed `--reset` ở dev làm vậy trong giao dịch); tách quyền database là NFR-5.14.
-Ghi trong cùng transaction với thao tác nghiệp vụ (`AuditService.record(entry, manager)`).
+Audit được ghi trong cùng transaction với thao tác nghiệp vụ (`AuditService.record(entry, manager)`).
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
@@ -688,7 +688,7 @@ Ghi trong cùng transaction với thao tác nghiệp vụ (`AuditService.record(
 | `at` | timestamptz | NN, mặc định `now()` | |
 
 Index: `ix_audit_entity (entity_type, entity_id, at)` – lịch sử một đối tượng; `ix_audit_actor (actor_id, at)` – việc một
-người đã làm. `ix_audit_at` BRIN `(at)` – tra cứu chỉ theo khoảng thời gian (migration `AuditTimeIndex`, UC7 D2). Lưu 5 năm
+người đã làm. `ix_audit_at` BRIN `(at)` – tra cứu chỉ theo khoảng thời gian (migration `AuditTimeIndex`, UC7 D2). Bản ghi được lưu 5 năm
 (BR-13); worker `identity-sync` và lệnh `grant-admin` ghi bằng SQL thẳng.
 
 ### Schema `document` – kho tài liệu HR (UC5)
@@ -728,7 +728,7 @@ erDiagram
   }
 ```
 
-Quy tắc nghiệp vụ ở [document-rules](../business/document-rules.md).
+Quy tắc nghiệp vụ nằm ở [document-rules](../business/document-rules.md).
 
 **`document.document`** – metadata tài liệu.
 
@@ -754,7 +754,7 @@ Quy tắc nghiệp vụ ở [document-rules](../business/document-rules.md).
 Index: `ix_document_scope_value (kind, value)` – lọc tài liệu người dùng được xem theo phòng ban/role.
 
 **`document.document_version`** – mỗi file tải lên là một phiên bản mới, không ghi đè (DR-04). File nằm ở object storage
-(MinIO local, S3 staging), bảng chỉ giữ `object_key`.
+(MinIO trên local, S3 trên staging), còn bảng chỉ giữ `object_key`.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
@@ -772,9 +772,9 @@ Index: `ix_document_scope_value (kind, value)` – lọc tài liệu người d�
 
 ### Schema `assistant` – index của trợ lý chính sách (UC6)
 
-Thuộc assistant service (ADR-15, ADR-16), backend không đọc, ghi. Migration nằm ở backend vì chỉ user migration tạo được
+Schema này thuộc assistant service (ADR-15, ADR-16); backend không đọc, ghi. Migration nằm ở backend vì chỉ user migration tạo được
 extension và role. Service kết nối bằng role `assistant_svc` (tạo `NOLOGIN`, staging đặt mật khẩu ngoài migration), chỉ có
-`SELECT, INSERT, UPDATE, DELETE` trên bảng của schema này (cả bảng tạo sau, nhờ `ALTER DEFAULT PRIVILEGES`; chỉ đúng khi migration luôn chạy bằng cùng một user, xem UC6 deploy bước 1). Dữ liệu ghi theo event tài liệu (UC5 spec 13.2), dựng lại được bằng
+`SELECT, INSERT, UPDATE, DELETE` trên bảng của schema này (cả bảng tạo sau, nhờ `ALTER DEFAULT PRIVILEGES`; chỉ đúng khi migration luôn chạy bằng cùng một user, xem UC6 deploy bước 1). Dữ liệu được ghi theo event tài liệu (UC5 spec 13.2) và dựng lại được bằng
 `npm run assistant:sync` ở backend.
 
 **`assistant.document`** – bản sao metadata và phạm vi xem của tài liệu UC5, ghi đè theo event.
@@ -813,7 +813,7 @@ extension và role. Service kết nối bằng role `assistant_svc` (tạo `NOLO
 
 Mỗi model một chỉ mục HNSW một phần trên biểu thức ép kiểu, ví dụ
 `ix_chunk_embedding_gemma USING hnsw ((embedding::vector(768)) vector_cosine_ops) WHERE model = 'embeddinggemma-300m'`.
-Truy vấn phải viết đúng biểu thức và điều kiện đó thì mới dùng chỉ mục.
+Truy vấn phải viết đúng biểu thức và điều kiện đó thì mới dùng được chỉ mục.
 
 **`assistant.processed_event`** – `event_id` (PK), `event_type`, `processed_at`: chống xử lý trùng (queue giao ít nhất một lần).
 
@@ -833,8 +833,8 @@ Truy vấn phải viết đúng biểu thức và điều kiện đó thì mới
 
 ## 9. Tham chiếu logic chéo schema
 
-Không có foreign key, nên **service của module sở hữu cột** phải kiểm tra đối tượng tồn tại (qua service được `exports` của
-module kia), và xóa/đổi ở module kia không tự lan sang. Hiện hệ thống không xóa cứng nhân viên hay phòng ban (nhân viên
+Vì không có foreign key, **service của module sở hữu cột** phải kiểm tra đối tượng tồn tại (qua service được `exports` của
+module kia), và việc xóa/đổi ở module kia không tự lan sang. Hiện hệ thống không xóa cứng nhân viên hay phòng ban (nhân viên
 nghỉ việc chuyển `TERMINATED`), nên không phát sinh tham chiếu treo.
 
 | Cột | Trỏ tới | Ghi chú |
@@ -917,8 +917,8 @@ nghỉ việc chuyển `TERMINATED`), nên không phát sinh tham chiếu treo.
 | `1733000000000-NotificationServiceRole` | 12 | Role `notification_svc` (NOLOGIN) chỉ có quyền trên schema `notification`, kể cả bảng thêm sau; chỉ mục `ix_processed_event_type_at` (ADR-15 bước 1, `feat/notification-service`) |
 | `1733100000000-OutboxTraceContext` | 12 | `leave.outbox.trace_context` (W3C `traceparent`, ADR-15 bước 4, `feat/tracing-otel`) |
 
-Lệnh: `npm run migration:run` (dev, ts-node), `npm run migration:run:prod` (bản build, dùng trên staging),
-`npm run migration:revert` (lùi một migration). Dữ liệu mẫu: `npm run seed`.
+Các lệnh gồm `npm run migration:run` (dev, ts-node), `npm run migration:run:prod` (bản build, dùng trên staging),
+`npm run migration:revert` (lùi một migration). Dữ liệu mẫu được nạp bằng `npm run seed`.
 
-**Khi viết migration mới:** theo [CONVENTIONS mục 5](../CONVENTIONS.md#5-database-và-migration), sửa entity tương ứng, và
+**Khi viết migration mới:** người viết làm theo [CONVENTIONS mục 5](../CONVENTIONS.md#5-database-và-migration), sửa entity tương ứng, và
 **cập nhật file này trong cùng PR** (bảng cột, sơ đồ, mục 11).

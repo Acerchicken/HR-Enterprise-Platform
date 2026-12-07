@@ -1,9 +1,9 @@
 # Rà soát trước khi deploy staging lên AWS (25/11/2026)
 
-> Đối chiếu `infra/staging/*.tf`, `.github/workflows/deploy-staging.yml`, 8 file `docs/features/UCn-*/deploy.md`,
+> File này đối chiếu `infra/staging/*.tf`, `.github/workflows/deploy-staging.yml`, 8 file `docs/features/UCn-*/deploy.md`,
 > [`configuration.md`](../development/configuration.md) với code trên `dev` (2b81b78). Staging **chưa `apply`**.
-> Cách chạy Terraform, deploy, rollback, tắt staging: [`infra/README.md`](../../infra/README.md).
-> Làm xong mục nào thì đánh dấu ở cột "Xong" và sửa `deploy.md` của UC liên quan trong cùng PR.
+> Cách chạy Terraform, deploy, rollback và tắt staging nằm ở [`infra/README.md`](../../infra/README.md).
+> Làm xong mục nào thì người làm đánh dấu ở cột "Xong" và sửa `deploy.md` của UC liên quan trong cùng PR.
 
 ## 1. Tóm tắt
 
@@ -16,7 +16,7 @@ Nếu `apply` Terraform hiện tại rồi chạy Deploy Staging, API, web, data
 - **Không có email nào gửi được** (F1), **không tự tạo, khóa tài khoản trên Cognito** (F2), **file hồ sơ trả 503** (F3),
   **trợ lý luôn trả `fallback`** (F4), **IP trong audit là IP của App Runner** (F5).
 
-Vì vậy **chưa chạy `terraform apply` lần đầu trước khi xong B1**. Các mục F làm trước buổi demo; mục L không chặn.
+Vì vậy **không được chạy `terraform apply` lần đầu trước khi xong B1**. Các mục F được làm trước buổi demo; các mục L không chặn.
 
 ## 2. Chặn: phải sửa trước `terraform apply` lần đầu
 
@@ -39,10 +39,10 @@ Vì vậy **chưa chạy `terraform apply` lần đầu trước khi xong B1**. 
 
 ## 4. Trợ lý chính sách trên staging (F4 chi tiết)
 
-Theo [UC6 deploy.md](../features/UC6-policy-assistant/deploy.md) và ADR-16. Code đã sẵn (`services/assistant`, migration
+Theo [UC6 deploy.md](../features/UC6-policy-assistant/deploy.md) và ADR-16. Code đã có sẵn (`services/assistant`, migration
 `AssistantSchema`). **25/11:** toàn bộ bảng dưới đã có trong `infra/staging/assistant.tf` (cùng sửa `app_runner.tf`,
-`security_groups.tf`, `sqs_worker.tf`, `iam_oidc.tf`) và bước build image trong `deploy-staging.yml`; `terraform validate` qua,
-chưa `apply`. Tên nội bộ: Cloud Map `assistant.staging.hr.internal:3100`. Còn làm tay sau migration đầu: `ALTER ROLE
+`security_groups.tf`, `sqs_worker.tf`, `iam_oidc.tf`) và bước build image trong `deploy-staging.yml`; `terraform validate` đã qua nhưng
+chưa `apply`. Tên nội bộ là Cloud Map `assistant.staging.hr.internal:3100`. Việc còn làm tay sau migration đầu là chạy `ALTER ROLE
 assistant_svc LOGIN PASSWORD` với `ASSISTANT_DB_PASSWORD` trong secret `<project>/<env>/assistant`, rồi đồng bộ lần đầu.
 
 | Việc | Ghi chú |
@@ -61,7 +61,7 @@ assistant_svc LOGIN PASSWORD` với `ASSISTANT_DB_PASSWORD` trong secret `<proje
 ## 5. Lệnh chạy một lần trên staging
 
 App Runner không có `exec` vào container, và image production không có `ts-node` (`npm run grant-admin`, `npm run assistant:sync`
-chỉ dùng ở local). Chạy bằng task ECS một lần, dùng task definition worker như bước migration trong workflow:
+chỉ dùng ở local). Các lệnh này chạy bằng task ECS một lần, dùng task definition worker như bước migration trong workflow:
 
 ```bash
 aws ecs run-task --cluster hr-platform-staging-cluster --task-definition hr-platform-staging-worker \
@@ -100,7 +100,7 @@ aws ecs run-task --cluster hr-platform-staging-cluster --task-definition hr-plat
 
 ## 8. Biến môi trường trên staging
 
-✓ có trong Terraform, ✗ thiếu, – không cần.
+Ký hiệu: ✓ là có trong Terraform, ✗ là thiếu, – là không cần.
 
 | Biến | API (ECS Fargate + ALB) | Worker (ECS) | Notification (ECS) | Assistant (ECS) | Mục |
 |---|---|---|---|---|---|

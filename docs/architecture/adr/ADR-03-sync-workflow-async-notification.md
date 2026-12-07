@@ -36,13 +36,13 @@
 | Độ phức tạp (queue, worker, outbox) | 5 | 2 | 3 |
 | Không mất event | 2 | 4 | 5 |
 
-**Giải pháp được chọn:** C. Dùng **queue** (không dùng event stream) vì mỗi event chỉ có 1–2 consumer và vài trăm event/ngày.
+**Giải pháp được chọn:** C. Hệ thống dùng **queue** (không dùng event stream) vì mỗi event chỉ có 1–2 consumer và vài trăm event/ngày.
 
 **Trade-off:** thông báo đến trễ vài giây (eventual consistency); thêm queue, worker và bảng outbox; consumer phải idempotent.
 
 **Tiêu chí nghiệm thu:**
-- Tắt email provider (hoặc worker) thì vẫn duyệt đơn được, trạng thái đơn đúng; bật lại thì email được gửi bù.
-- Gửi trùng một message thì email chỉ gửi một lần.
+- Khi tắt email provider (hoặc worker), người dùng vẫn duyệt đơn được và trạng thái đơn đúng; khi bật lại thì email được gửi bù.
+- Nếu một message bị gửi trùng thì email chỉ được gửi một lần.
 - Sau 5 lần lỗi, message vào dead-letter queue.
 
-**Khi nào xem lại:** có nhiều consumer cần đọc lại lịch sử event (ví dụ analytics) thì cân nhắc event stream.
+**Khi nào xem lại:** nếu có nhiều consumer cần đọc lại lịch sử event (ví dụ analytics) thì nhóm cân nhắc event stream.
