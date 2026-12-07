@@ -39,7 +39,7 @@ RTO ≤ 4 giờ; ngân sách < 100 USD/tháng.
 
 **Giải pháp được chọn:** B. Nhóm dồn effort vào business logic (workflow, phân quyền, audit), là phần tạo ra giá trị và được chấm điểm.
 
-**Trade-off:** phụ thuộc vendor, ít quyền tùy biến, chi phí cố định cao hơn VM tự quản. Giảm lock-in bằng cách chỉ dùng
+**Trade-off:** phụ thuộc vendor, ít quyền tùy biến, chi phí cố định cao hơn VM tự quản. Nhóm giảm lock-in bằng cách chỉ dùng
 chuẩn mở: OIDC cho đăng nhập, PostgreSQL cho database, API kiểu S3 cho object storage.
 
 **Tiêu chí nghiệm thu:**
@@ -47,4 +47,4 @@ chuẩn mở: OIDC cho đăng nhập, PostgreSQL cho database, API kiểu S3 cho
 - Ứng dụng đổi từ môi trường local (PostgreSQL, Keycloak, MinIO chạy bằng Docker) sang dịch vụ managed chỉ bằng cách đổi biến môi trường, không sửa code.
 - Chi phí ước tính cho cả 3 dịch vụ ở tier nhỏ nhất < 60 USD/tháng, chừa phần còn lại cho compute.
 
-**Khi nào xem lại:** nếu credit sinh viên không đủ cho managed database, chuyển sang giải pháp C cho môi trường staging.
+**Khi nào xem lại:** nếu credit sinh viên không đủ cho managed database thì nhóm chuyển sang giải pháp C cho môi trường staging.

@@ -1,10 +1,10 @@
 # Threat model STRIDE – hồ sơ, nghỉ phép, kho tài liệu, trợ lý và cloud
 
-> Phụ lục của [SRS](../requirements/SRS.md): mối đe dọa và yêu cầu bảo mật (NFR-5). Bộ tài liệu: [`docs/README.md`](../README.md).
+> Đây là phụ lục của [SRS](../requirements/SRS.md), mô tả mối đe dọa và yêu cầu bảo mật (NFR-5). Mục lục bộ tài liệu nằm ở [`docs/README.md`](../README.md).
 
 ## Phạm vi và giả định
 
-Đánh giá các luồng: đăng nhập OIDC; hồ sơ nhân viên; nghỉ phép/email; kho tài liệu UC5; trợ lý chính sách UC6; và hạ tầng AWS staging. Đối chiếu mã nguồn trên `dev` ngày 26/11/2026. Đây là đánh giá thiết kế và cấu hình trong repository, không phải kiểm thử xâm nhập hay xác nhận trạng thái AWS đang chạy.
+Tài liệu đánh giá các luồng: đăng nhập OIDC; hồ sơ nhân viên; nghỉ phép/email; kho tài liệu UC5; trợ lý chính sách UC6; và hạ tầng AWS staging. Mã nguồn được đối chiếu trên `dev` ngày 26/11/2026. Đây là đánh giá thiết kế và cấu hình trong repository, không phải kiểm thử xâm nhập hay xác nhận trạng thái AWS đang chạy.
 
 Kho tài liệu và trợ lý đã có API/service trong `dev`; notification service xử lý email nghiệp vụ theo #148; Cognito, S3, SQS, ALB, ECS Fargate, Secrets Manager và KMS được mô tả bằng Terraform ở `infra/staging`. Hiệu lực thực tế của cấu hình cloud cần được xác nhận ở tài khoản AWS. Local dùng Keycloak, S3Mock, PostgreSQL, RabbitMQ và Mailpit. T-19 → T-23 ghi nhận rủi ro UC6; T-24 → T-33 bổ sung UC5, prompt injection và các rủi ro cloud.
 
@@ -84,14 +84,14 @@ Ranh giới cần bảo vệ gồm client Internet → API; trình duyệt ↔ I
 - **Nghỉ phép:** chủ đơn lấy từ danh tính xác thực, không tin `employeeId` trong request; tạo đơn kiểm tra số dư, ngày,
   trùng lịch và khóa giao dịch; `Idempotency-Key` chống gửi lặp cùng key. Duyệt/từ chối yêu cầu role MANAGER và quản lý
   trực tiếp; HR hoàn tất; state machine, version, history và audit được thực thi trong transaction.
-- **Kho tài liệu:** HR-only tạo/sửa; API xác thực loại/kích thước và nội dung trước khi READY; scope kiểm tại truy vấn danh sách, xem, tải và trợ lý; download qua API.
-- **Trợ lý:** API tính scope hiện tại; truy hồi FTS/vector lọc scope trong SQL; guard che một số PII, chuẩn hóa nội dung và giới hạn citation vào đoạn đã gửi; không lưu câu hỏi/đáp án.
+- **Kho tài liệu:** chỉ HR được tạo/sửa; API xác thực loại/kích thước và nội dung trước khi READY; scope kiểm tại truy vấn danh sách, xem, tải và trợ lý; download qua API.
+- **Trợ lý:** API tính scope hiện tại; bước truy hồi FTS/vector lọc scope trong SQL; guard che một số PII, chuẩn hóa nội dung và giới hạn citation vào đoạn đã gửi; không lưu câu hỏi/đáp án.
 - **Email và audit:** outbox ghi cùng transaction với nghiệp vụ; notification service nhận event nghỉ phép từ SQS trên staging hoặc RabbitMQ local, lấy người nhận có sẵn trong payload (không đọc bảng nhân viên), gửi qua SES/Mailpit và ghi `notification.processed_event` để chống xử lý trùng; lỗi gửi được thử lại/chuyển DLQ. Backend worker chỉ nghe `identity-sync` để đồng bộ tài khoản và vai trò sang Keycloak/Cognito qua Admin API. Audit có trigger chặn `UPDATE`/`DELETE` ở PostgreSQL; đây không phải bảo vệ chống người có quyền superuser database. Notification service trên staging dùng role DB chỉ có quyền trên schema `notification`.
 
 ## Danh sách mối đe dọa
 
 Mức độ là đánh giá rủi ro nghiệp vụ hiện tại: **Cao** cần ưu tiên trước khi đưa staging dữ liệu thật vào sử dụng; **Trung
-bình** cần xử lý trước production hoặc có biện pháp vận hành bù; **Thấp** cần theo dõi. Chủ xử lý đề xuất theo phân vai:
+bình** cần xử lý trước production hoặc có biện pháp vận hành bù; **Thấp** cần theo dõi. Chủ xử lý được đề xuất theo phân vai:
 TV1 (API/web/worker), TV3 (cloud/IaC/CI), TV2 (nghiệp vụ).
 
 | Mã | Luồng | STRIDE | Mối đe dọa và tài sản | Biện pháp hiện có | Khoảng trống / xử lý đề xuất | Mức độ | Chủ xử lý đề xuất |
@@ -132,7 +132,7 @@ TV1 (API/web/worker), TV3 (cloud/IaC/CI), TV2 (nghiệp vụ).
 
 ## Việc cần làm tiếp
 
-Ưu tiên trước khi staging chứa dữ liệu thật hoặc mở cho người dùng:
+Các việc sau cần ưu tiên trước khi staging chứa dữ liệu thật hoặc mở cho người dùng:
 
 1. **Cao – secret và khóa mã hóa:** xóa khóa mặc định khỏi đường chạy production, lấy khóa/DB/broker credential từ secret manager hoặc KMS; xoay mọi khóa đã dùng chung trong môi trường phát triển, đánh giá khả năng giải mã dữ liệu cũ.
 2. **Cao – email nghỉ phép:** giảm dữ liệu trong subject/body (đặc biệt loại phép và comment tự do), kiểm tra người nhận, dùng SMTP/TLS ở cloud và quy định thời gian lưu email/outbox.

@@ -29,7 +29,7 @@ ghi nào) chạy trong API. Code trên `dev` (17/11/2026) đã làm hai lớp nh
 Nhiều quy tắc nghiệp vụ không diễn tả được bằng vai trò: "quản lý chỉ duyệt đơn của cấp dưới trực tiếp" (BR-05), "nhân viên chỉ xem
 hồ sơ của mình", "ADMIN không xem trường nhạy cảm" (ADR-08), "tài liệu theo phạm vi đơn vị" (ADR-13). RBAC thuần không đủ.
 
-Rà code thấy thêm:
+Khi rà code, nhóm thấy thêm:
 
 | # | Vấn đề | Ảnh hưởng |
 |---|---|---|
@@ -59,7 +59,7 @@ Rà code thấy thêm:
 | Tách chính sách khỏi code, dễ trình bày khi bảo vệ | 3 | 3 | 5 |
 | **Tổng điểm** | **18** | **28** | **20** |
 
-C hợp khi chính sách đổi thường xuyên hoặc nhiều ứng dụng dùng chung. Ở đây một API, chính sách gắn chặt với dữ liệu (cây đơn vị,
+C hợp khi chính sách đổi thường xuyên hoặc nhiều ứng dụng dùng chung. Ở đây chỉ có một API, chính sách gắn chặt với dữ liệu (cây đơn vị,
 quan hệ quản lý), và lọc danh sách phải nằm trong SQL. Verified Permissions còn tính tiền theo số lần kiểm và thêm một lần gọi mạng
 cho mỗi request.
 
@@ -75,17 +75,17 @@ cho mỗi request.
      (ADR-09) và event `role.granted`, `role.revoked` vào outbox.
    - Consumer `identity-sync` (ADR-17 mục 4) đồng bộ sang nhóm trên IdP (`AdminAddUserToGroup`, `AdminRemoveUserFromGroup`;
      Keycloak gán realm role). Nhóm trên IdP chỉ để IdP bắt MFA theo vai trò, không quyết định quyền.
-   - Bỏ realm role và nhóm `manager` trên Keycloak, Cognito.
-   - Ràng buộc: không tự cấp, tự thu hồi vai trò của chính mình; luôn còn ít nhất một ADMIN đang hoạt động; ADMIN đầu tiên tạo bằng
+   - Realm role và nhóm `manager` trên Keycloak, Cognito được bỏ.
+   - Ràng buộc: không tự cấp, tự thu hồi vai trò của chính mình; luôn còn ít nhất một ADMIN đang hoạt động; ADMIN đầu tiên được tạo bằng
      seed hoặc lệnh `npm run grant-admin -- <email>` chạy tay một lần.
 3. **Ba lớp kiểm, theo thứ tự:**
    - **Lớp 1, controller:** `AuthGuard` toàn cục (mặc định từ chối) và `@Roles(...)` cho thao tác chỉ một số vai trò được làm.
    - **Lớp 2, service:** hàm thuần trong file `<module>-access.ts` nhận `AuthUser` và bản ghi, trả quyết định. Mọi điều kiện
      theo chủ bản ghi, quan hệ quản lý, phạm vi đơn vị nằm ở đây.
    - **Lớp 3, truy vấn:** API danh sách lọc trong câu SQL theo cùng quy tắc, không lấy hết rồi lọc trong bộ nhớ.
-4. **403 hay 404.** Không có quyền trên một bản ghi mà người gọi không được biết là có tồn tại (hồ sơ người khác ở mức riêng tư, tài
-   liệu ngoài phạm vi, file hồ sơ) thì trả **404**. Biết là có nhưng không được làm thao tác (duyệt đơn không phải của cấp dưới) thì
-   trả **403**. Ghi rõ ở cột "Điều kiện" của ma trận.
+4. **403 hay 404.** Nếu người gọi không có quyền trên một bản ghi mà họ không được biết là có tồn tại (hồ sơ người khác ở mức riêng tư, tài
+   liệu ngoài phạm vi, file hồ sơ) thì trả **404**. Nếu người gọi biết bản ghi có tồn tại nhưng không được làm thao tác (duyệt đơn không phải của cấp dưới) thì API
+   trả **403**. Quy tắc này được ghi rõ ở cột "Điều kiện" của ma trận.
 5. **Danh bạ mở cho mọi nhân viên** ở mức danh bạ (tên, email, điện thoại công việc, đơn vị, chức danh, quản lý). Vì vậy
    `direct-reports` và `members` giữ mở nhưng chỉ trả trường mức danh bạ; ghi rõ vào ma trận thay vì để "hiện không kiểm".
 6. **HR toàn công ty ở version 1.** Cột `scope_department_id` giữ lại, không dùng; HR theo phạm vi đơn vị là hướng mở rộng.
@@ -95,14 +95,14 @@ cho mỗi request.
 
 - Chính sách nằm rải trong code của từng module, không có một file chính sách duy nhất để đọc. Giảm thiểu: quy ước tên
   `<module>-access.ts`, ma trận phân quyền là bản tổng hợp, và mỗi dòng ma trận có test.
-- Mỗi request tra database để lấy vai trò và quan hệ quản lý (2 truy vấn nhỏ có chỉ mục). Chấp nhận ở 50 RPS (ADR-06); nếu cần thì
+- Mỗi request tra database để lấy vai trò và quan hệ quản lý (2 truy vấn nhỏ có chỉ mục). Chi phí này chấp nhận được ở 50 RPS (ADR-06); nếu cần thì
   cache theo `userId` 30 giây (ADR-07 không dùng Redis, cache trong bộ nhớ là đủ).
 - Thu hồi vai trò có hiệu lực ngay ở API (đọc database mỗi request); nhóm trên IdP chậm vài giây, chỉ ảnh hưởng việc IdP có hỏi
   MFA hay không.
 
 **Tiêu chí nghiệm thu:**
 
-- `IdentityService.resolve` không đọc `token.roles`; test: token có nhóm `hr` nhưng database không có thì không có quyền HR.
+- `IdentityService.resolve` không đọc `token.roles`; test kiểm rằng token có nhóm `hr` nhưng database không có thì không có quyền HR.
 - Keycloak và Cognito không còn `manager`.
 - ADMIN cấp, thu hồi `HR`, `ADMIN` qua API; có audit `ROLE_GRANT`, `ROLE_REVOKE`; tự cấp cho mình bị 403; thu hồi ADMIN cuối cùng bị 409.
 - Mọi dòng trong [ma trận phân quyền](../../security/access-control-matrix.md) có e2e hoặc ca kiểm thử bảo mật; không còn ghi chú
@@ -110,6 +110,6 @@ cho mỗi request.
 
 **Khi nào xem lại:**
 
-- Cần HR theo phạm vi đơn vị, hoặc vai trò mới (kế toán, trưởng đơn vị có quyền riêng theo ADR-14).
+- Khi cần HR theo phạm vi đơn vị, hoặc vai trò mới (kế toán, trưởng đơn vị có quyền riêng theo ADR-14).
 - Có thêm ứng dụng khác dùng chung chính sách: cân nhắc phương án C.
-- Kiểm quyền chiếm hơn 10% thời gian xử lý request.
+- Khi việc kiểm quyền chiếm hơn 10% thời gian xử lý request.

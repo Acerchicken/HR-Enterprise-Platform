@@ -1,8 +1,8 @@
 # Mã lỗi API – HRHelper (HR Enterprise Platform)
 
-Dùng cho frontend (hiện lỗi đúng chỗ) và kiểm thử (TV4 viết ca kiểm thử theo `status` + `code` + `message`). Nguồn:
+File này dùng cho frontend (hiện lỗi đúng chỗ) và kiểm thử (TV4 viết ca kiểm thử theo `status` + `code` + `message`). Nguồn gồm
 `backend/src/common/api-error.filter.ts` (`ApiErrorFilter`), `backend/src/bootstrap.ts` (`validationError`) và các
-`throw new ...Exception(...)` trong `backend/src/modules/`. Endpoint nào trả lỗi nào: xem [`openapi.yaml`](../openapi.yaml)
+`throw new ...Exception(...)` trong `backend/src/modules/`. Endpoint nào trả lỗi nào được ghi ở [`openapi.yaml`](../openapi.yaml)
 hoặc Swagger (`/api/docs`).
 
 | Phiên bản | Ngày | Người viết | Nội dung |
@@ -11,7 +11,7 @@ hoặc Swagger (`/api/docs`).
 
 ## 1. Format lỗi
 
-Mọi lỗi (trừ lỗi mạng) trả cùng một dạng JSON:
+Mọi lỗi (trừ lỗi mạng) đều được trả theo cùng một dạng JSON:
 
 ```json
 {
@@ -29,7 +29,7 @@ Mọi lỗi (trừ lỗi mạng) trả cùng một dạng JSON:
 | `details` | object | Chỉ vài lỗi nghiệp vụ | Số liệu để giao diện nói rõ lý do, ví dụ UC2 E13 ngừng hoạt động đơn vị: `{ members, activeChildren, scheduledTransfers }` |
 | `traceId` | string | Có | Trùng header `X-Trace-Id` của response và log server. Gửi kèm khi báo lỗi để tra log |
 
-Client có thể gửi header `X-Trace-Id` (tối đa 64 ký tự) để tự đặt mã; không gửi thì server sinh uuid.
+Client có thể gửi header `X-Trace-Id` (tối đa 64 ký tự) để tự đặt mã; nếu không gửi thì server sinh uuid.
 
 ## 2. Bảng mã lỗi
 
@@ -113,7 +113,7 @@ Cột "Message" là câu chính xác server trả (phần `<...>` thay bằng gi
 | 409 | `Đơn đã được người khác cập nhật, hãy tải lại` | `version` cũ |
 | 409 | `Idempotency-Key đã được dùng cho một đơn khác` | Cùng key nhưng nội dung đơn khác. Gửi lại **đúng** đơn cũ thì nhận lại đơn đã tạo, không lỗi |
 
-Gửi lại cùng một quyết định (duyệt đơn đã duyệt) không lỗi: trả về đơn như cũ.
+Việc gửi lại cùng một quyết định (duyệt đơn đã duyệt) không gây lỗi: API trả về đơn như cũ.
 
 ### Kho tài liệu (`document`)
 
@@ -135,7 +135,7 @@ Gửi lại cùng một quyết định (duyệt đơn đã duyệt) không lỗ
 
 ### Trợ lý chính sách (`assistant`, UC6)
 
-Hỏi đáp (`POST /assistant/questions`) không trả 5xx: trợ lý lỗi thì trả `fallback = true` (E5). Các lỗi dưới đây của trang
+Hỏi đáp (`POST /assistant/questions`) không trả 5xx: nếu trợ lý lỗi thì API trả `fallback = true` (E5). Các lỗi dưới đây thuộc trang
 "Cấu hình trợ lý" (`/admin/assistant-config`, chỉ ADMIN).
 
 | HTTP | Message | Nguyên nhân |
@@ -148,7 +148,7 @@ Hỏi đáp (`POST /assistant/questions`) không trả 5xx: trợ lý lỗi thì
 | 503 | `Nhà cung cấp AI không phản hồi, thử lại sau` | Tải danh sách model khi nhà cung cấp lỗi, quá giờ, hết hạn mức (E9) |
 | 503 | `Trợ lý chưa chạy hoặc không kết nối được, thử lại sau` | Assistant service tắt (kể cả task staging đang tắt) |
 
-"Kiểm tra kết nối" luôn trả 200: lỗi của nhà cung cấp nằm trong `error.kind` (`auth`, `timeout`, `rate_limit`, `bad_request`,
+"Kiểm tra kết nối" luôn trả 200; lỗi của nhà cung cấp nằm trong `error.kind` (`auth`, `timeout`, `rate_limit`, `bad_request`,
 `unavailable`, `refused`) kèm `error.message` dễ hiểu (AC-6.4.2).
 
 ### Lỗi chung
@@ -161,7 +161,7 @@ Hỏi đáp (`POST /assistant/questions`) không trả 5xx: trợ lý lỗi thì
 | 409 | `Dữ liệu bị trùng` | Mọi vi phạm unique ở database (PostgreSQL `23505`) |
 | 500 | `Lỗi hệ thống` | Mọi lỗi khác; chi tiết chỉ có trong log server, tra theo `traceId` |
 
-Ví dụ lỗi validation:
+Sau đây là ví dụ lỗi validation:
 
 ```json
 {
@@ -178,9 +178,9 @@ Câu lỗi validation là tiếng Anh mặc định của class-validator, trừ
 ## 4. Lưu ý cho kiểm thử
 
 - Vi phạm ràng buộc `CHECK` hoặc foreign key ở database (ví dụ số dư âm) trả **500** `INTERNAL`, không phải 400. Code kiểm
-  tra trước nên bình thường không xảy ra; gặp 500 kiểu này là lỗi cần báo.
+  tra trước nên bình thường lỗi này không xảy ra; nếu gặp 500 kiểu này thì đó là lỗi cần báo.
 - 404 thay cho 403 ở kho tài liệu là cố ý (không cho biết tài liệu tồn tại).
-- Nên so khớp `status` + `code`, và `message` khi ca kiểm thử cần phân biệt nguyên nhân.
+- Ca kiểm thử nên so khớp `status` + `code`, và so khớp `message` khi ca kiểm thử cần phân biệt nguyên nhân.
 
-**Khi thêm lỗi mới:** dùng exception chuẩn của NestJS ([CONVENTIONS mục 4](../CONVENTIONS.md#4-api)), message tiếng Việt
+**Khi thêm lỗi mới:** người làm dùng exception chuẩn của NestJS ([CONVENTIONS mục 4](../CONVENTIONS.md#4-api)), message tiếng Việt
 cho người dùng, và thêm một dòng vào mục 3 trong cùng PR.

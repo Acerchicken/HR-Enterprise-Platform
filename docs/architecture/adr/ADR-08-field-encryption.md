@@ -37,14 +37,14 @@
 | Độ phức tạp code | 5 | 3 | 3 |
 | Tìm kiếm / lọc trên trường đó | 5 | 2 | 1 |
 
-**Giải pháp được chọn:** C, **kết hợp với** A khi lên cloud (hai lớp). Trường nhạy cảm tách sang bảng `employee_sensitive`.
+**Giải pháp được chọn:** C, **kết hợp với** A khi lên cloud (hai lớp). Trường nhạy cảm được tách sang bảng `employee_sensitive`.
 
 **Trade-off:** không tìm kiếm hay sắp xếp được theo lương, CCCD trong database; mất khóa là mất dữ liệu, nên khóa phải được
 quản lý cẩn thận (tuần 9 chuyển sang secret manager).
 
 **Tiêu chí nghiệm thu:**
-- Đọc thẳng bảng `employee.employee_sensitive` chỉ thấy chuỗi mã hóa.
-- Sửa một byte trong chuỗi mã hóa thì giải mã báo lỗi.
+- Khi đọc thẳng bảng `employee.employee_sensitive`, người đọc chỉ thấy chuỗi mã hóa.
+- Nếu sửa một byte trong chuỗi mã hóa thì bước giải mã báo lỗi.
 - Nhân viên, quản lý, admin gọi `?include=sensitive` đều bị 403; HR xem được và có một dòng audit `VIEW_SENSITIVE`.
 
-**Khi nào xem lại:** cần tìm theo CCCD thì thêm cột hash (HMAC) để tra cứu chính xác mà không giải mã.
+**Khi nào xem lại:** nếu cần tìm theo CCCD thì nhóm thêm cột hash (HMAC) để tra cứu chính xác mà không giải mã.

@@ -37,9 +37,9 @@
 
 **Giải pháp được chọn:** B.
 
-**Trade-off:** người có quyền superuser của database vẫn tắt được trigger; xóa dữ liệu khi test phải dùng `TRUNCATE`
+**Trade-off:** người có quyền superuser của database vẫn tắt được trigger; việc xóa dữ liệu khi test phải dùng `TRUNCATE`
 (chỉ dùng trong seed `--reset` ở môi trường dev).
 
-**Tiêu chí nghiệm thu:** chạy `DELETE FROM audit.audit_log` bị database từ chối với thông báo "audit_log là append-only".
+**Tiêu chí nghiệm thu:** lệnh `DELETE FROM audit.audit_log` bị database từ chối với thông báo "audit_log là append-only".
 
-**Khi nào xem lại:** tuần 9 (threat model) nếu yêu cầu chống cả admin database thì sao chép audit sang storage bất biến (C).
+**Khi nào xem lại:** ở tuần 9 (threat model), nếu có yêu cầu chống cả admin database thì nhóm sao chép audit sang storage bất biến (C).

@@ -1,8 +1,8 @@
 # Quyết định kiến trúc (ADR)
 
-> Thuộc [SAD](../SAD.md). Bộ tài liệu: [`docs/README.md`](../../README.md).
+> Thư mục này thuộc [SAD](../SAD.md). Mục lục bộ tài liệu nằm ở [`docs/README.md`](../../README.md).
 
-ADR (Architecture Decision Record) là bản ghi một quyết định kiến trúc quan trọng. Mỗi bản ghi gồm:
+ADR (Architecture Decision Record) là bản ghi của một quyết định kiến trúc quan trọng. Mỗi bản ghi gồm:
 - bối cảnh;
 - các phương án đã cân nhắc;
 - tiêu chí so sánh;
@@ -52,7 +52,7 @@ sau theo cùng khung. ADR tiếp theo là **ADR-20**.
 
 ## Quy tắc
 
-1. **Mỗi quyết định một file** `ADR-nn-ten-ngan.md`. Tên ngắn viết không dấu, nối bằng gạch ngang. Viết theo [mẫu](template.md).
+1. **Mỗi quyết định một file** `ADR-nn-ten-ngan.md`. Tên ngắn viết không dấu, nối bằng gạch ngang. Nội dung viết theo [mẫu](template.md).
 2. **Mở PR riêng** cho mỗi ADR mới, trạng thái "Đề xuất". Khi PR được merge, đổi trạng thái thành "Đã chấp nhận" ngay trong PR đó,
    rồi thêm một dòng vào bảng ở trên.
 3. **Không sửa nội dung một ADR đã chấp nhận.** Muốn đổi quyết định thì viết ADR mới. Ở ADR cũ, đổi trạng thái thành "Bị thay thế
