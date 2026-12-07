@@ -158,3 +158,30 @@ Toàn bộ logic nghiệp vụ cốt lõi, phân quyền, mã hóa trường nh�
 | **FR-8.5** Xác thực hai lớp MFA TOTP | `AC-8.5.1` → `AC-8.5.5` | `AC-8.5.1` → `AC-8.5.3` đạt ở Keycloak Local; `AC-8.5.4` đạt trên Cognito Staging (`tv4.duy@hr.local` xác thực TOTP thành công); `AC-8.5.5` chưa chốt quy trình đặt lại MFA ở Staging | **Đạt** (`AC-8.5.1` → `AC-8.5.4`) |
 | **FR-8.6** Xem trạng thái tài khoản & gửi lại lời mời kích hoạt | `AC-8.6.1` → `AC-8.6.5` | `identity.service.spec.ts`, `identity-sync.spec.ts` (`AC-8.6.2` ở Staging chờ `infra/idp-account-lifecycle`) | **Đạt ở Local** |
 | **FR-8.7** ADMIN cấp, thu hồi vai trò `HR`, `ADMIN` & kiểm toán | `AC-8.7.1` → `AC-8.7.9` | `role-access.spec.ts`, `app.e2e-spec.ts` | **Đạt** |
+
+---
+
+## 5. Tổng hợp kiểm thử chịu tải & diễn tập sự cố trên Staging (07/12/2026)
+
+Kết quả thực nghiệm trên môi trường **Staging** (`https://d2lu1u91xvflv5.cloudfront.net/api/v1`, commit `875cc875`, 2 ECS API tasks `512 CPU / 1024 MiB`, RDS `db.t4g.micro`) được đồng bộ giữa báo cáo này với [`load-test-staging-report.md`](load-test-staging-report.md) (PR #181), [`failure-drill-report.md`](failure-drill-report.md) (PR #182) và [`slo-dashboard-cost.md`](../cloud/slo-dashboard-cost.md) (PR #187):
+
+### 5.1. Kiểm thử tải & hiệu năng (`M5` – ngày 07/12/2026)
+
+| Kịch bản | Quy mô đo | Kết quả chính (Server-side ALB / X-Ray & Client E2E VN→SG) | Đánh giá SRS |
+|---|---|---|---|
+| **Smoke (`smoke`)** | `10 req/s × 30s` | `331` req (`200`: `302`, `201`: `26`), `0,00%` lỗi (`328/328` checks) | **Đạt** |
+| **Tải chuẩn `NFR` (`Turn A2`)** | `50 req/s × 15m` (`50.814` req `k6` / `50.511` ALB req) | **ALB steady (`Period=900s`):** `p50 = 18,5 ms`, `p95 = 75,9 ms`, `p99 = 274,6 ms`, ALB `5xx = 0` (`100%` availability)<br>**X-Ray `GET` (`n=4.273`):** `p95 = 48,0 ms` (`< 300 ms`)<br>**X-Ray `POST` (`n=816`):** `p95 = 164,0 ms` (`< 500 ms`)<br>**Client E2E (`k6` VN→SG, gồm ~360 ms RTT):** Read `p95 = 435,41 ms`, Write `p95 = 554,21 ms`, Search `p95 = 445,66 ms`, Audit `p95 = 458,37 ms` (`0` lỗi `401`, `99,996%` E2E) | **Đạt NFR-1.1, NFR-1.2, NFR-1.3, NFR-2.4** |
+| **Failover (`Turn B`)** | `50 req/s × 5m`, dừng `1/2` task API lúc `22:45:55` | ECS thay task mới trong **`49,0s`** (`< 5 phút`, `NFR-3.2`); trong ~38s chạy 1 task `0,5 vCPU` (`api_cpu = 93,75%`) phát sinh **`7,46%` lỗi `503/504`** (`1.356 / 18.171` req), ổn định `0` `5xx` từ `22:48:00` | **Đạt NFR-3.2** về thời gian phục hồi; **Không đạt** ngưỡng lỗi `< 1%` với 1 task `0,5 vCPU` |
+| **Tăng tải 5× (`Turn C`)** | `10 → 50 → 100 → 250 req/s` (`2m`/bậc, `26.647` req) | `10 rps`: `0,0%` lỗi; `50 rps`: `0,18%` lỗi; `100 rps`: `1,16%` lỗi; `250 rps`: chạm trần `~82 req/s`, `api_cpu = 98,3%`, **`12,42%` lỗi** (`668` `503`), ALB `p95 = 12,07s` | **Không đạt** ở bậc `100–250 req/s` (bão hòa CPU API) |
+| **Chỉ số liên quan (`SLI 4`, `SLI 5`)** | Đối chiếu SQS & toàn vẹn đơn nghỉ | **Email/SQS (`SLI 4`):** `ApproximateAgeOfOldestMessage` tối đa `4.006s` do SES Sandbox chặn `@hr.local` (`OutboxPending ≤ 6`, age `≤ 1s`)<br>**Toàn vẹn đơn nghỉ (`SLI 5`):** dữ liệu tải đã dọn trước khi xuất SQL đối chiếu độc lập | `SLI 4`: **Chưa đạt / chưa đo được**<br>`SLI 5`: **Chưa có số đối chiếu** |
+
+### 5.2. Diễn tập xử lý sự cố trên Staging (`M4` – ngày 07/12/2026)
+
+| Ca | Kịch bản diễn tập | Kết quả & mốc đo thực tế (GMT+7) | Đánh giá |
+|---:|---|---|---|
+| **1** | Tắt `notification`, gửi lặp 2 event cùng `eventId`, bật lại task | Xử lý 1 lần lúc `14:48:06.908Z`, bỏ qua bản trùng lúc `14:48:33.760Z`, queue về `0` | **Đạt** |
+| **2** | Nhập LLM API key sai qua Admin Config (`AC-6.3.4`) | `/assistant/questions` trả fallback `HTTP 200` trong `2,68s ≤ 10s`; `/me` bình thường (`840 ms`) | **Đạt** |
+| **3** | Tắt `assistant`, hỏi fallback & đẩy tài liệu chờ ở SQS | Fallback `1,09s`; bật lại task `14:53:11.859Z` tiêu thụ message chờ lúc `14:53:12.734Z` | **Đạt** |
+| **4** | Kill `1/2` task ECS API khi đang tải `50 req/s` (`NFR-3.2`) | Thay task và đạt steady state sau **`49,0s < 5 phút`** (`7,46%` lỗi `503/504` trong lúc 1 task `0,5 vCPU` gánh tải) | **Đạt NFR-3.2** |
+| **5** | Rollback `deploy-staging.yml` về `image_tag` cũ (`NFR-3.3`) | Hoàn tất sau **`3,80 phút < 15 phút`** (`228,1s`), `/health` trả đúng SHA cũ, đã roll-forward lại | **Đạt** |
+| **6** | Khôi phục RDS PITR sang instance mới (`NFR-3.4`) | Tạo `21:40:33` → `available` `22:08:41` (**RTO `28m08s < 60 phút`**), kiểm đếm DB mới thành công và đã xóa instance tạm | **Đạt** |
