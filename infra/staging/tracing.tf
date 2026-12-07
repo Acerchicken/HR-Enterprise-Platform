@@ -11,6 +11,12 @@ variable "xray_tracing_enabled" {
   default     = true
 }
 
+variable "xray_traces_sampler_arg" {
+  description = "Tỉ lệ lấy mẫu trace gốc khi dùng parentbased_traceidratio (hạ xuống 0.1 trước M5 để kiểm soát chi phí X-Ray)"
+  type        = string
+  default     = "0.1"
+}
+
 variable "adot_collector_image" {
   description = "Image ADOT collector chạy kèm các task ECS"
   type        = string
@@ -33,7 +39,9 @@ locals {
     for k, svc in { api = "hr-api", worker = "hr-worker", notification = "hr-notification", assistant = "hr-assistant" } : k => (
       var.xray_tracing_enabled ? [
         { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = "http://127.0.0.1:4318" },
-        { name = "OTEL_SERVICE_NAME", value = svc }
+        { name = "OTEL_SERVICE_NAME", value = svc },
+        { name = "OTEL_TRACES_SAMPLER", value = "parentbased_traceidratio" },
+        { name = "OTEL_TRACES_SAMPLER_ARG", value = var.xray_traces_sampler_arg }
       ] : []
     )
   }

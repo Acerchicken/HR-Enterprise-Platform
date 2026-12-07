@@ -451,9 +451,9 @@ Nhóm tham khảo OWASP ASVS 4.0 (mức 2) và NIST SP 800-63B cho phần mật 
 
 | Mã | Yêu cầu | Ngưỡng | Kiểm chứng | Trạng thái |
 |---|---|---|---|---|
-| NFR-7.1 | Chi phí staging | ≤ 50 USD/tháng (khớp hạn mức AWS Budgets 50 USD; trần thẻ thanh toán 60 USD / 1.500.000 VNĐ bảo đảm an toàn tài chính, tắt tài nguyên ngoài giờ demo theo ADR-12, ADR-19) | Hóa đơn AWS / AWS Budgets | Đang theo dõi; dự toán 36,25–39,60 USD/tháng khi tắt ngoài giờ (`mapping.md` mục 3) |
-| NFR-7.2 | Cảnh báo chi phí | AWS Budgets báo khi tới 80% và 100% ngân sách | Review cấu hình | Kế hoạch tuần 12 |
-| NFR-7.3 | Tắt tài nguyên khi không dùng | Môi trường staging tắt ngoài giờ demo | Review lịch chạy | Kế hoạch tuần 12 |
+| NFR-7.1 | Chi phí staging | ≤ 50 USD/tháng (khớp hạn mức AWS Budgets 50 USD; trần thẻ thanh toán 60 USD / 1.500.000 VNĐ bảo đảm an toàn tài chính, tắt tài nguyên ngoài giờ demo theo ADR-12, ADR-19) | Hóa đơn AWS / AWS Budgets | Đang theo dõi trên AWS Budgets: tháng 11 (`30/11`) chốt `$3.85`; tháng 12 tới `07/12` đã chi **`$22.58 / $50.00`**; ngày tạm tắt (`04–05/12`) thực tế chỉ `$0.94/ngày` (`mapping.md` mục 3) |
+| NFR-7.2 | Cảnh báo chi phí | AWS Budgets báo khi tới 80% và 100% ngân sách | Review cấu hình | Đã cấu hình 3 ngưỡng `$25 / $40 / $50` trong `infra/staging/budgets.tf` |
+| NFR-7.3 | Tắt tài nguyên khi không dùng | Môi trường staging tắt ngoài giờ demo | Review lịch chạy | Đã áp dụng (`04–05/12` tạm tắt thực tế chỉ tốn `$0,94/ngày` trong `cost-explorer-daily.csv`) |
 
 ### 6.9 NFR-8 – Vận hành và quan sát
 
