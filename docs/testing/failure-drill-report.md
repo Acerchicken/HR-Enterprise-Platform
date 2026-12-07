@@ -1,50 +1,20 @@
 # Biên bản diễn tập xử lý sự cố trên Staging (M4)
 
-> **Mốc:** M4 | **Người lập:** TV4 (Duy Vũ Khánh) phối hợp TV3 | **Ngày lập:** 06/12/2026 | **Nhánh:** `docs/test-report-failure`
+> **Mốc:** M4 | **Người thực hiện:** TV3 (Bảo) & TV4 (Duy Vũ Khánh) | **Ngày diễn tập:** 07/12/2026 (GMT+7) | **Nhánh:** `docs/test-report-failure`  
+> **Đối chiếu CloudWatch & M7:** [docs/cloud/slo-dashboard-cost.md](../cloud/slo-dashboard-cost.md) | [docs/cloud/evidence/slo-sli1-4.png](../cloud/evidence/slo-sli1-4.png) | [docs/cloud/evidence/slo-outbox-sqs.png](../cloud/evidence/slo-outbox-sqs.png)
 
-## 1. Mục tiêu và phạm vi diễn tập
+## 1. Bảng tổng hợp kết quả 6 ca diễn tập
 
-Biên bản ghi nhận quy trình phản ứng, hành vi hệ thống và khả năng phục hồi khi xảy ra 6 kịch bản sự cố hạ tầng/dịch vụ/cấu hình trên môi trường **Staging** của **HRHelper**. Các mốc thời gian, log và ảnh chụp thực tế từ phía vận hành AWS Staging sẽ được bổ sung/đối chiếu trực tiếp khi TV3 bàn giao.
-
-| STT | Kịch bản sự cố | Thành phần tác động | Hành vi kỳ vọng & phục hồi | Trạng thái ghi nhận |
+| Ca | Kịch bản diễn tập & Ngưỡng SRS | Thời gian thực hiện (GMT+7) | Kết quả thực tế quan sát được | Đánh giá |
 |---:|---|---|---|---|
-| 1 | Tắt dịch vụ `notification` | ECS `notification` / SQS | Đơn nghỉ phép vẫn xử lý bình thường; thông báo xếp hàng/chờ gửi lại không làm kẹt luồng chính | Đã lên kịch bản `[Chờ TV3 cập nhật mốc giờ/ảnh/log]` |
-| 2 | Cấu hình sai khóa LLM (`API key`) | `services/assistant` / LLM config | Trả lỗi cấu hình/fallback rõ ràng, không làm sập toàn bộ API/Assistant | Đã lên kịch bản `[Chờ TV3 cập nhật mốc giờ/ảnh/log]` |
-| 3 | Tắt dịch vụ `assistant` | ECS `assistant` | Các chức năng cốt lõi (`UC1`–`UC5`, `UC7`, `UC8`) vẫn hoạt động; tính năng hỏi đáp AI báo lỗi dịch vụ gọn gàng | Đã lên kịch bản `[Chờ TV3 cập nhật mốc giờ/ảnh/log]` |
-| 4 | Dừng 1 task của dịch vụ `api` | ECS `api` (`api_min_tasks = 2`) | ALB/ECS duy trì phục vụ qua task còn lại, tỷ lệ lỗi giữ mức thấp (`< 1%`) và tự khôi phục số task | Đã lên kịch bản `[Chờ TV3 cập nhật mốc giờ/ảnh/log]` |
-| 5 | Rollback `image_tag` phiên bản | ECS task definitions | Khôi phục về bản image ổn định trước đó, `/api/v1/health` trả `200 OK` | Đã lên kịch bản `[Chờ TV3 cập nhật mốc giờ/ảnh/log]` |
-| 6 | Khôi phục PITR cơ sở dữ liệu RDS | Amazon RDS (PostgreSQL) | Khôi phục điểm thời gian trước sự cố và xác minh tính toàn vẹn dữ liệu & audit log | Đã lên kịch bản `[Chờ TV3 cập nhật mốc giờ/ảnh/log]` |
+| **1** | Dừng `hr-platform-staging-notification` (`desired_count=0`), đẩy 2 bản sao cùng `eventId`, bật lại 1 task; kiểm tra email xử lý 1 lần không trùng | `21:47:58 – 21:48:47` | Đẩy lặp 2 message `LeaveApproved` (`eventId=m4-case1-51fb4b9c-7f02-4cd8-a6b4-17a024d818a5`) vào SQS `hr-platform-staging-leave-notifications` (`msgs=1`) khi tắt service. Sau khi bật lại, log `/ecs/hr-platform-staging-notification` ghi nhận xử lý 1 lần lúc `14:48:06.908Z` (`"Đã xử lý event"`, `recipients: 1`) và chặn bản trùng lúc `14:48:33.760Z` (`"Bỏ qua event trùng"`); queue về `0` | **Đạt** |
+| **2** | Nhập LLM API key sai qua Admin Config; gọi Assistant fallback `≤ 10s` (`AC-6.3.4`) và các màn hình chính chạy bình thường | `21:57:28 – 21:59:37` | Lưu key sai (`apiKeyLast4: '0000'`, `enabled: true`, `version: 1`) qua `PUT /api/v1/admin/assistant-config`. Gọi `POST /api/v1/assistant/questions` trả `HTTP 200` trong `2.684 ms` (`2,68s ≤ 10s`) với `fallback: true`, `answer: "Trợ lý đang bận, đây là các tài liệu liên quan."`, `docs=1`; `GET /api/v1/me` bình thường (`HTTP 200`, `840 ms`). Đã khôi phục `enabled: false` (`version=2`) và thu hồi quyền `ADMIN` tạm thời | **Đạt** |
+| **3** | Dừng `hr-platform-staging-assistant` (`desired_count=0`), hỏi AI fallback, tải lên 1 tài liệu để event chờ ở SQS rồi bật lại 1 task cho index | `21:52:15 – 21:53:41` | Scale assistant về `0`: gọi `/assistant/questions` trả `HTTP 200` trong `1.086 ms` (`fallback: true`); tạo + xác nhận tài liệu PDF `afda67cd-0e25-4fae-a8cd-95573023e253` (`versionId=6fa1ebb2…`) → SQS `hr-platform-staging-assistant-document` giữ `msgs=1`. Bật lại 1 task: task start `14:53:11.859Z` và tiêu thụ message chờ lúc `14:53:12.734Z` (queue: `1 → 0`; file PDF tối thiểu trong ca test ghi log warn `Invalid PDF structure`, đã dọn bản ghi thử sau diễn tập) | **Đạt** |
+| **4** | Kill `1/2` task ECS API khi đang có tải `50 req/s` (M5 Turn B); đo thời gian ECS thay task `< 5 phút` (`NFR-3.2`) | `22:45:55 – 22:46:44` | Gọi `ecs.stop_task` trên task `5abf78ee9b0344b5848c37b85342c1ba` lúc `22:45:55`. ECS Events ghi nhận tạo task mới `73764854f2d04117ab2321c6703e1c1a` lúc `22:45:57`, rút target cũ `22:46:06`, đăng ký target mới vào ALB `22:46:35` và đạt steady state lúc `22:46:44` (**`49,0 giây < 5 phút`**). Về tỷ lệ lỗi: trong ~38s chỉ còn 1 task `0,5 vCPU` gánh `50 req/s` phát sinh `7,46%` lỗi `503/504` (`22:46:30–22:47:59`), ổn định `0` `5xx` từ `22:48:00` (chi tiết tại báo cáo M5 / PR #181) | **Đạt NFR-3.2** (thời gian thay task `49,0s`; tỷ lệ lỗi dưới tải 50 rps không đạt `< 1%` với 1 task `0,5 vCPU`) |
+| **5** | Rollback `deploy-staging.yml` về `image_tag` cũ `< 15 phút` (`NFR-3.3`), `/health` trả đúng SHA cũ | `22:03:18 – 22:07:10` | Dispatch `deploy-staging.yml` (`ref=dev`, `image_tag=adc6b9e1ff6ae19534b30d6eb507b3dc832e3de8`, `skip_migration=true`, Run `#47849276212`, `success`): hoàn tất sau `228,1 giây` (**`3,80 phút < 15 phút`**). `GET /api/v1/health` trả `{"status":"ok","version":"adc6b9e1ff6ae19534b30d6eb507b3dc832e3de8"}`. Sau đó đã roll-forward lại `875cc87` qua Run `#47850577301` (`246,9s`) | **Đạt** |
+| **6** | RDS PITR khôi phục sang instance mới (không ghi đè DB chạy), đo RTO `< 60 phút` (`NFR-3.4`), xóa instance sau khi đo | `21:40:33 – 22:09:55` | Khởi tạo `hr-platform-staging-db-pitr` lúc `21:40:33` (`14:40:33Z`, mốc `LatestRestorable=14:34:37Z`); DB đạt `available` lúc `22:08:41` (`15:08:41Z`) → **RTO = `28 phút 08 giây < 60 phút`**. Worker ECS kết nối DB mới kiểm đếm thành công `exit 0` (`{"emp":2003,"aud":5,"docCnt":1}`) và đã xóa `hr-platform-staging-db-pitr` lúc `22:09:55` (`SkipFinalSnapshot=true`) | **Đạt** |
 
----
+## 2. Kết luận & khuyến nghị cấu hình từ diễn tập
 
-## 2. Chi tiết từng ca diễn tập
-
-### Ca 1: Tắt dịch vụ `notification`
-* **Thời điểm bắt đầu / kết thúc:** `[Chờ TV3 cập nhật mốc giờ]`
-* **Thao tác gây sự cố & phục hồi:** Dừng task/service `notification` trên Staging, tạo/duyệt đơn nghỉ phép kiểm tra luồng nghiệp vụ, sau đó bật lại `notification`.
-* **Kết quả quan sát & bằng chứng:** `[Chờ TV3 cập nhật log / ảnh chụp màn hình]`
-
-### Ca 2: Cấu hình sai khóa LLM (`API key`)
-* **Thời điểm bắt đầu / kết thúc:** `[Chờ TV3 cập nhật mốc giờ]`
-* **Thao tác gây sự cố & phục hồi:** Cập nhật khóa LLM không hợp lệ trên cấu hình `assistant`, gửi câu hỏi thử nghiệm, sau đó khôi phục khóa hợp lệ.
-* **Kết quả quan sát & bằng chứng:** `[Chờ TV3 cập nhật log / ảnh chụp màn hình]`
-
-### Ca 3: Tắt dịch vụ `assistant`
-* **Thời điểm bắt đầu / kết thúc:** `[Chờ TV3 cập nhật mốc giờ]`
-* **Thao tác gây sự cố & phục hồi:** Dừng service `assistant` trên ECS Staging, kiểm tra các route API/UI chính và route trợ lý AI, sau đó bật lại `assistant`.
-* **Kết quả quan sát & bằng chứng:** `[Chờ TV3 cập nhật log / ảnh chụp màn hình]`
-
-### Ca 4: Dừng 1 task của dịch vụ `api`
-* **Thời điểm bắt đầu / kết thúc:** `[Chờ TV3 cập nhật mốc giờ]`
-* **Thao tác gây sự cố & phục hồi:** Khi `api` có tối thiểu 2 task đang chạy, thực hiện dừng 1 task (`aws ecs stop-task`) trong lúc có lưu lượng truy cập và theo dõi ECS tự khởi động lại task thay thế.
-* **Kết quả quan sát & bằng chứng:** `[Chờ TV3 cập nhật kết quả k6 / CloudWatch / ảnh chụp]`
-
-### Ca 5: Rollback `image_tag` phiên bản
-* **Thời điểm bắt đầu / kết thúc:** `[Chờ TV3 cập nhật mốc giờ]`
-* **Thao tác gây sự cố & phục hồi:** Triển khai lại `image_tag` trước đó cho dịch vụ trên Staging và kiểm tra `/api/v1/health` cùng luồng đăng nhập/API.
-* **Kết quả quan sát & bằng chứng:** `[Chờ TV3 cập nhật log ECS / ảnh chụp màn hình]`
-
-### Ca 6: Khôi phục PITR cơ sở dữ liệu RDS
-* **Thời điểm bắt đầu / kết thúc:** `[Chờ TV3 cập nhật mốc giờ]`
-* **Thao tác gây sự cố & phục hồi:** Thực hiện Point-in-Time Recovery (PITR) trên RDS Staging về mốc thời gian xác định và kiểm tra kết nối backend + dữ liệu bảng nghiệp vụ / `audit.audit_log`.
-* **Kết quả quan sát & bằng chứng:** `[Chờ TV3 cập nhật mốc giờ khôi phục / ảnh chụp RDS]`
+1. **Khả năng cô lập lỗi dịch vụ phụ & xử lý trùng lặp hoạt động đúng thiết kế:** Các kịch bản dừng `notification` (Ca 1), sai khóa LLM (Ca 2), dừng `assistant` (Ca 3), rollback phiên bản qua GitHub Actions (Ca 5) và khôi phục RDS PITR (Ca 6) đều đạt toàn bộ tiêu chí nghiệm thu của SRS.
+2. **Định cỡ tài nguyên khi chịu tải lúc failover:** Trong Ca 4, ECS thay thế task mới trong `49,0 giây` (đạt `NFR-3.2 < 5 phút`), nhưng 1 task `0,5 vCPU` còn lại bị quá tải CPU (`93,75%`) khi gánh `50 req/s`, tạo ra `7,46%` lỗi `503/504` trong ~90 giây chuyển tiếp. Khuyến nghị dùng `api_min_tasks ≥ 3` hoặc `1 vCPU`/task nếu muốn giữ lỗi `< 1%` trong lúc failover ở tải `50 req/s`.
