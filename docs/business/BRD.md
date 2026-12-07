@@ -30,14 +30,14 @@ rule ([`leave-rules.md`](leave-rules.md)), `FR-x.y` và `NFR-n` yêu cầu chứ
 ## 1. Tóm tắt
 
 Doanh nghiệp (giả định) khoảng 2.000 nhân viên đang quản lý hồ sơ nhân sự bằng Excel và duyệt đơn nghỉ phép qua email. Hồ
-sơ phân tán, đơn từ thất lạc, việc duyệt chậm và không truy vết được ai đã xem hay sửa dữ liệu nhạy cảm.
+sơ bị phân tán, đơn từ bị thất lạc, việc duyệt diễn ra chậm và doanh nghiệp không truy vết được ai đã xem hay sửa dữ liệu nhạy cảm.
 
-HRHelper (HR Enterprise Platform) là ứng dụng web nội bộ chạy trên cloud, tập trung **hồ sơ nhân viên, sơ đồ tổ chức, quy trình nghỉ
-phép, kho tài liệu chính sách và lịch sử thao tác** vào một nơi, có phân quyền theo vai trò và theo quan hệ quản lý, mã hóa
+HRHelper (HR Enterprise Platform) là ứng dụng web nội bộ chạy trên cloud, giúp tập trung **hồ sơ nhân viên, sơ đồ tổ chức, quy trình nghỉ
+phép, kho tài liệu chính sách và lịch sử thao tác** vào một nơi. Hệ thống phân quyền theo vai trò và theo quan hệ quản lý, mã hóa
 dữ liệu nhạy cảm và ghi audit mọi thao tác quan trọng.
 
 Bản MVP (version 1) gồm 8 use case (UC1 → UC7 theo đề bài, thêm UC8 đăng nhập và tài khoản từ 17/11/2026), trong đó
-**luồng nghỉ phép được làm sâu từ đầu đến cuối** (ADR-05). Tính lương, chấm công,
+**luồng nghỉ phép được làm sâu từ đầu đến cuối** (ADR-05). Các chức năng tính lương, chấm công và
 tuyển dụng nằm ngoài phạm vi.
 
 ## 2. Bối cảnh và vấn đề
@@ -95,13 +95,13 @@ flowchart LR
 
 ### 4.2 Ngoài phạm vi version 1
 
-- Tính lương, chấm công, tuyển dụng, đánh giá năng lực (ADR-05).
-- Xuất dữ liệu nghỉ phép sang hệ thống Payroll (chỉ mô phỏng bằng file nếu còn thời gian).
-- Điều chỉnh số dư khi nhân viên nghỉ ít hơn đơn đã duyệt sau ngày bắt đầu (HR xác minh thực tế nghỉ, BR-07, BR-08). Hủy đơn
+- Hệ thống không làm tính lương, chấm công, tuyển dụng và đánh giá năng lực (ADR-05).
+- Hệ thống không xuất dữ liệu nghỉ phép sang hệ thống Payroll (nhóm chỉ mô phỏng bằng file nếu còn thời gian).
+- Hệ thống không điều chỉnh số dư khi nhân viên nghỉ ít hơn đơn đã duyệt sau ngày bắt đầu (HR xác minh thực tế nghỉ, BR-07, BR-08). Việc hủy đơn
   đã duyệt **trước** ngày bắt đầu theo đề nghị của chủ đơn đã nằm trong phạm vi (BR-08, chốt 21/11/2026).
-- Thanh toán tiền phép chưa nghỉ khi nghỉ việc (BR-01).
-- Ứng dụng di động riêng, đa ngôn ngữ, đa doanh nghiệp.
-- Production nhiều vùng (multi-AZ); version 1 chạy staging một vùng (ADR-06).
+- Hệ thống không thanh toán tiền phép chưa nghỉ khi nhân viên nghỉ việc (BR-01).
+- Nhóm không làm ứng dụng di động riêng, không hỗ trợ đa ngôn ngữ và đa doanh nghiệp.
+- Nhóm không dựng production nhiều vùng (multi-AZ); version 1 chạy staging trên một vùng (ADR-06).
 
 ## 5. Stakeholder và người dùng
 
@@ -139,12 +139,12 @@ flowchart TD
   I --> J[COMPLETED: số ngày giữ chỗ chuyển thành đã dùng]
 ```
 
-Mọi bước ghi lịch sử (ai, lúc nào, từ trạng thái nào sang trạng thái nào, ghi chú) và audit log trong cùng giao dịch với thay
-đổi dữ liệu. Business rule chi tiết BR-01 → BR-19: [`leave-rules.md`](leave-rules.md).
+Mỗi bước đều được ghi lịch sử (ai, lúc nào, từ trạng thái nào sang trạng thái nào, ghi chú) và audit log trong cùng giao dịch với thay
+đổi dữ liệu. Business rule chi tiết BR-01 → BR-19 nằm trong [`leave-rules.md`](leave-rules.md).
 
 ## 7. Yêu cầu chức năng
 
-Đã chuyển sang [SRS mục 4](../requirements/SRS.md#4-yêu-cầu-chức-năng-fr): 57 yêu cầu `FR-x.y` còn hiệu lực (SRS 2.1, 26/11/2026),
+Phần này đã chuyển sang [SRS mục 4](../requirements/SRS.md#4-yêu-cầu-chức-năng-fr). SRS 2.1 (26/11/2026) có 57 yêu cầu `FR-x.y` còn hiệu lực,
 mỗi yêu cầu có mức ưu tiên MoSCoW, tiêu chí chấp nhận và trạng thái trên `dev`.
 
 | Use case (mục 4.1) | Yêu cầu trong SRS |
@@ -172,36 +172,36 @@ mỗi yêu cầu có mức ưu tiên MoSCoW, tiêu chí chấp nhận và trạn
 
 ## 9. Yêu cầu dữ liệu
 
-Đã chuyển sang [SRS mục 5](../requirements/SRS.md#5-yêu-cầu-dữ-liệu) (nhóm dữ liệu, phân loại, quy mô). Ở mức nghiệp vụ: CCCD, số tài khoản
+Phần này đã chuyển sang [SRS mục 5](../requirements/SRS.md#5-yêu-cầu-dữ-liệu) (nhóm dữ liệu, phân loại, quy mô). Ở mức nghiệp vụ, CCCD, số tài khoản
 ngân hàng và lương là dữ liệu nhạy cảm, chỉ HR được xem và mọi lượt xem phải truy vết được (MT-3).
 
 ## 10. Yêu cầu phi chức năng
 
-Đã chuyển sang [SRS mục 6](../requirements/SRS.md#6-yêu-cầu-phi-chức-năng-nfr) (`NFR-1` → `NFR-11`: hiệu năng, mở rộng, sẵn sàng, phục hồi, bảo mật,
-truy vết, chi phí, vận hành, bảo trì, khả dụng, tuân thủ; kèm SLI/SLO/SLA và kịch bản lỗi). Các con số NFR suy ra từ quy mô doanh nghiệp ở mục 2.1 và mục tiêu ở mục 3.
+Phần này đã chuyển sang [SRS mục 6](../requirements/SRS.md#6-yêu-cầu-phi-chức-năng-nfr) (`NFR-1` → `NFR-11`: hiệu năng, mở rộng, sẵn sàng, phục hồi, bảo mật,
+truy vết, chi phí, vận hành, bảo trì, khả dụng, tuân thủ; kèm SLI/SLO/SLA và kịch bản lỗi). Các con số NFR được suy ra từ quy mô doanh nghiệp ở mục 2.1 và mục tiêu ở mục 3.
 
 ## 11. Giả định, ràng buộc, phụ thuộc
 
 **Giả định**
 - Các con số doanh nghiệp (2.000 nhân viên, 25 đơn vị, 99,5%, chi phí staging ≤ 50 USD/tháng theo NFR-7.1) là giả định của
   nhóm, cần giảng viên xác nhận.
-- Mỗi nhân viên có email công ty duy nhất, dùng để khớp tài khoản đăng nhập với hồ sơ.
+- Mỗi nhân viên có một email công ty duy nhất; hệ thống dùng email này để khớp tài khoản đăng nhập với hồ sơ.
 - Doanh nghiệp áp dụng lịch nghỉ lễ như khu vực công (Tết 5 ngày, Quốc khánh 1–2/9).
 
 **Ràng buộc**
-- Nhóm 4 người, 10 tuần (28/9 – 7/12/2026); chỉ TV1 viết code ứng dụng từ tuần 7 (ADR-11).
-- Dùng dịch vụ managed cho database, lưu file, đăng nhập (ADR-00); không Kubernetes (ADR-06). Lõi nghiệp vụ là một ứng dụng
+- Nhóm có 4 người và làm trong 10 tuần (28/9 – 7/12/2026); từ tuần 7 chỉ TV1 viết code ứng dụng (ADR-11).
+- Nhóm dùng dịch vụ managed cho database, lưu file và đăng nhập (ADR-00) và không dùng Kubernetes (ADR-06). Lõi nghiệp vụ là một ứng dụng
   (modular monolith, ADR-01); chỉ gửi thông báo và trợ lý chính sách tách thành service riêng (ADR-15).
-- Ngân sách cloud: thẻ thanh toán của TV3 có hạn mức ~60 USD (1.500.000 VNĐ); AWS Budgets cảnh báo ở 25/40/50 USD (ADR-12).
+- Về ngân sách cloud, thẻ thanh toán của TV3 có hạn mức ~60 USD (1.500.000 VNĐ); AWS Budgets cảnh báo ở các mốc 25/40/50 USD (ADR-12).
 - Dữ liệu cá nhân phải tuân thủ quy định bảo vệ dữ liệu cá nhân của Việt Nam (Nghị định 13/2023/NĐ-CP và luật bảo vệ dữ liệu
   cá nhân mới); nhóm cần đối chiếu điều khoản cụ thể trước khi demo với dữ liệu thật. Version 1 chỉ dùng dữ liệu giả lập.
 
 **Phụ thuộc**
-- Cloud provider: AWS, tài khoản và thẻ của TV3 (ADR-12; API chạy trên ECS Fargate sau khi AWS ngừng App Runner với
+- Cloud provider là AWS, dùng tài khoản và thẻ của TV3 (ADR-12; API chạy trên ECS Fargate sau khi AWS ngừng App Runner với
   tài khoản mới, ADR-19).
-- Dịch vụ gửi email trên cloud: Amazon SES; địa chỉ gửi phải được xác minh thì email mới tới người nhận.
-- Nhà cung cấp AI cho trợ lý: ADMIN chọn Claude, Google Gemini hoặc DeepSeek và dán API key trong ứng dụng (FR-6.4); cần
-  một key còn hạn mức khi demo. Không có key thì trợ lý chỉ trả danh sách tài liệu liên quan.
+- Dịch vụ gửi email trên cloud là Amazon SES; địa chỉ gửi phải được xác minh thì email mới tới người nhận.
+- Về nhà cung cấp AI cho trợ lý, ADMIN chọn Claude, Google Gemini hoặc DeepSeek và dán API key trong ứng dụng (FR-6.4); nhóm cần
+  một key còn hạn mức khi demo. Nếu không có key, trợ lý chỉ trả về danh sách tài liệu liên quan.
 
 ## 12. Rủi ro
 
@@ -217,15 +217,15 @@ truy vết, chi phí, vận hành, bảo trì, khả dụng, tuân thủ; kèm S
 
 ## 13. Tiêu chí nghiệm thu version 1
 
-1. Luồng nghỉ phép chạy trên staging: tạo → duyệt/từ chối → hoàn tất, có email, đúng BR-01 → BR-19.
+1. Luồng nghỉ phép chạy được trên staging theo các bước tạo → duyệt/từ chối → hoàn tất, có gửi email và đúng BR-01 → BR-19.
 2. Mọi yêu cầu mức **M** ở [SRS mục 4](../requirements/SRS.md#4-yêu-cầu-chức-năng-fr) đạt tiêu chí chấp nhận, có e2e test hoặc biên bản kiểm thử chức năng.
-3. Mọi dòng của ma trận phân quyền có ca kiểm thử được phép và bị chặn.
+3. Mọi dòng của ma trận phân quyền đều có ca kiểm thử cho trường hợp được phép và trường hợp bị chặn.
 4. Load test (local và staging, tuần 13) đạt NFR-1, NFR-3 (SRS mục 6).
-5. Chi phí staging thực tế dưới NFR-7 (SRS mục 6).
+5. Chi phí staging thực tế thấp hơn mức NFR-7 (SRS mục 6).
 
 ## 14. Ma trận truy vết
 
-Đã chuyển sang [SRS mục 7](../requirements/SRS.md#7-kiểm-chứng-và-truy-vết), thêm cột thiết kế (SAD): mục tiêu `MT-n` → yêu cầu `FR`/`NFR` →
+Phần này đã chuyển sang [SRS mục 7](../requirements/SRS.md#7-kiểm-chứng-và-truy-vết) và có thêm cột thiết kế (SAD), theo chuỗi mục tiêu `MT-n` → yêu cầu `FR`/`NFR` →
 module, ADR → ca kiểm thử.
 
 ## 15. Vấn đề còn mở và quyết định đã chốt

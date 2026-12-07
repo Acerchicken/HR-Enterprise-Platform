@@ -19,12 +19,12 @@ flowchart LR
   adr --> sw
 ```
 
-Liên quan: [BRD](../business/BRD.md) · [SRS](../requirements/SRS.md) · [ma trận phân quyền](../security/access-control-matrix.md) ·
+Tài liệu liên quan: [BRD](../business/BRD.md) · [SRS](../requirements/SRS.md) · [ma trận phân quyền](../security/access-control-matrix.md) ·
 [quy ước code](../CONVENTIONS.md) · [API](../openapi.yaml) · [danh sách ADR](adr/README.md).
 
 ## Quyết định kiến trúc (ADR)
 
-Mỗi ADR là một file trong [`adr/`](adr/README.md) (mẫu, trạng thái, quy tắc viết ở đó).
+Mỗi ADR là một file trong [`adr/`](adr/README.md); mẫu, trạng thái và quy tắc viết ADR được mô tả ở đó.
 
 | ADR | Quyết định | Góc nhìn | Trạng thái | File |
 |---|---|---|---|---|

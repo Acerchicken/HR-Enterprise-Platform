@@ -1,9 +1,9 @@
 # Kịch bản demo HRHelper trên staging
 
-> Dùng cho buổi tập 4/12/2026 và buổi bảo vệ 7/12/2026 (việc M10, [kế hoạch tuần 13](../progress/tuan-13/README.md)).
+> Tài liệu này dùng cho buổi tập 4/12/2026 và buổi bảo vệ 7/12/2026 (việc M10, [kế hoạch tuần 13](../progress/tuan-13/README.md)).
 > Bổ sung cho [mục 7 của đối chiếu yêu cầu môn học](doi-chieu-yeu-cau-mon-hoc.md#7-kịch-bản-demo-cho-các-required-demonstrations):
-> mục 7 liệt kê *demo gì* (D1 → D6), file này ghi *bấm gì, theo thứ tự nào, nói gì, lỗi thì làm gì*.
-> Số liệu staging lấy từ kết quả kiểm chứng 02/12/2026 của TV3 (PR #174) và cấu hình trong `infra/staging/`.
+> mục 7 liệt kê *demo gì* (D1 → D6), còn file này ghi *bấm gì, theo thứ tự nào, nói gì và khi lỗi thì làm gì*.
+> Số liệu staging được lấy từ kết quả kiểm chứng 02/12/2026 của TV3 (PR #174) và cấu hình trong `infra/staging/`.
 
 ## Mục lục
 
@@ -28,7 +28,7 @@
 | Người thao tác | TV1 Dương chiếu màn hình và thao tác; TV3 Bảo trực AWS Console (CloudWatch, X-Ray, ECS); TV2 Thanh dẫn phần nghiệp vụ nghỉ phép; TV4 Duy chạy terminal phần chặn truy cập |
 | Thứ tự | Đăng nhập (UC8) → Hồ sơ và phân quyền (UC1) → Tổ chức (UC2) → Đơn nghỉ và duyệt (UC3, UC4) → Audit (UC7) → Tài liệu (UC5) → Trợ lý AI (UC6) → Chặn truy cập trái phép → Vận hành cloud |
 
-Phân công ở trên là đề xuất; nhóm đổi người trong buổi tập 4/12 nếu cần, nhưng mỗi phần chỉ một người cầm chuột.
+Phân công ở trên là đề xuất; nhóm đổi người trong buổi tập 4/12 nếu cần, nhưng mỗi phần chỉ có một người cầm chuột.
 
 ## 2. Môi trường và tài khoản
 
@@ -44,7 +44,7 @@ Phân công ở trên là đề xuất; nhóm đổi người trong buổi tập
 
 ### 2.2 Bốn tài khoản demo
 
-Tài khoản do Terraform tạo (`infra/staging/cognito.tf`) và khớp seed (`backend/src/database/seed.ts`).
+Các tài khoản này do Terraform tạo (`infra/staging/cognito.tf`) và khớp với seed (`backend/src/database/seed.ts`).
 
 | Vai trò | Email đăng nhập | Người trong seed | Vị trí | Dùng để demo |
 |---|---|---|---|---|
@@ -53,13 +53,13 @@ Tài khoản do Terraform tạo (`infra/staging/cognito.tf`) và khớp seed (`b
 | HR | `hr@hr.local` | Lê Thu Hằng | Chuyên viên nhân sự, C&B (thuộc Trung tâm Nhân sự `HR`) | Duyệt cấp 2, xem lương, đăng tài liệu, audit; hỏi trợ lý (người **ngoài** phạm vi ENG) |
 | ADMIN | `admin@hr.local` | Phạm Minh Quân | Chuyên viên cao cấp, IT nội bộ | Phân quyền, cấu hình trợ lý, audit; bị chặn xem lương |
 
-- **Mật khẩu:** sinh ngẫu nhiên, lưu ở Secrets Manager `hr-platform/staging/cognito-demo-credentials`. Người có quyền AWS lấy ra
+- **Mật khẩu:** mật khẩu được sinh ngẫu nhiên và lưu ở Secrets Manager `hr-platform/staging/cognito-demo-credentials`. Người có quyền AWS lấy ra
   bằng `aws secretsmanager get-secret-value --secret-id hr-platform/staging/cognito-demo-credentials --query SecretString --output text`
   rồi chép vào trình quản lý mật khẩu của người demo. **Không** dán vào chat, slide, repo hay ảnh chụp.
-- **MFA TOTP bắt buộc cho mọi tài khoản** (Cognito `mfa_configuration = "ON"`, AC-8.5.4). Lần đăng nhập đầu, Cognito hiện mã QR;
-  ai quét thì chỉ điện thoại người đó sinh được mã. Vì vậy **người demo (TV1) phải tự quét QR cả bốn tài khoản trên điện thoại của
+- **MFA TOTP bắt buộc cho mọi tài khoản** (Cognito `mfa_configuration = "ON"`, AC-8.5.4). Ở lần đăng nhập đầu, Cognito hiện mã QR;
+  ai quét mã thì chỉ điện thoại của người đó sinh được mã. Vì vậy **người demo (TV1) phải tự quét QR cả bốn tài khoản trên điện thoại của
   mình** (Google Authenticator, Microsoft Authenticator… giữ được nhiều tài khoản) và mang điện thoại theo.
-- `hr@hr.local` đã được TV3 quét QR ngày 02/12 và ảnh QR đó từng nằm trong repo public (review PR #174). Phải **đặt lại MFA của
+- `hr@hr.local` đã được TV3 quét QR ngày 02/12 và ảnh QR đó từng nằm trong repo public (review PR #174). Nhóm phải **đặt lại MFA của
   `hr@hr.local`** trước, rồi TV1 quét lại (mục 3.1).
 - Terraform chỉ tạo bốn user Cognito này. Các tài khoản seed khác trong database (`iam.user_account`) không có sẵn user Cognito
   và mật khẩu, nên đừng chọn người khác trong danh bạ để đăng nhập.
@@ -122,11 +122,11 @@ Tài khoản do Terraform tạo (`infra/staging/cognito.tf`) và khớp seed (`b
 | Tab GitHub | Actions → Deploy Staging, lượt chạy gần nhất |
 | Terminal | Thư mục bất kỳ, chữ to |
 
-Đổi cửa sổ bằng thanh tác vụ hoặc Alt+Tab; đặt tên profile rõ (EMPLOYEE, MANAGER…) để người xem đọc được góc trên.
+Người demo đổi cửa sổ bằng thanh tác vụ hoặc Alt+Tab và đặt tên profile rõ ràng (EMPLOYEE, MANAGER…) để người xem đọc được ở góc trên.
 
 ## 5. Kịch bản theo mốc thời gian
 
-Tổng quan:
+Bảng tổng quan:
 
 | Mốc | Phần | Use case, demo bắt buộc | Thời lượng |
 |---|---|---|---|
@@ -142,7 +142,7 @@ Tổng quan:
 | 21:30 | Vận hành cloud | D6 | 2,5 phút |
 | 24:00 | Kết | – | 1 phút |
 
-Mỗi phần dưới đây có: **Lời dẫn** (nói ngắn khi bắt đầu), **Thao tác**, **Kết quả mong đợi**, **Nếu lỗi**.
+Mỗi phần dưới đây gồm: **Lời dẫn** (nói ngắn khi bắt đầu), **Thao tác**, **Kết quả mong đợi**, **Nếu lỗi**.
 
 ### 5.1 00:00 – Mở đầu (1 phút)
 
@@ -153,9 +153,9 @@ build và deploy."
 
 **Thao tác:** mở tab `/api/v1/health`.
 
-**Kết quả mong đợi:** JSON có SHA commit.
+**Kết quả mong đợi:** API trả về JSON có SHA commit.
 
-**Nếu lỗi:** health không trả → API chưa lên; chuyển sang local (mục 6.2) và nói rõ "phần cloud sẽ chiếu bằng ảnh, video".
+**Nếu lỗi:** nếu health không trả kết quả thì API chưa lên; người demo chuyển sang local (mục 6.2) và nói rõ "phần cloud sẽ chiếu bằng ảnh, video".
 
 ### 5.2 01:00 – UC8 Đăng nhập và MFA (2 phút)
 
@@ -163,107 +163,107 @@ build và deploy."
 lớp bằng ứng dụng TOTP. Vai trò HR, ADMIN lấy từ database của ứng dụng, không lấy từ token."
 
 **Thao tác:**
-1. Mở một cửa sổ ẩn danh, vào web, bấm Đăng nhập → sang trang Cognito Managed Login.
-2. Chỉ ra: không có nút "Sign up".
-3. Nhập `manager@hr.local` và mật khẩu → trang hỏi mã 6 số. Nhập **sai** `000000` → bị từ chối.
-4. Nhập mã đúng từ điện thoại → vào trang chủ, có ô "Việc cần duyệt".
+1. Mở một cửa sổ ẩn danh, vào web và bấm Đăng nhập → trình duyệt sang trang Cognito Managed Login.
+2. Chỉ ra rằng trang không có nút "Sign up".
+3. Nhập `manager@hr.local` và mật khẩu → trang hỏi mã 6 số. Nhập **sai** `000000` → hệ thống từ chối.
+4. Nhập mã đúng từ điện thoại → người dùng vào trang chủ, trang có ô "Việc cần duyệt".
 5. Đóng cửa sổ ẩn danh (bốn profile đã đăng nhập sẵn dùng cho phần sau).
 
-**Kết quả mong đợi:** mã sai báo `Invalid or expired code`; mã đúng vào được, trang chủ khác nhau theo vai trò.
+**Kết quả mong đợi:** mã sai báo `Invalid or expired code`; mã đúng cho vào hệ thống, và trang chủ khác nhau theo vai trò.
 
-**Nếu lỗi:** Cognito không hiện trang đăng nhập hoặc báo lỗi callback → chiếu ảnh bằng chứng
+**Nếu lỗi:** nếu Cognito không hiện trang đăng nhập hoặc báo lỗi callback, người demo chiếu ảnh bằng chứng
 [`cognito-mfa-2-invalid.png`](../features/UC8-authentication/evidence/cognito-mfa-2-invalid.png) và dùng các profile đã đăng nhập sẵn.
-Không chiếu ảnh QR.
+Không được chiếu ảnh QR.
 
 ### 5.3 03:00 – UC1 Hồ sơ, D1 Role-based access (4 phút)
 
-**Lời dẫn:** "Cùng một hồ sơ, bốn người thấy bốn mức khác nhau. Quyền kiểm ở API theo vai trò và theo quan hệ trong cây tổ chức,
+**Lời dẫn:** "Cùng một hồ sơ, bốn người thấy bốn mức khác nhau. Quyền được kiểm ở API theo vai trò và theo quan hệ trong cây tổ chức,
 không chỉ ẩn trên giao diện."
 
 **Thao tác** (cùng hồ sơ **Trần Thị Nhân**, mở bằng ô tìm kiếm hoặc `/directory`):
-1. **HR:** mở hồ sơ, mục Tài chính → Lương mục tiêu, bấm biểu tượng con mắt để hiện số.
-2. **MANAGER:** mở cùng hồ sơ (cấp dưới trực tiếp): thấy thông tin cá nhân như ngày sinh, địa chỉ; mục Tài chính không có hoặc
+1. **HR:** mở hồ sơ, vào mục Tài chính → Lương mục tiêu, rồi bấm biểu tượng con mắt để hiện số.
+2. **MANAGER:** mở cùng hồ sơ (cấp dưới trực tiếp) và thấy thông tin cá nhân như ngày sinh, địa chỉ; mục Tài chính không có hoặc
    không mở được lương.
-3. **ADMIN:** mở cùng hồ sơ: chỉ mức danh bạ (tên, chức danh, đơn vị, email công việc, điện thoại). Nói: "Quản trị hệ thống không
+3. **ADMIN:** mở cùng hồ sơ và chỉ thấy mức danh bạ (tên, chức danh, đơn vị, email công việc, điện thoại). Nói: "Quản trị hệ thống không
    phải là người được xem lương."
-4. **EMPLOYEE:** mở hồ sơ đồng nghiệp **Nguyễn Văn Quản**: chỉ mức danh bạ. Rồi mở hồ sơ của chính mình (`/me/profile`): thấy đầy
+4. **EMPLOYEE:** mở hồ sơ đồng nghiệp **Nguyễn Văn Quản** và chỉ thấy mức danh bạ. Sau đó mở hồ sơ của chính mình (`/me/profile`) và thấy đầy
    đủ thông tin của mình.
 5. (Nếu còn thời gian) **EMPLOYEE** sửa số điện thoại trong hồ sơ của mình → tạo yêu cầu cập nhật; **HR** thấy chuông thông báo
-   tăng, vào "Việc cần duyệt" tab hồ sơ, duyệt.
+   tăng, vào tab hồ sơ của "Việc cần duyệt" và duyệt.
 
-**Kết quả mong đợi:** bốn mức hiển thị khác nhau; HR xem lương sinh dòng audit `VIEW_SENSITIVE` (sẽ mở ở phần 5.6).
+**Kết quả mong đợi:** bốn vai trò thấy bốn mức hiển thị khác nhau; việc HR xem lương sinh ra dòng audit `VIEW_SENSITIVE` (sẽ mở ở phần 5.6).
 
-**Nếu lỗi:** một vai trò thấy sai mức → dừng phần này, ghi lại, chuyển tiếp; giải thích bằng bảng quyền ở
-[docs/security/authorization.md](../security/authorization.md). Bước 5 bỏ được nếu chậm giờ.
+**Nếu lỗi:** nếu một vai trò thấy sai mức, người demo dừng phần này, ghi lại và chuyển tiếp; sau đó giải thích bằng bảng quyền ở
+[docs/security/authorization.md](../security/authorization.md). Có thể bỏ bước 5 nếu chậm giờ.
 
 ### 5.4 07:00 – UC2 Sơ đồ tổ chức (1,5 phút)
 
-**Lời dẫn:** "Cây tổ chức linh hoạt Công ty → Trung tâm → Phòng → Nhóm, mỗi cấp có trưởng và phó. Quản lý trực tiếp suy ra từ cây
+**Lời dẫn:** "Cây tổ chức linh hoạt Công ty → Trung tâm → Phòng → Nhóm, mỗi cấp có trưởng và phó. Quản lý trực tiếp được suy ra từ cây
 này, nên không phải cấp vai trò MANAGER bằng tay."
 
-**Thao tác:** **HR** mở `/org` → mở Trung tâm Công nghệ → Web Engineering → Nhóm Backend; chỉ trưởng, phó, số người. Mở
+**Thao tác:** **HR** mở `/org` → mở Trung tâm Công nghệ → Web Engineering → Nhóm Backend, rồi chỉ trưởng, phó và số người. Sau đó mở
 `/org/positions` để chỉ danh mục chức danh.
 
 **Kết quả mong đợi:** cây hiện đúng bốn cấp; Nguyễn Văn Quản là người quản lý của Trần Thị Nhân.
 
-**Nếu lỗi:** bỏ qua, nói ngắn bằng lời.
+**Nếu lỗi:** người demo bỏ qua phần này và trình bày ngắn bằng lời.
 
 ### 5.5 08:30 – UC3, UC4 Đơn nghỉ hai cấp duyệt, D2 Complete workflow (4 phút)
 
-**Lời dẫn (TV2):** "Quy tắc: nghỉ không lương quá 3 ngày làm việc cần HR duyệt thêm sau quản lý. Số ngày tính theo ngày làm
-việc, trừ cuối tuần và ngày lễ. Mỗi bước gửi thông báo qua hàng đợi, không chặn người dùng."
+**Lời dẫn (TV2):** "Quy tắc: nghỉ không lương quá 3 ngày làm việc cần HR duyệt thêm sau quản lý. Số ngày được tính theo ngày làm
+việc, trừ cuối tuần và ngày lễ. Mỗi bước gửi thông báo qua hàng đợi và không chặn người dùng."
 
 **Thao tác:**
 1. **EMPLOYEE** → "Đăng ký nghỉ" (`/leave/new`): loại **Nghỉ không lương**, từ **14/12/2026 (thứ Hai) đến 17/12/2026 (thứ Năm)**,
-   lý do "Việc gia đình". Chỉ ra số ngày tự tính = 4. Gửi.
-2. Mở "Đơn nghỉ của tôi" (`/leave`): đơn ở trạng thái chờ quản lý duyệt.
-3. **MANAGER** → chuông thông báo có số mới → "Việc cần duyệt" (`/approvals?type=leave`), mở đơn, Duyệt.
-4. Quay lại **EMPLOYEE**: trạng thái chuyển sang **chờ HR duyệt** (`PENDING_HR`).
-5. **HR** → "Việc cần duyệt", mở đơn, Duyệt → trạng thái **Đã duyệt**.
+   lý do "Việc gia đình". Chỉ ra số ngày tự tính = 4, rồi bấm Gửi.
+2. Mở "Đơn nghỉ của tôi" (`/leave`) để thấy đơn ở trạng thái chờ quản lý duyệt.
+3. **MANAGER** → chuông thông báo có số mới → "Việc cần duyệt" (`/approvals?type=leave`), mở đơn và bấm Duyệt.
+4. Quay lại **EMPLOYEE** để thấy trạng thái chuyển sang **chờ HR duyệt** (`PENDING_HR`).
+5. **HR** → "Việc cần duyệt", mở đơn và bấm Duyệt → trạng thái chuyển sang **Đã duyệt**.
 6. Nói về bước cuối: "Sau ngày kết thúc, HR bấm Hoàn tất, số dư chuyển từ đang chờ sang đã dùng" (không làm được lúc demo vì
    ngày nghỉ chưa qua).
 
-**Kết quả mong đợi:** đơn đi đủ ba trạng thái; chuông của người kế tiếp tăng lên ở mỗi bước.
+**Kết quả mong đợi:** đơn đi đủ ba trạng thái, và chuông của người kế tiếp tăng lên ở mỗi bước.
 
 **Về email:** notification service gửi email qua SES ở mỗi bước, nhưng SES đang ở sandbox và địa chỉ `@hr.local` chưa xác minh,
-nên **email không tới hộp thư**. Không mở hộp thư trên staging. Nếu được hỏi, chuyển sang phần 5.10 và chỉ trace X-Ray
+nên **email không tới hộp thư**. Người demo không mở hộp thư trên staging. Nếu được hỏi, người demo chuyển sang phần 5.10 và chỉ trace X-Ray
 `hr-api → SQS → notification → SES` (TV3 đã chụp trace ngày 02/12), hoặc chiếu Mailpit ở local (mục 6.2).
 
 **Nếu lỗi:**
-- Báo trùng lịch (BR-02) → đơn cùng ngày đã tạo ở buổi tập; chọn tuần khác, ví dụ 21/12 → 24/12/2026 (thứ Hai → thứ Năm).
-- Báo "Đơn đã được người khác cập nhật" → tải lại trang rồi bấm lại.
-- Quản lý không thấy đơn → tải lại `/approvals`; vẫn không thấy thì kiểm đúng profile MANAGER.
+- Nếu hệ thống báo trùng lịch (BR-02) thì đơn cùng ngày đã được tạo ở buổi tập; hãy chọn tuần khác, ví dụ 21/12 → 24/12/2026 (thứ Hai → thứ Năm).
+- Nếu hệ thống báo "Đơn đã được người khác cập nhật" thì tải lại trang rồi bấm lại.
+- Nếu quản lý không thấy đơn thì tải lại `/approvals`; nếu vẫn không thấy thì kiểm tra xem có đúng profile MANAGER không.
 
 ### 5.6 12:30 – UC7 Lịch sử thao tác, D3 Audit trail (2 phút)
 
-**Lời dẫn:** "Mọi thao tác nghiệp vụ và mọi lần xem dữ liệu nhạy cảm đều ghi vào bảng audit chỉ được thêm, không sửa, không xóa;
-ràng buộc nằm ở database, không chỉ ở code."
+**Lời dẫn:** "Mọi thao tác nghiệp vụ và mọi lần xem dữ liệu nhạy cảm đều được ghi vào bảng audit chỉ được thêm, không được sửa hay xóa;
+ràng buộc này nằm ở database, không chỉ ở code."
 
 **Thao tác:**
 1. **HR** → `/audit`, lọc theo khoảng thời gian 15 phút gần nhất.
-2. Chỉ các dòng: `VIEW_SENSITIVE` (xem lương ở 5.3), `LEAVE_SUBMIT`, duyệt của quản lý, duyệt của HR. Mỗi dòng có người làm, giờ
+2. Chỉ ra các dòng `VIEW_SENSITIVE` (xem lương ở 5.3), `LEAVE_SUBMIT`, duyệt của quản lý, duyệt của HR. Mỗi dòng có người làm, giờ
    Việt Nam, **IP thật của máy demo** (qua CloudFront và ALB), `traceId`.
-3. **EMPLOYEE** mở `/audit` → bị chặn (không có quyền).
-4. Nói, không chạy: "Lệnh `UPDATE` hoặc `TRUNCATE` bảng audit bằng user ứng dụng bị trigger database từ chối; đã kiểm trong test."
+3. **EMPLOYEE** mở `/audit` → hệ thống chặn vì không có quyền.
+4. Nói, không chạy: "Lệnh `UPDATE` hoặc `TRUNCATE` bảng audit bằng user ứng dụng bị trigger database từ chối; nhóm đã kiểm tra điều này trong test."
 
-**Kết quả mong đợi:** đủ các dòng của phần 5.3, 5.5 với IP đúng.
+**Kết quả mong đợi:** bảng có đủ các dòng của phần 5.3, 5.5 với IP đúng.
 
-**Nếu lỗi:** không thấy dòng mới → bỏ lọc, sắp theo thời gian mới nhất; vẫn không có thì chiếu ảnh
+**Nếu lỗi:** nếu không thấy dòng mới, người demo bỏ lọc và sắp theo thời gian mới nhất; nếu vẫn không có thì chiếu ảnh
 [`f5-audit-ip.png`](../cloud/evidence/f5-audit-ip.png) (sau khi PR #174 được merge).
 
 ### 5.7 14:30 – UC5 Kho tài liệu (1,5 phút) và 16:00 – UC6 Trợ lý chính sách, D5 Secure RAG (3 phút)
 
-**Lời dẫn UC5:** "HR đăng quy chế kèm phạm vi xem: toàn công ty, theo đơn vị hoặc theo vai trò. File lưu S3 mã hóa KMS, tải về
+**Lời dẫn UC5:** "HR đăng quy chế kèm phạm vi xem: toàn công ty, theo đơn vị hoặc theo vai trò. File được lưu trên S3, mã hóa bằng KMS, và được tải về
 bằng URL có chữ ký, hết hạn nhanh."
 
 **Thao tác UC5:**
-1. **HR** → `/documents/manage`: chỉ hai tài liệu đã đăng sẵn (3.1 bước 5) và phạm vi của chúng: chính sách nghỉ phép toàn công ty,
+1. **HR** → `/documents/manage`: chỉ ra hai tài liệu đã đăng sẵn (3.1 bước 5) và phạm vi của chúng: chính sách nghỉ phép toàn công ty,
    chính sách Engineering chỉ cho ENG.
-2. **EMPLOYEE** → `/documents`: thấy cả hai tài liệu (thuộc ENG), mở và tải một tài liệu.
-3. **HR** → `/documents`: không thấy tài liệu Engineering trong danh sách tài liệu được xem (đối chiếu 3.1 bước 8).
+2. **EMPLOYEE** → `/documents`: nhân viên thấy cả hai tài liệu (vì thuộc ENG), rồi mở và tải một tài liệu.
+3. **HR** → `/documents`: HR không thấy tài liệu Engineering trong danh sách tài liệu được xem (đối chiếu 3.1 bước 8).
 
-**Lời dẫn UC6:** "Trợ lý chỉ trả lời từ tài liệu người hỏi được xem. Phạm vi lọc ngay trong câu SQL truy hồi, nên đoạn tài liệu
-ngoài phạm vi không bao giờ được gửi cho mô hình AI. Câu trả lời phải có trích dẫn, không có trích dẫn hợp lệ thì không trả."
+**Lời dẫn UC6:** "Trợ lý chỉ trả lời từ tài liệu người hỏi được xem. Phạm vi được lọc ngay trong câu SQL truy hồi, nên đoạn tài liệu
+ngoài phạm vi không bao giờ được gửi cho mô hình AI. Câu trả lời phải có trích dẫn; nếu không có trích dẫn hợp lệ thì trợ lý không trả lời."
 
 **Thao tác UC6** (khung trợ lý trên trang `/documents`):
 
@@ -276,21 +276,21 @@ ngoài phạm vi không bao giờ được gửi cho mô hình AI. Câu trả l�
 | 5 | ADMIN | Mở `/admin/assistant` | Nhà cung cấp, model hiện tại; API key chỉ hiện **4 ký tự cuối**; nút Kiểm tra kết nối. Nói: "Đổi nhà cung cấp ở đây có ghi audit, không ghi key" |
 
 **Nếu lỗi:**
-- Trả "Trợ lý đang bận, đây là các tài liệu liên quan" (`fallback`) → task assistant chưa chạy hoặc key LLM lỗi. Nói: "Đây là
+- Nếu trợ lý trả "Trợ lý đang bận, đây là các tài liệu liên quan" (`fallback`) thì task assistant chưa chạy hoặc key LLM bị lỗi. Người demo nói: "Đây là
   cơ chế dự phòng khi nhà cung cấp AI lỗi: người dùng vẫn nhận danh sách tài liệu, hệ thống không lỗi 5xx." TV3 kiểm ECS service
-  `hr-platform-staging-assistant` có task `RUNNING`; TV1 bấm Kiểm tra kết nối trên `/admin/assistant`. Không chờ quá 1 phút, chuyển
+  `hr-platform-staging-assistant` có task `RUNNING`; TV1 bấm Kiểm tra kết nối trên `/admin/assistant`. Không chờ quá 1 phút; người demo chuyển sang
   phần tiếp theo và quay lại cuối buổi nếu đã sửa được.
-- Trang trợ lý trắng sau câu hỏi đầu → lỗi đã sửa ở PR #175; kiểm `/api/v1/health` có SHA mới hơn #175, tải lại trang (Ctrl+F5).
-- Câu 3 lại trả lời có nội dung → **dừng hỏi**, nói thẳng phạm vi tài liệu đang cấu hình sai, mở trang quản lý tài liệu cho xem
-  phạm vi; đây là lý do phải làm 3.1 bước 8.
-- Quá 10 câu trong một phút sẽ nhận 429; đừng hỏi dồn.
+- Nếu trang trợ lý bị trắng sau câu hỏi đầu thì đó là lỗi đã sửa ở PR #175; hãy kiểm tra `/api/v1/health` có SHA mới hơn #175 rồi tải lại trang (Ctrl+F5).
+- Nếu câu 3 lại được trả lời có nội dung thì **dừng hỏi**, nói thẳng rằng phạm vi tài liệu đang cấu hình sai, và mở trang quản lý tài liệu để cho xem
+  phạm vi; đây là lý do nhóm phải làm 3.1 bước 8.
+- Nếu hỏi quá 10 câu trong một phút, người dùng sẽ nhận 429; vì vậy đừng hỏi dồn.
 
 ### 5.8 19:00 – D4 Chặn truy cập trái phép (2,5 phút, chiếu terminal)
 
-**Lời dẫn:** "Giao diện có ẩn nút cũng không đủ. Đây là gọi thẳng API bằng token thật của từng vai trò."
+**Lời dẫn:** "Giao diện có ẩn nút cũng không đủ. Đây là các lệnh gọi thẳng API bằng token thật của từng vai trò."
 
 **Chuẩn bị (không chiếu):** trong profile EMPLOYEE mở DevTools → Network → một request `/api/v1/...` → chép giá trị sau
-`Bearer ` của header `Authorization`, dán vào biến `EMP`. Làm tương tự với ADMIN cho `ADM`. Token sống 15 phút, nên chép ngay
+`Bearer ` của header `Authorization`, dán vào biến `EMP`. Làm tương tự với ADMIN cho biến `ADM`. Token chỉ sống 15 phút, nên hãy chép ngay
 trước phần này.
 
 ```bash
@@ -325,33 +325,33 @@ for i in $(seq 1 105); do curl -s -o /dev/null -w "%{http_code} " -H "Authorizat
 **Kết quả mong đợi:** 403, 403, 403, 200 rồi 403, 401, dãy 200 rồi 429 ở cuối.
 
 **Nếu lỗi:**
-- Nhận 401 ở mọi lệnh → token hết hạn; chép lại token.
-- Lệnh 2 hoặc 3 trả 200 → không chạy tiếp lệnh đó, nói "mục này sẽ kiểm lại"; đây là việc phải phát hiện ở buổi tập (3.1 bước 7),
+- Nếu nhận 401 ở mọi lệnh thì token đã hết hạn; hãy chép lại token.
+- Nếu lệnh 2 hoặc 3 trả 200 thì không chạy tiếp lệnh đó và nói "mục này sẽ kiểm lại"; đây là lỗi phải phát hiện ở buổi tập (3.1 bước 7),
   không để tới buổi bảo vệ.
-- Nhận 400 ở lệnh 1 → kiểm biến `LEAVE` đúng định dạng UUID.
+- Nếu nhận 400 ở lệnh 1 thì kiểm tra biến `LEAVE` có đúng định dạng UUID không.
 
 ### 5.9 21:30 – D6 Vận hành cloud (2,5 phút, TV3 chiếu)
 
-**Lời dẫn (TV3):** "Hạ tầng dựng bằng Terraform trong `infra/staging`. Ứng dụng deploy tự động khi merge vào `dev`, rollback bằng
+**Lời dẫn (TV3):** "Hạ tầng được dựng bằng Terraform trong `infra/staging`. Ứng dụng được deploy tự động khi merge vào `dev` và được rollback bằng
 cách chạy lại workflow với tag image cũ."
 
 **Thao tác:**
-1. GitHub Actions → Deploy Staging: lượt gần nhất, các bước build ba image, migration, cập nhật ECS, đẩy web, kiểm health.
-2. CloudWatch Dashboard staging: request/giây, độ trễ p95, lỗi 5xx, số message trong DLQ.
-3. X-Ray Trace Map: một trace của đơn nghỉ vừa tạo: `hr-api` → SQS → `notification` → SES; một trace của câu hỏi trợ lý.
-4. AWS Budgets: ngưỡng cảnh báo 25, 40, 50 USD và chi phí thực tới hôm nay.
+1. GitHub Actions → Deploy Staging: mở lượt chạy gần nhất và chỉ các bước build ba image, migration, cập nhật ECS, đẩy web, kiểm health.
+2. CloudWatch Dashboard staging: chỉ các biểu đồ request/giây, độ trễ p95, lỗi 5xx, số message trong DLQ.
+3. X-Ray Trace Map: chỉ một trace của đơn nghỉ vừa tạo `hr-api` → SQS → `notification` → SES và một trace của câu hỏi trợ lý.
+4. AWS Budgets: chỉ ngưỡng cảnh báo 25, 40, 50 USD và chi phí thực tới hôm nay.
 
-**Kết quả mong đợi:** có số liệu của chính buổi demo (vài phút trước).
+**Kết quả mong đợi:** các màn hình có số liệu của chính buổi demo (vài phút trước).
 
-**Nếu lỗi:** console chậm hoặc hết phiên đăng nhập → chiếu ảnh chụp sẵn ở 3.1 bước 11 và ảnh trong `docs/cloud/evidence/`.
+**Nếu lỗi:** nếu console chậm hoặc hết phiên đăng nhập, TV3 chiếu ảnh chụp sẵn ở 3.1 bước 11 và ảnh trong `docs/cloud/evidence/`.
 
-**Lưu ý khi nói:** DLQ alarm đang báo vì email tới `@hr.local` bị SES từ chối (sandbox). Nói thẳng: "Đây là cảnh báo đúng: email
+**Lưu ý khi nói:** DLQ alarm đang báo vì email tới `@hr.local` bị SES từ chối (sandbox). TV3 nói thẳng: "Đây là cảnh báo đúng: email
 lỗi sau 5 lần thử thì vào DLQ và bật alarm."
 
 ### 5.10 24:00 – Kết (1 phút)
 
-**Lời dẫn:** "Tóm lại: 8 use case chạy trên AWS, phân quyền kiểm ở API và database, mọi thao tác có audit, trợ lý AI lọc tài liệu
-theo quyền trước khi gọi mô hình, và chi phí staging được kiểm soát bằng bật tắt theo lịch demo." Chuyển sang hỏi đáp
+**Lời dẫn:** "Tóm lại, 8 use case chạy trên AWS, phân quyền được kiểm ở API và database, mọi thao tác có audit, trợ lý AI lọc tài liệu
+theo quyền trước khi gọi mô hình, và chi phí staging được kiểm soát bằng bật tắt theo lịch demo." Sau đó nhóm chuyển sang hỏi đáp
 ([12 câu trả lời chuẩn bị](doi-chieu-yeu-cau-mon-hoc.md#5-how-projects-will-be-reviewed-câu-trả-lời-chuẩn-bị-sẵn)).
 
 ## 6. Phương án dự phòng
@@ -389,12 +389,12 @@ docker compose up -d          # tại thư mục repo
 ### 7.1 Chi phí
 
 Chi phí thực tế ngày 01/12/2026 theo Cost Explorer là **khoảng 5,7 USD/ngày** khi chạy 24/7 (review PR #173), cao hơn ước tính
-trong [mapping.md](../cloud/mapping.md). Ngân sách AWS Budgets 50 USD, hạn mức thẻ 60 USD. Vì vậy chỉ bật trong buổi tập và buổi
-bảo vệ, tắt ngay sau đó. Trợ lý (0,5 vCPU, 2 GB) để `desired_count = 0`, chỉ bật lúc demo.
+trong [mapping.md](../cloud/mapping.md). Ngân sách AWS Budgets là 50 USD, hạn mức thẻ là 60 USD. Vì vậy nhóm chỉ bật staging trong buổi tập và buổi
+bảo vệ, và tắt ngay sau đó. Trợ lý (0,5 vCPU, 2 GB) để `desired_count = 0` và chỉ bật lúc demo.
 
 ### 7.2 Lệnh
 
-Lệnh do người có quyền AWS chạy (TV3, hoặc TV1 qua CloudShell). Chi tiết ở [infra/README.md mục 5.3](../../infra/README.md) và
+Các lệnh dưới đây do người có quyền AWS chạy (TV3, hoặc TV1 qua CloudShell). Chi tiết ở [infra/README.md mục 5.3](../../infra/README.md) và
 [UC6 deploy mục 4a](../features/UC6-policy-assistant/deploy.md#4a-bật-tắt-khi-demo-tiết-kiệm-chi-phí).
 
 **Bật (theo thứ tự):**
@@ -420,12 +420,12 @@ aws ec2 stop-instances --instance-ids <nat_instance_id>
 aws rds stop-db-instance --db-instance-identifier hr-platform-staging-db
 ```
 
-RDS dừng tối đa 7 ngày rồi AWS tự bật lại; sau buổi bảo vệ 7/12 xử lý theo M12.
+RDS chỉ dừng được tối đa 7 ngày, sau đó AWS tự bật lại; sau buổi bảo vệ 7/12, nhóm xử lý theo M12.
 
 ## 8. Những điều nói thẳng khi được hỏi
 
-Không nói quá những gì chưa có bằng chứng (quy tắc ở [kế hoạch tuần 13](../progress/tuan-13/README.md): số không có nguồn thì
-không đưa vào slide).
+Nhóm không nói quá những gì chưa có bằng chứng (quy tắc ở [kế hoạch tuần 13](../progress/tuan-13/README.md): số không có nguồn thì
+không được đưa vào slide).
 
 | Chủ đề | Trạng thái thật (3/12/2026) |
 |---|---|
