@@ -86,7 +86,7 @@ function requestToken(formBody, label) {
   }
   return {
     accessToken: res.json('access_token'),
-    refreshToken: res.json('refresh_token') || null,
+    refreshToken: res.json('refresh_token') || (formBody && formBody.refresh_token) || null,
     expiresIn: Number(res.json('expires_in') || 900),
   };
 }
@@ -200,8 +200,8 @@ const HOLIDAYS = new Set([
 
 const VALID_WORKDAYS = (() => {
   const days = [];
-  const start = Date.UTC(2026, 0, 5);
-  for (let i = 0; i < 720; i++) {
+  const start = Date.UTC(2027, 0, 11);
+  for (let i = 0; i < 354; i++) {
     const d = new Date(start + i * 86400000);
     const dow = d.getUTCDay();
     if (dow === 0 || dow === 6) continue;
