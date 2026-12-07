@@ -1,23 +1,23 @@
 # SAD phần 2 – Kiến trúc phần mềm – HRHelper (HR Enterprise Platform)
 
-Tài liệu mô tả **bên trong** các khối của hệ thống: cách tổ chức code, module, luồng xử lý một request, dữ liệu, các pattern
-dùng để đảm bảo đúng nghiệp vụ, giao diện web và cách kiểm thử. Các khối chạy ở đâu, mạng, hạ tầng nằm ở
+Tài liệu này mô tả **bên trong** các khối của hệ thống: cách tổ chức code, module, luồng xử lý một request, dữ liệu, các pattern
+dùng để đảm bảo đúng nghiệp vụ, giao diện web và cách kiểm thử. Nơi các khối chạy, mạng và hạ tầng được mô tả ở
 [kiến trúc hệ thống](SAD-1-system-architecture.md).
 
-Cập nhật: 3/12/2026 (tuần 13, sau UC1 → UC8, notification service, assistant service, tracing), theo code trên nhánh `dev`.
+Cập nhật: 3/12/2026 (tuần 13, sau UC1 → UC8, notification service, assistant service, tracing). Nội dung bám theo code trên nhánh `dev`.
 Trạng thái: ✅ có trên `dev` · 🟡 đang review · ⬜ chưa làm.
 
 ## 1. Kiểu kiến trúc
 
 - **Modular monolith** (ADR-01): một ứng dụng NestJS chia thành module theo nghiệp vụ; mỗi module sở hữu một schema PostgreSQL.
-  Thay đổi đơn + số dư + audit nằm trong một transaction cục bộ, không cần saga hay transaction phân tán.
-- **Ranh giới module chặt** để sau này tách được thành service: không inject repository của module khác, không foreign key
-  chéo schema, module khác chỉ gọi service được `exports` ([CONVENTIONS mục 1](../CONVENTIONS.md#1-ranh-giới-module-quan-trọng-nhất)).
-- **Đồng bộ cho nghiệp vụ, bất đồng bộ cho tác vụ phụ** (ADR-03): duyệt đơn trả kết quả ngay; email đi qua outbox → queue → notification service (`services/notification/`, ADR-15 bước 1).
-- **Worker** là process riêng dùng lại module của API (cùng codebase, cùng image), không mở HTTP.
+  Thay đổi đơn, số dư và audit nằm trong một transaction cục bộ, nên hệ thống không cần saga hay transaction phân tán.
+- **Ranh giới module chặt** để sau này tách được thành service: module không inject repository của module khác, không có foreign key
+  chéo schema, và module khác chỉ gọi service được `exports` ([CONVENTIONS mục 1](../CONVENTIONS.md#1-ranh-giới-module-quan-trọng-nhất)).
+- **Đồng bộ cho nghiệp vụ, bất đồng bộ cho tác vụ phụ** (ADR-03): thao tác duyệt đơn trả kết quả ngay; email đi qua outbox → queue → notification service (`services/notification/`, ADR-15 bước 1).
+- **Worker** là process riêng, dùng lại module của API (cùng codebase, cùng image) và không mở cổng HTTP.
 - **Hai service tách riêng qua event** (ADR-15): `services/notification/` (gửi email) và `services/assistant/` (index tài liệu,
-  trả lời câu hỏi, ADR-16). Mỗi service có `package.json`, image, DB user và schema riêng, không import code của `backend/`
-  (CI kiểm). Lõi nghiệp vụ vẫn trong một ứng dụng API.
+  trả lời câu hỏi, ADR-16). Mỗi service có `package.json`, image, DB user và schema riêng, và không import code của `backend/`
+  (CI kiểm tra điều này). Lõi nghiệp vụ vẫn nằm trong một ứng dụng API.
 
 ## 2. Công nghệ
 
@@ -91,7 +91,7 @@ Cấu trúc bên trong một module (ví dụ `employee`): `*.entity.ts` (bảng
 | Assistant service (`services/assistant/`, ngoài backend) | Nhận event tài liệu, đọc file từ storage, trích text, chia đoạn, embedding; truy hồi lai full-text + vector có lọc phạm vi; gọi LLM (timeout 10 s, lỗi thì trả danh sách tài liệu); giữ cấu hình nhà cung cấp, key mã hóa | `assistant`: `document`, `chunk`, `chunk_embedding`, `llm_config`, `processed_event` (user `assistant_svc`) | – | Không (queue + HTTP nội bộ từ API) | `/internal/*`, `GET /health` |
 | Common: RateLimit | Giới hạn tần suất theo người dùng (`RateLimitInterceptor` toàn cục, `@RateLimit(nhóm)`, `RateLimitService.consume`) | `iam`: `rate_limit_counter` (cửa sổ ngày) | `RateLimitService` | – | – |
 
-Danh sách operation đầy đủ ở [`openapi.yaml`](../openapi.yaml); quyền từng API: [ma trận phân quyền](../security/access-control-matrix.md).
+Danh sách operation đầy đủ nằm ở [`openapi.yaml`](../openapi.yaml); quyền của từng API nằm ở [ma trận phân quyền](../security/access-control-matrix.md).
 
 ```mermaid
 flowchart LR
@@ -114,8 +114,8 @@ flowchart LR
 ```
 
 Mũi tên liền là "gọi service được export", mũi tên đứt là ra ngoài process. Mọi module còn dùng `@Roles`, `@CurrentUser` của
-Identity (không vẽ). Không có vòng phụ thuộc; Audit không phụ thuộc module nào (tên người thực hiện khi tra cứu
-đọc thẳng `employee.employee` bằng một câu SQL, không gọi module Employee).
+Identity (sơ đồ không vẽ phần này). Sơ đồ không có vòng phụ thuộc; Audit không phụ thuộc module nào (khi tra cứu, tên người thực hiện được
+đọc thẳng từ `employee.employee` bằng một câu SQL, không gọi module Employee).
 
 ## 5. Luồng xử lý một request
 
@@ -151,34 +151,34 @@ sequenceDiagram
 
 - **Phân quyền hai lớp:** `@Roles(...)` ở controller chặn sớm theo vai trò; điều kiện theo dữ liệu ("chỉ hồ sơ của mình",
   "chỉ quản lý trực tiếp", "đơn đang SUBMITTED") nằm trong service hoặc hàm thuần.
-- **Lỗi thống nhất:** `ApiErrorFilter` trả `{ code, message, traceId }`; lỗi unique của database thành 409; 429 kèm header
+- **Lỗi thống nhất:** `ApiErrorFilter` trả `{ code, message, traceId }`; lỗi unique của database được đổi thành 409; lỗi 429 kèm header
   `Retry-After`.
 - **Header bảo mật** (`SecurityHeadersMiddleware`): `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, CSP
   `default-src 'none'` (riêng Swagger nới cho script của nó), HSTS khi `NODE_ENV=production`.
 - **Giới hạn tần suất** theo người dùng (NFR-5.21, UC1 FR-1.14): `global` 100/phút, `search` 20/phút, `assistant` 10/phút và 100/ngày, `assistant-config` 20/giờ (UC6, ADR-16), `profile-write` 30/phút
   và 300/ngày, `profile-upload` 10/giờ và 30/ngày, `avatar-upload` 5/ngày, `profile-download` 60/giờ, `sensitive-view` 100/giờ.
-  Phút, giờ đếm trong bộ nhớ; ngày đếm ở `iam.rate_limit_counter`. Ngưỡng đổi được qua `RATE_LIMIT_OVERRIDES`.
+  Bộ đếm theo phút và giờ nằm trong bộ nhớ; bộ đếm theo ngày nằm ở `iam.rate_limit_counter`. Có thể đổi ngưỡng qua `RATE_LIMIT_OVERRIDES`.
 
 ## 6. Dữ liệu
 
 - **Một PostgreSQL, mỗi module một schema** (ADR-02); foreign key chỉ trong cùng schema.
-- **Migration** TypeORM, `synchronize` luôn tắt; có `up` và `down`; migration đã merge không sửa lại. Hiện có 20 migration, từ
+- **Migration** dùng TypeORM, `synchronize` luôn tắt; mỗi migration có `up` và `down`; migration đã merge thì không sửa lại. Hiện có 20 migration, từ
   `InitSchemas` (tuần 7) tới `OutboxTraceContext` (tuần 12); danh sách và nội dung từng cái ở
   [database-schema mục 11](database-schema.md#11-lịch-sử-migration). Assistant service dùng chung migration của backend cho
   schema `assistant`.
 - **Mỗi service một DB user** chỉ có quyền trên schema của mình: `notification_svc`, `assistant_svc` (ADR-15).
 - **Mục hồ sơ một bảng chung** `employee.profile_item` (`data` jsonb + `sensitive_data` mã hóa, `version` từng dòng): mô tả
-  từng mục (trường, kiểu, ai nhập, số dòng tối đa) nằm ở `profile-schema.ts`, mức xem ở `profile-sections.ts`. Thêm mục không
-  cần migration; đánh đổi là database không ràng buộc từng trường, bù bằng kiểm ở API và test.
+  từng mục (trường, kiểu, ai nhập, số dòng tối đa) nằm ở `profile-schema.ts`, mức xem ở `profile-sections.ts`. Khi thêm mục, nhóm không
+  cần migration; đánh đổi là database không ràng buộc từng trường, nên nhóm bù bằng kiểm tra ở API và test.
 - **File hồ sơ** ở bucket riêng `PROFILE_STORAGE_BUCKET` (ADR-13 áp cho UC1): presigned PUT 10 phút, xác nhận kiểm dung lượng,
-  magic number, SHA-256; ảnh đại diện cắt 512 × 512 và bỏ EXIF bằng `sharp`; xóa thì gắn tag `deleted=true` cho lifecycle 30
+  magic number, SHA-256; ảnh đại diện cắt 512 × 512 và bỏ EXIF bằng `sharp`; khi xóa, hệ thống gắn tag `deleted=true` để lifecycle xử lý sau 30
   ngày.
 - **Trường nhạy cảm** (CCCD, tài khoản, lương) nằm ở bảng riêng `employee_sensitive`, mã hóa AES-256-GCM bằng `FieldCrypto`
   trước khi ghi (ADR-08); audit chỉ ghi tên trường.
-- **Audit** append-only: trigger chặn UPDATE/DELETE (ADR-09).
+- **Audit** là append-only: trigger chặn UPDATE/DELETE (ADR-09).
 - **Số dư phép** có ràng buộc `used + pending <= entitled` ở database, là chốt chặn cuối nếu code sai.
 - **Mô hình dữ liệu chi tiết** (sơ đồ ERD từng schema, mô tả bảng, cột, khóa, index, tham chiếu chéo schema):
-  [database-schema.md](database-schema.md). Bản thiết kế ban đầu ở tuần 6: [TV2_Thanh](../progress/tuan-06/TV2_Thanh.md#2-data-model--data-ownership).
+  [database-schema.md](database-schema.md). Bản thiết kế ban đầu ở tuần 6 nằm ở [TV2_Thanh](../progress/tuan-06/TV2_Thanh.md#2-data-model--data-ownership).
 
 ## 7. Pattern đảm bảo đúng nghiệp vụ
 
@@ -203,15 +203,15 @@ sequenceDiagram
 | Queue giao một event nhiều lần | **Consumer idempotent**: lưu id event đã xử lý (và từng nhóm người nhận đã gửi) | `services/notification/src/handler.ts`, `worker/identity-worker.ts` |
 | Dữ liệu tham chiếu đọc nhiều | **Cache-aside** in-memory 10 phút (ADR-07) | `common/ttl-cache.ts`, Organization |
 
-Tên event, payload, exchange/queue và cách chống trùng: [hợp đồng event và queue](event-contract.md).
+Tên event, payload, exchange/queue và cách chống trùng được mô tả ở [hợp đồng event và queue](event-contract.md).
 
 ## 8. API
 
-- REST, tiền tố `/api/v1`; tài nguyên số nhiều, kebab-case; hành động đặc biệt dùng POST: `/leave-requests/{id}/approve`.
-- Danh sách luôn phân trang `?page=&size=` (tối đa 100), trả `{ items, page, size, total }`.
-- Hợp đồng sinh từ code ra [`openapi.yaml`](../openapi.yaml); Swagger ở `/api/docs`.
-- Quy ước đầy đủ: [CONVENTIONS mục 4](../CONVENTIONS.md#4-api).
-- Lỗi trả `{ code, message, traceId }`; danh sách mã lỗi và message theo module: [mã lỗi API](../development/error-codes.md).
+- API theo kiểu REST, dùng tiền tố `/api/v1`; tên tài nguyên ở số nhiều, viết kebab-case; hành động đặc biệt dùng POST, ví dụ `/leave-requests/{id}/approve`.
+- Danh sách luôn được phân trang bằng `?page=&size=` (tối đa 100) và trả về `{ items, page, size, total }`.
+- Hợp đồng API được sinh từ code ra [`openapi.yaml`](../openapi.yaml); Swagger nằm ở `/api/docs`.
+- Quy ước đầy đủ nằm ở [CONVENTIONS mục 4](../CONVENTIONS.md#4-api).
+- Lỗi trả về `{ code, message, traceId }`; danh sách mã lỗi và message theo module nằm ở [mã lỗi API](../development/error-codes.md).
 
 ## 9. Frontend
 
@@ -228,17 +228,17 @@ Tên event, payload, exchange/queue và cách chống trùng: [hợp đồng eve
 | Thao tác ghi | Khóa nút khi đang gửi, gửi kèm `version`; tạo đơn giữ một `Idempotency-Key` cho mỗi lần gửi |
 | Quyền | Ẩn/hiện nút chỉ để tiện dùng; quyền thật do backend kiểm |
 
-Form HR tạo, sửa hồ sơ dựng từ `employee-fields.ts`; các mục hồ sơ dựng từ `fields` mà API trả về (`profile-schema.ts`), nên
-thêm mục mới không phải sửa giao diện.
+Form để HR tạo và sửa hồ sơ được dựng từ `employee-fields.ts`; các mục hồ sơ được dựng từ `fields` mà API trả về (`profile-schema.ts`), nên
+khi thêm mục mới, nhóm không phải sửa giao diện.
 
 ## 10. Cấu hình và secret trong code
 
-- Mọi cấu hình đọc từ biến môi trường qua `loadConfig()` (12-factor); một chỗ duy nhất, có giá trị mặc định cho local.
-  Danh sách từng biến, mặc định và giá trị staging: [biến môi trường](../development/configuration.md).
+- Mọi cấu hình được đọc từ biến môi trường qua `loadConfig()` (12-factor) tại một chỗ duy nhất, có giá trị mặc định cho local.
+  Danh sách từng biến, giá trị mặc định và giá trị staging nằm ở [biến môi trường](../development/configuration.md).
 - `AUTH_MODE=dev` (token giả cho test) bị chặn khi `NODE_ENV=production`.
-- Production (`NODE_ENV=production`) thiếu secret hoặc dùng khóa dev thì không khởi động (`assertProductionSecrets`); TLS tới
-  database qua `DB_SSL=off|require|verify`.
-- Identity provider cấu hình được (Keycloak local, Cognito staging): claim client, issuer, JWKS; quản trị tài khoản qua
+- Khi chạy production (`NODE_ENV=production`) mà thiếu secret hoặc dùng khóa dev, ứng dụng không khởi động (`assertProductionSecrets`); TLS tới
+  database được cấu hình qua `DB_SSL=off|require|verify`.
+- Identity provider cấu hình được (Keycloak ở local, Cognito ở staging) qua claim client, issuer, JWKS; việc quản trị tài khoản đi qua
   `IDP_ADMIN_DRIVER` (`keycloak` | `cognito`).
 
 ## 11. Kiểm thử
@@ -252,7 +252,7 @@ thêm mục mới không phải sửa giao diện.
 
 ## 12. Hướng dẫn mở rộng
 
-- **Thêm module:** thư mục mới trong `modules/`, schema riêng, migration riêng; chỉ gọi module khác qua service được export;
+- **Thêm module:** tạo thư mục mới trong `modules/` với schema riêng và migration riêng; chỉ gọi module khác qua service được export;
   thêm dòng vào ma trận phân quyền.
 - **Thêm event:** khai báo trong `leave/outbox/leave-events.ts` (hoặc file event của module), ghi outbox trong transaction,
   chọn routing key ở `messaging/routing.ts`; event gửi email thì thêm nhóm người nhận (`recipientsOf`, `NotificationRecipients`)
@@ -262,4 +262,4 @@ thêm mục mới không phải sửa giao diện.
 - **Thêm mục hồ sơ:** khai báo ở `profile-sections.ts` (nhóm, mức xem, `available`) và `profile-schema.ts` (trường, ai nhập,
   số dòng); không cần migration; thêm vào danh sách mục dòng ở `SectionPage.tsx` nếu mục dùng trang dòng; thêm e2e.
 - **Tách một module thành service** (khi cần): thay lời gọi in-process bằng REST/event; vì không có foreign key chéo schema,
-  có thể chuyển schema sang database riêng.
+  nhóm có thể chuyển schema sang database riêng.
