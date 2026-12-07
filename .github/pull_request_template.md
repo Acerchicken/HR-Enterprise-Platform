@@ -3,6 +3,8 @@
 
 Tính năng và tiêu chí: <!-- ví dụ: UC4, AC-4.3.1 → AC-4.3.4 (docs/features/UC4-approve-leave-request/requirements.md). Không thuộc tính năng nào thì ghi "–" -->
 
+Issue: <!-- "Closes #n" nếu PR giải quyết xong issue, "Refs #n" nếu chỉ liên quan; không có issue thì ghi "–" -->
+
 ## Thay đổi chính
 -
 
