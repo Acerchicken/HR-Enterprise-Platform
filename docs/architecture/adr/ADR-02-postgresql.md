@@ -7,7 +7,7 @@
 | Thời điểm | Tuần 6 (12/10 – 19/10/2026) |
 | Người viết | TV2 (Thanh) |
 | Góc nhìn | Cả hai |
-| ADR liên quan | ADR-00, ADR-07 |
+| ADR liên quan | [ADR-00](ADR-00-managed-services.md), [ADR-07](ADR-07-no-redis.md) |
 | Nguồn gốc | Mục quyết định trong [tuần 6](../../progress/tuan-06/README.md) |
 
 ## Lịch sử thay đổi

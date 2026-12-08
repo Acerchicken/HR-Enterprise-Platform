@@ -42,7 +42,7 @@ này (đã có trong code, `SearchBox.tsx`).
 
 - **AC-2.2.1** Khi người dùng mở cây tổ chức. Thì cây có đúng một gốc và chứa mọi phòng ban, không cần nhập mã phòng ban (issue #21).
 - **AC-2.2.3** Khi người dùng mở cây tổ chức. Thì gốc là đơn vị loại Công ty; mỗi đơn vị hiện loại (Trung tâm, Phòng, Nhóm) và
-  trưởng đơn vị với đúng tên vai trò theo loại (ADR-14); đơn vị đã ngừng hoạt động không hiện.
+  trưởng đơn vị với đúng tên vai trò theo loại ([ADR-14](../../architecture/adr/ADR-14-org-unit-types.md)); đơn vị đã ngừng hoạt động không hiện.
 - **AC-2.2.2** Khi người dùng mở danh sách thành viên một phòng ban. Thì người dùng chỉ thấy trường danh bạ của từng người.
 
 ### FR-2.3 Quản lý và cấp dưới (M, đã có)
@@ -59,7 +59,7 @@ này (đã có trong code, `SearchBox.tsx`).
 - **AC-2.4.6** Khi HR tạo phòng ban không có `parentId`, hoặc sửa `parentId` thành `null`. Thì API trả 400, và cây vẫn giữ
   đúng một gốc.
 - **AC-2.4.7** Khi `headEmployeeId` không phải nhân viên đang làm việc. Thì API trả 400.
-- **AC-2.4.8** Khi HR tạo hoặc sửa đơn vị sai luật loại cha, loại con (ADR-14): Trung tâm không thuộc Công ty; Phòng
+- **AC-2.4.8** Khi HR tạo hoặc sửa đơn vị sai luật loại cha, loại con ([ADR-14](../../architecture/adr/ADR-14-org-unit-types.md)): Trung tâm không thuộc Công ty; Phòng
   không thuộc Công ty hoặc Trung tâm; Nhóm không thuộc Phòng; tạo đơn vị Công ty thứ hai. Thì API trả 400. Nếu đổi loại một đơn vị
   làm đơn vị con của nó sai luật thì API cũng trả 400.
 - **AC-2.4.9** Khi HR tạo Phòng Pháp chế thẳng dưới Công ty (không qua Trung tâm). Thì API trả 201.
@@ -146,7 +146,7 @@ này (đã có trong code, `SearchBox.tsx`).
 khi người nghỉ việc (AC-2.9.8) hoặc đơn vị ngừng hoạt động (AC-2.10.1), không bao giờ chặn hai thao tác đó. Ngược lại, quan hệ
 quản lý trực tiếp quyết định quyền duyệt, nên không bao giờ tự đổi: HR phải chọn rõ (AC-1.7.1, AC-2.7.6).
 
-**Quy tắc (chốt 14/11/2026, mở rộng cho mọi cấp theo ADR-14 ngày 15/11/2026; soạn thay TV2, TV1 và TV2 rà lại):** trưởng đơn
+**Quy tắc (chốt 14/11/2026, mở rộng cho mọi cấp theo [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md) ngày 15/11/2026; soạn thay TV2, TV1 và TV2 rà lại):** trưởng đơn
 vị là **vai trò của đơn vị**, quản lý trực tiếp là **quan hệ giữa hai người**. Hai thứ thường trùng (trưởng phòng quản lý trực
 tiếp các thành viên) nhưng không bắt buộc, vì phòng lớn có nhóm do trưởng nhóm quản lý, và Giám đốc trung tâm có thể báo cáo
 Phó Tổng Giám đốc. Quyền duyệt đơn nghỉ luôn theo quản lý trực tiếp (BR-05), không theo chức danh trưởng, phó.
@@ -173,7 +173,7 @@ Lịch làm bám theo [kế hoạch hoàn thành từng chức năng](../../prog
 
 | Việc | Tiêu chí | Người | Nhánh | Tuần |
 |---|---|---|---|---|
-| Rà lại quy tắc trưởng, phó đơn vị (FR-2.9) và ADR-14 | – | TV2 | `docs/org-integrity-rules` | Xong (#96) |
+| Rà lại quy tắc trưởng, phó đơn vị (FR-2.9) và [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md) | – | TV2 | `docs/org-integrity-rules` | Xong (#96) |
 | Chặn gốc thứ hai, kiểm `headEmployeeId` đang làm việc | AC-2.4.6, AC-2.4.7 (một phần) | TV1 | `fix/employee-org-integrity` | Xong (#84) |
 | Sơ đồ luồng, bản vẽ, hợp đồng API, thiết kế dữ liệu | – | TV1 | `docs/uc2-design` | 11 |
 | Loại đơn vị, luật cha con, seed mới, lọc danh bạ gồm đơn vị con | AC-2.2.3, AC-2.4.8, AC-2.4.9, AC-2.1.5 | TV1 | `feat/org-unit-types` | Code xong, chờ merge |

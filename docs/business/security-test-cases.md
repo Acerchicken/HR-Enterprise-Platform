@@ -23,7 +23,7 @@
 | **SEC-08** | Phòng ban - Xem cây | Không token | `GET /api/v1/departments/tree` | `401 Unauthorized`. |
 | **SEC-09** | Phòng ban - Xem chi tiết | `hr` | `GET /api/v1/departments/{id}` | `200 OK`, trả về chi tiết phòng ban. |
 | **SEC-10** | Phòng ban - Xem chi tiết | Không token | `GET /api/v1/departments/{id}` | `401 Unauthorized`. |
-| **SEC-11** | Phòng ban - Tạo | `admin` | `POST /api/v1/departments` (Body: `{"unitType": "DEPARTMENT", "parentId": "<UUID đơn vị cha>", "name": "IT", "code": "IT01", "office": "Hanoi"}`; từ UC2 bắt buộc loại đơn vị và đơn vị cha, ADR-14) | `201 Created`, tạo thành công. |
+| **SEC-11** | Phòng ban - Tạo | `admin` | `POST /api/v1/departments` (Body: `{"unitType": "DEPARTMENT", "parentId": "<UUID đơn vị cha>", "name": "IT", "code": "IT01", "office": "Hanoi"}`; từ UC2 bắt buộc loại đơn vị và đơn vị cha, [ADR-14](../architecture/adr/ADR-14-org-unit-types.md)) | `201 Created`, tạo thành công. |
 | **SEC-12** | Phòng ban - Tạo | `employee` | `POST /api/v1/departments` | `403 Forbidden`. |
 | **SEC-13** | Phòng ban - Cập nhật | `hr` | `PATCH /api/v1/departments/{id}` (Body: `{"name": "HR"}`) | `200 OK`, cập nhật thành công. |
 | **SEC-14** | Phòng ban - Cập nhật | `manager` | `PATCH /api/v1/departments/{id}` | `403 Forbidden`. |
@@ -192,4 +192,4 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **SEC-144** | Phiên - Token | Token hết hạn hoặc sai chữ ký | `GET /api/v1/me` | 401 Unauthorized. |
 | **SEC-145** | Phiên - Nghỉ việc | Tài khoản gắn hồ sơ `TERMINATED` | `GET /api/v1/me` và mọi API khác | 403 Forbidden (AC-1.7.2). |
-| **SEC-146** | Phiên - Claim vai trò | Token có claim nhóm `admin` nhưng database không cấp vai trò | `GET /api/v1/admin/role-assignments` | 403 Forbidden, claim vai trò trong token bị bỏ qua (ADR-18). |
+| **SEC-146** | Phiên - Claim vai trò | Token có claim nhóm `admin` nhưng database không cấp vai trò | `GET /api/v1/admin/role-assignments` | 403 Forbidden, claim vai trò trong token bị bỏ qua ([ADR-18](../architecture/adr/ADR-18-authorization.md)). |

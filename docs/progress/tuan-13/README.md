@@ -9,7 +9,7 @@
 
 | Tiêu chí của slide | 26/11 | 2/12 | Còn thiếu |
 |---|---|---|---|
-| Real cloud deployment | ❌ chưa `apply` | 🟡 Staging chạy thật trên AWS: CloudFront → ALB → ECS Fargate (ADR-19, #165), Deploy Staging xanh, `/api/v1/health` 200 | #165 đã merge 2/12; staging chạy code của `dev`; smoke test từng UC |
+| Real cloud deployment | ❌ chưa `apply` | 🟡 Staging chạy thật trên AWS: CloudFront → ALB → ECS Fargate ([ADR-19](../../architecture/adr/ADR-19-api-compute-ecs-alb.md), #165), Deploy Staging xanh, `/api/v1/health` 200 | #165 đã merge 2/12; staging chạy code của `dev`; smoke test từng UC |
 | Automated deployment | 🟡 chưa chạy lần nào | 🟡 Chạy tay xanh từ nhánh `infra/ecs-alb-migration` | Chạy từ `dev`, bật lại `push: [dev]` (L4) |
 | Security controls | 🟡 thiếu OTP Keycloak, Cognito chưa apply | 🟡 Conditional OTP local đã có ảnh (#163, approved); Cognito MFA đã apply | Ảnh đăng nhập Cognito + TOTP trên staging (AC-8.5.4) |
 | Measurable NFRs | 🟡 chỉ local, NFR-2.1 chưa đạt | 🟡 không đổi: #121 chưa sửa từ 26/11 | Load test local + staging, 5× |
@@ -81,7 +81,7 @@ Hai việc đã bỏ khỏi danh sách này và làm trong tuần:
 |---|---|---|
 | L3 user database riêng cho audit | Đúng best practice (tách chủ bảng khỏi user ứng dụng) nhưng phải đổi owner mọi schema và quyền migration; làm sai thì API mất quyền ghi ngay trước bảo vệ | Trigger chặn sửa, xóa, `TRUNCATE`; chủ bảng vẫn tắt được trigger, ghi trong threat model |
 | NFR-5.10 audit đăng nhập | Cần Lambda Post-authentication cho Cognito và Event Listener cho Keycloak: thêm một thành phần mới sau đóng băng | Cognito có log đăng nhập riêng; chưa đưa vào audit của ứng dụng |
-| L2 SNS fan-out | Không làm là đúng: mỗi loại event hiện chỉ có một bên nghe; thêm SNS lúc này là thêm thành phần không có nhu cầu (YAGNI) | ADR-15 giữ SNS là bước sau khi có nhiều người nghe một event |
+| L2 SNS fan-out | Không làm là đúng: mỗi loại event hiện chỉ có một bên nghe; thêm SNS lúc này là thêm thành phần không có nhu cầu (YAGNI) | [ADR-15](../../architecture/adr/ADR-15-service-extraction.md) giữ SNS là bước sau khi có nhiều người nghe một event |
 | Báo cáo MT-2 riêng | Ca UC3, UC4 đã nằm trong biên bản cuối (M8) và e2e chạy trong CI | Kết quả MT-2 xem trong biên bản cuối, mục UC3, UC4 |
 
 ## Quy tắc tuần này

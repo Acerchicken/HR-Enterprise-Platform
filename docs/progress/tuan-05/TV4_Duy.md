@@ -24,12 +24,12 @@ Workload chính là online transactional (API + DB), read-heavy (~90% đọc). P
 | Tài liệu HR | ~500 file × ~4 MB | ≈ 2 GB |
 
 Kết luận: một ứng dụng chạy 2 instance sau load balancer là đủ (2 instance để đạt availability, không phải để scale).
-Kubernetes hay microservices là over-engineering cho nhóm 4 người (ADR-06).
+Kubernetes hay microservices là over-engineering cho nhóm 4 người ([ADR-06](../../architecture/adr/ADR-06-availability-50-rps.md)).
 
 ## 2. Kiến trúc cloud ban đầu
 
 Luồng request: DNS → CDN/WAF → Load balancer → 2 instance HR application → PostgreSQL + object storage.
-Database, object storage, identity và monitoring đều là dịch vụ managed (ADR-00).
+Database, object storage, identity và monitoring đều là dịch vụ managed ([ADR-00](../../architecture/adr/ADR-00-managed-services.md)).
 
 | Requirement | Capability | Component | Infrastructure (managed) |
 |---|---|---|---|

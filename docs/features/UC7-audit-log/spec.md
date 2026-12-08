@@ -5,11 +5,11 @@
 | Mục tiêu kinh doanh | MT-3 (100% lượt đọc, sửa dữ liệu nhạy cảm và lượt duyệt có audit) |
 | Tác nhân chính | HR, ADMIN (tra cứu) |
 | Tác nhân phụ, hệ thống ngoài | Các module Employee, Organization, Leave, Document, Identity và worker đồng bộ IdP (ghi audit); database (chặn sửa, xóa) |
-| Yêu cầu (SRS) | FR-7.1 → FR-7.3 |
-| Quy tắc | [ADR-09](../../architecture/adr/ADR-09-append-only-audit.md), ADR-08, ADR-18, [BR-13, BR-14](../../business/leave-rules.md), [quy tắc toàn vẹn tổ chức mục 3, 4](../../business/org-integrity-rules.md) |
+| Yêu cầu ([SRS mục 4.7](../../requirements/SRS.md#47-uc7--lịch-sử-thao-tác-fr-7x)) | FR-7.1 → FR-7.3 |
+| Quy tắc | [ADR-09](../../architecture/adr/ADR-09-append-only-audit.md), [ADR-08](../../architecture/adr/ADR-08-field-encryption.md), [ADR-18](../../architecture/adr/ADR-18-authorization.md), [BR-13, BR-14](../../business/leave-rules.md), [quy tắc toàn vẹn tổ chức mục 3, 4](../../business/org-integrity-rules.md) |
 | Mức ưu tiên | M |
 | Trạng thái | Đã code (`feat/audit-ui`, 23/11): ghi audit ở mọi module, API tra cứu, trang `/audit`. Còn audit đăng nhập (AC-7.4.1) |
-| Phiên bản | 1.2 – 23/11/2026 (1.2: code `feat/audit-ui`, mục 12, 13 thành hiện trạng; 1.1: kiểm chéo với code UC1 → UC5, UC8, ADR-14, ADR-15, ADR-17, ADR-18, schema, SRS; bảng thao tác đủ theo code; chốt thời gian lưu 5 năm; thêm 12, 13.2, 13.3; Duong chốt D1 → D3 theo đề xuất ngày 23/11) |
+| Phiên bản | 1.2 – 23/11/2026 (1.2: code `feat/audit-ui`, mục 12, 13 thành hiện trạng; 1.1: kiểm chéo với code UC1 → UC5, UC8, [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md), [ADR-15](../../architecture/adr/ADR-15-service-extraction.md), [ADR-17](../../architecture/adr/ADR-17-authentication.md), [ADR-18](../../architecture/adr/ADR-18-authorization.md), schema, SRS; bảng thao tác đủ theo code; chốt thời gian lưu 5 năm; thêm 12, 13.2, 13.3; Duong chốt D1 → D3 theo đề xuất ngày 23/11) |
 
 ## 1. Mô tả ngắn
 
@@ -56,7 +56,7 @@ của bộ lọc `entity`.
 | Identity (UC8) | `user_account`, id tài khoản | `ACCOUNT_INVITE`, `ACCOUNT_SYNC_FAILED` | HR gửi lại lời mời; worker đồng bộ IdP lỗi (`actor_id` NULL) |
 | Identity (UC8) | `role_assignment`, id tài khoản | `ROLE_GRANT`, `ROLE_REVOKE` | ADMIN cấp, thu hồi `HR`, `ADMIN` (FR-8.7); nghỉ việc tự thu hồi. Ghi vai trò và **lý do** ADMIN nhập (ngoại lệ có chủ ý của quy tắc "không ghi chữ tự do": lý do cấp quyền là bằng chứng cần giữ, không phải dữ liệu cá nhân) |
 
-Các thao tác chưa được ghi gồm: đăng nhập thành công, thất bại, bị khóa (AC-7.4.1, NFR-5.10, theo ADR-17 mục 6); HR đổi cấu hình loại phép
+Các thao tác chưa được ghi gồm: đăng nhập thành công, thất bại, bị khóa (AC-7.4.1, NFR-5.10, theo [ADR-17](../../architecture/adr/ADR-17-authentication.md) mục 6); HR đổi cấu hình loại phép
 (`LEAVE_TYPE_UPDATE`, chưa có màn hình, UC4 spec 12).
 
 Việc ADMIN đổi, kiểm tra cấu hình trợ lý được ghi từ `feat/assistant-config` với `entityType` `assistant_config` và hành động `ASSISTANT_CONFIG_UPDATE`,

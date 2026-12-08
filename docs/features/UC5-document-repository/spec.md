@@ -4,12 +4,12 @@
 |---|---|
 | Mục tiêu kinh doanh | MT-4 (nhân viên tự phục vụ, biết bản chính sách mới nhất) |
 | Tác nhân chính | HR (đăng, quản lý tài liệu); nhân viên (xem, tải) |
-| Tác nhân phụ, hệ thống ngoài | Object storage (S3Mock ở local, S3 trên AWS); assistant service của UC6 nhận event tài liệu (ADR-15, ADR-16) |
-| Yêu cầu (SRS) | FR-5.1 → FR-5.3 |
+| Tác nhân phụ, hệ thống ngoài | Object storage (S3Mock ở local, S3 trên AWS); assistant service của UC6 nhận event tài liệu ([ADR-15](../../architecture/adr/ADR-15-service-extraction.md), [ADR-16](../../architecture/adr/ADR-16-policy-assistant.md)) |
+| Yêu cầu ([SRS mục 4.5](../../requirements/SRS.md#45-uc5--kho-tài-liệu-chính-sách-fr-5x)) | FR-5.1 → FR-5.3 |
 | Quy tắc | [DR-01 → DR-06, DR-08](../../business/document-rules.md), [ADR-13](../../architecture/adr/ADR-13-document-storage.md), [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md) (đơn vị), [ADR-15](../../architecture/adr/ADR-15-service-extraction.md) (event), [ADR-18](../../architecture/adr/ADR-18-authorization.md) (phân quyền) |
 | Mức ưu tiên | M (FR-5.3 là S) |
 | Trạng thái | Đã có API (PR #64, 12/11) và giao diện (22/11, nhánh `feat/document-ui`); chưa phát event cho trợ lý UC6 (`feat/assistant-service`); Terraform bucket đã merge (#70) nhưng chưa apply |
-| Phiên bản | 1.1 – 22/11/2026 (1.1: kiểm chéo với UC1, UC2, UC3, UC4, UC7, UC8, ADR-14, ADR-15, ADR-18, schema, error-codes; thêm 9.2, 13.2 → 13.4; Duong chốt D1 → D5 theo đề xuất ngày 22/11) |
+| Phiên bản | 1.1 – 22/11/2026 (1.1: kiểm chéo với UC1, UC2, UC3, UC4, UC7, UC8, [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md), [ADR-15](../../architecture/adr/ADR-15-service-extraction.md), [ADR-18](../../architecture/adr/ADR-18-authorization.md), schema, error-codes; thêm 9.2, 13.2 → 13.4; Duong chốt D1 → D5 theo đề xuất ngày 22/11) |
 
 ## 1. Mô tả ngắn
 
@@ -28,10 +28,10 @@ xóa tài liệu.
 
 Phạm vi xem dùng hai khái niệm của module khác, và cả hai được tính lại ở mỗi request:
 
-- **Đơn vị** (UC2, ADR-14): `scope.departmentIds` nhận đơn vị mọi loại (`COMPANY`, `CENTER`, `DEPARTMENT`, `TEAM`). Người xem
+- **Đơn vị** (UC2, [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md)): `scope.departmentIds` nhận đơn vị mọi loại (`COMPANY`, `CENTER`, `DEPARTMENT`, `TEAM`). Người xem
   khớp khi đơn vị hiện tại của họ là đơn vị đó hoặc đơn vị con cháu. Điều chuyển có ngày hiệu lực (UC2 FR-2.7) chỉ đổi quyền khi
   job áp dụng điều chuyển chạy (tối đa 5 phút sau 0:00 ngày hiệu lực), không đổi lúc HR lên lịch.
-- **Vai trò** (UC8, ADR-10, ADR-18): `EMPLOYEE` là mọi người có hồ sơ đang làm việc; `MANAGER` là người **có cấp dưới trực
+- **Vai trò** (UC8, [ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md), [ADR-18](../../architecture/adr/ADR-18-authorization.md)): `EMPLOYEE` là mọi người có hồ sơ đang làm việc; `MANAGER` là người **có cấp dưới trực
   tiếp**, không phải trưởng, phó đơn vị; `HR`, `ADMIN` là vai trò được cấp trong ứng dụng. Khi bị thu hồi HR, người dùng mất quyền xem tài liệu
   phạm vi `HR` ở request kế tiếp.
 
@@ -100,7 +100,7 @@ Người đọc có thể chạy từng bước ở [f1](flows/flows.html#f1), [
   1. `GET /documents?type=` trả tài liệu trong phạm vi, mới cập nhật trước, có phân trang.
   2. Để mở chi tiết, client gọi `GET /documents/{id}`.
   3. Để tải bản mới nhất, client gọi `GET /documents/{id}/download`; để tải bản cũ, client gọi `GET /documents/{id}/versions/{versionId}/download`.
-  4. Mỗi lần tải, API kiểm lại phạm vi rồi stream file từ storage; API không phát link tải (DR-06, ADR-13).
+  4. Mỗi lần tải, API kiểm lại phạm vi rồi stream file từ storage; API không phát link tải (DR-06, [ADR-13](../../architecture/adr/ADR-13-document-storage.md)).
 - **A2, thêm phiên bản (FR-5.3):** HR gọi `POST /documents/{id}/versions`, rồi đi tiếp bước 5–8. Số phiên bản tăng 1, bản cũ
   được giữ nguyên (DR-04).
 - **A3, sửa metadata:** HR gọi `PATCH /documents/{id}` kèm `version`. Phạm vi mới áp dụng cho mọi phiên bản; người mất quyền không tải
@@ -186,7 +186,7 @@ Phần này được rà theo các nhóm ở [README](../README.md#rà-ngoại-l
 | E13 | Gửi trùng | Ẩn tài liệu đã ẩn, khôi phục tài liệu đang hiện | 200, không ghi audit, không phát event | Cần kiểm |
 | E14 | Hệ thống ngoài | Object mất trên storage (xóa ngoài ứng dụng) khi tải xuống | 404 `NOT_FOUND` cho người dùng, log lỗi kèm `traceId` cho người vận hành; không 500 | Cần kiểm |
 | E15 | Bảo mật | Từ khóa `q` ở trang quản lý có `%`, `_` | Ký tự LIKE được thoát (tìm đúng chữ) | Có |
-| E16 | Phân quyền | HR bị thu hồi vai trò khi đang mở trang quản lý | 403 ở thao tác kế tiếp (vai trò đọc từ database mỗi request, ADR-18) | Có |
+| E16 | Phân quyền | HR bị thu hồi vai trò khi đang mở trang quản lý | 403 ở thao tác kế tiếp (vai trò đọc từ database mỗi request, [ADR-18](../../architecture/adr/ADR-18-authorization.md)) | Có |
 
 ## 7. Quy tắc áp dụng
 
@@ -209,7 +209,7 @@ Phần này được rà theo các nhóm ở [README](../README.md#rà-ngoại-l
 | `title` | Có | 1 → 200 ký tự, bỏ khoảng trắng hai đầu |
 | `type` | Có | `POLICY`, `PROCESS`, `GUIDE`, `FORM`, `NOTICE` |
 | `scope.all` | Một trong ba | `true` là toàn công ty |
-| `scope.departmentIds` | Một trong ba | Tối đa 50 UUID đơn vị `ACTIVE` (mọi loại, ADR-14; D3); gồm đơn vị con cháu |
+| `scope.departmentIds` | Một trong ba | Tối đa 50 UUID đơn vị `ACTIVE` (mọi loại, [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md); D3); gồm đơn vị con cháu |
 | `scope.roles` | Một trong ba | `EMPLOYEE`, `MANAGER`, `HR`, `ADMIN` |
 | `fileName`, `contentType`, `sizeBytes` | Có (khi tạo, thêm phiên bản) | Đuôi `.pdf` với `application/pdf`, hoặc `.docx` với `application/vnd.openxmlformats-officedocument.wordprocessingml.document`; 1 byte → 20 MiB |
 | `version` (khi sửa) | Có | Version hiện tại của tài liệu |
@@ -300,10 +300,10 @@ xuất lại bằng `flows/render.js` (Playwright) hoặc `flows/render.ps1` (Ed
 
 - NFR-5.16: mã hóa file khi lưu. Terraform staging dùng SSE-KMS với `aws_kms_key.main` từ 2/12 (deploy.md mục 3, L1).
 - NFR-5.19: bucket chặn public. URL tải lên hết hạn sau 10 phút, đủ để tải file 20 MiB trên mạng chậm; tải xuống không dùng
-  presigned URL (ADR-13). SRS 1.6 đã sửa NFR-5.19 cho khớp (22/11).
+  presigned URL ([ADR-13](../../architecture/adr/ADR-13-document-storage.md)). SRS 1.6 đã sửa NFR-5.19 cho khớp (22/11).
 - NFR-5.23: kiểm loại file theo nội dung.
-- NFR-3.4: lỗi storage không ảnh hưởng chức năng khác (kịch bản lỗi trong SRS mục 6.14).
-- Đánh đổi của ADR-13 là thao tác tải xuống tốn băng thông API; nhóm đo điều này khi load test tuần 11.
+- NFR-3.4: lỗi storage không ảnh hưởng chức năng khác (kịch bản lỗi trong [SRS mục 6.14](../../requirements/SRS.md#614-kịch-bản-lỗi-và-cách-chịu-lỗi)).
+- Đánh đổi của [ADR-13](../../architecture/adr/ADR-13-document-storage.md) là thao tác tải xuống tốn băng thông API; nhóm đo điều này khi load test tuần 11.
 
 ## 11. Kiểm thử
 
@@ -317,7 +317,7 @@ Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu nằ
 | Giao diện kho tài liệu; `fields` ở lỗi 400; chặn đơn vị `INACTIVE` (D3) | Đã có (22/11) | – |
 | Nhân viên tìm tài liệu theo từ khóa, không cần dấu (FR-5.4) | Đã có (`feat/document-search`, 26/11) | – |
 | Event tài liệu cho assistant service (outbox chung) | Đã có (`feat/assistant-service`) | TV1 (13.2, D1) |
-| Dọn phiên bản `PENDING` bỏ dở | Chưa có | Đánh đổi đã ghi trong ADR-13; đề xuất lifecycle rule ở bucket (deploy.md mục 7) |
+| Dọn phiên bản `PENDING` bỏ dở | Chưa có | Đánh đổi đã ghi trong [ADR-13](../../architecture/adr/ADR-13-document-storage.md); đề xuất lifecycle rule ở bucket (deploy.md mục 7) |
 | Local: object storage | Đã có | S3Mock trong docker-compose (PR #68) |
 | Staging: biến `STORAGE_*`, bucket tài liệu | Terraform đã merge (PR #70), chưa apply | TV3 apply tuần 12; đổi mã hóa sang KMS, bỏ `GET`, `HEAD` khỏi CORS (deploy.md mục 3) |
 | Ngày hiệu lực, ngày hết hiệu lực của chính sách | Chưa có trong yêu cầu | Thực tế chính sách có ngày áp dụng; TV2 quyết định có thêm vào metadata không |
@@ -341,7 +341,7 @@ Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu nằ
 | Hộp "Sửa thông tin, phạm vi", "Thêm phiên bản" | HR | Sửa tiêu đề, loại, phạm vi (gửi `version`); thêm phiên bản chỉ có phần file; ẩn, khôi phục có hộp xác nhận | `PATCH /documents/{id}`, `POST …/versions`, `POST …/hide`, `POST …/restore` |
 
 Lỗi khi tải lên: nếu PUT thất bại hoặc URL hết hạn (sau 10 phút) thì giao diện báo "Tải lên không thành công" và cho tạo phiên bản
-mới; phiên bản cũ ở `PENDING` được bỏ lại (ADR-13).
+mới; phiên bản cũ ở `PENDING` được bỏ lại ([ADR-13](../../architecture/adr/ADR-13-document-storage.md)).
 
 Theo giao diện chung, trang `/documents` mở từ ô "Tra cứu tài liệu" ở trang chủ, không đặt trên nav bar (UC6, quyết định
 14/11); `/documents/manage` nằm trong nhóm của HR. Phạm vi đơn vị được chọn trong danh sách đơn vị của UC2 (`GET /departments`, chỉ
@@ -349,7 +349,7 @@ Theo giao diện chung, trang `/documents` mở từ ô "Tra cứu tài liệu" 
 
 ### 13.2 Event cho trợ lý (ADR-15)
 
-> Tên mục được giữ nguyên để không gãy link. Từ 22/11/2026 consumer là **assistant service** của trợ lý UC6 (ADR-16); UC6 không còn
+> Tên mục được giữ nguyên để không gãy link. Từ 22/11/2026 consumer là **assistant service** của trợ lý UC6 ([ADR-16](../../architecture/adr/ADR-16-policy-assistant.md)); UC6 không còn
 > tìm tài liệu theo từ khóa.
 
 Assistant service của UC6 không đọc schema `document`, nên phải nhận đủ dữ liệu qua event. Module document ghi event vào
@@ -365,7 +365,7 @@ publisher. Code: `backend/src/modules/document/document-events.ts` (`feat/assist
 | `DocumentHidden`, `DocumentRestored` | Ẩn, khôi phục | `documentId`, `occurredAt` |
 
 - Assistant service giữ bản sao **phạm vi của tài liệu**, không giữ đơn vị của nhân viên; khi tìm, API tính đơn vị, vai trò hiện
-  tại của người dùng rồi gửi kèm (ADR-15 mục 2), nên DR-06 vẫn có hiệu lực ngay.
+  tại của người dùng rồi gửi kèm ([ADR-15](../../architecture/adr/ADR-15-service-extraction.md) mục 2), nên DR-06 vẫn có hiệu lực ngay.
 - Phạm vi trong event là phạm vi **sau** thay đổi và được gửi cả bộ: consumer ghi đè, không cần ghép. Thứ tự được giữ theo `id` outbox.
 - Thao tác không đổi gì (xác nhận lại bản `READY`, `PATCH` không đổi trường nào) không phát event.
 - Tài liệu đã `READY` trước khi có event (dữ liệu tuần 10, 11) cần lệnh đồng bộ một lần: ghi `DocumentPublished` cho bản
@@ -383,7 +383,7 @@ assistant service ([UC6 spec 13.1](../UC6-policy-assistant/spec.md#131-dữ-li�
 |---|---|---|---|
 | 1 | Lỗi 400 ở service không có `fields` (E2) | Đã sửa 22/11: `common/field-error.ts`, dùng chung với module leave (leave trước đó trả `fields` dạng mảng, sai hợp đồng) | – |
 | 2 | Phạm vi chọn đơn vị `INACTIVE` (UC2 FR-2.10) | Đã chặn theo D3 (22/11) | – |
-| 3 | URL tải lên hết hạn hoặc PUT lỗi | Phiên bản `PENDING` để lại, số phiên bản `READY` nhảy (1 → 3) | Giữ (ADR-13). Nhân viên thấy đúng số "Phiên bản 3"; trang quản lý hiện cả bản `PENDING`, `REJECTED` để HR hiểu vì sao nhảy |
+| 3 | URL tải lên hết hạn hoặc PUT lỗi | Phiên bản `PENDING` để lại, số phiên bản `READY` nhảy (1 → 3) | Giữ ([ADR-13](../../architecture/adr/ADR-13-document-storage.md)). Nhân viên thấy đúng số "Phiên bản 3"; trang quản lý hiện cả bản `PENDING`, `REJECTED` để HR hiểu vì sao nhảy |
 | 4 | Tài liệu mới tạo nhưng không bao giờ tải file lên | Nằm mãi ở trang quản lý, không xóa được | Chấp nhận cho version 1; HR ẩn đi. Trang quản lý có tab "Chưa có bản sẵn sàng" (đã làm) |
 | 5 | `canView` (unit test) và `visibleQuery` (SQL thật) là hai bản logic | Sửa một bên quên bên kia thì unit test vẫn xanh | e2e là nguồn đúng; sửa phạm vi thì sửa cả hai trong cùng PR |
 | 6 | `updated_at` đổi cả khi ẩn, khôi phục, sửa tiêu đề | Danh sách "mới cập nhật trước" đẩy tài liệu chỉ sửa tiêu đề lên đầu | Chấp nhận; DR-07 chỉ quy định thứ tự trong tìm kiếm, làm ở UC6 |
@@ -395,8 +395,8 @@ Duong chốt cả năm điểm theo đề xuất ngày 22/11/2026.
 
 | # | Câu hỏi | Quyết định | Người chốt |
 |---|---|---|---|
-| D1 | Nhánh nào phát event tài liệu (13.2)? Kế hoạch 7.7 chưa có nhánh này | Làm đầu nhánh `feat/search-service` (TV1), vì search service là consumer duy nhất. Từ 23/11 nhánh đổi tên `feat/assistant-service` (ADR-16) | Duong, 22/11 |
-| D2 | Có báo nhân viên khi có tài liệu mới hoặc bản mới không? BRD mục 2 nêu "nhân viên không biết bản mới nhất"; tiêu chí nghiệm thu ADR-15 ghi "upload một tài liệu: notification service xử lý"; nhưng FR-5.x không có yêu cầu này | **Không gửi email ở version 1**: người nhận có thể tới ~2.000 người và notification service không được đọc hồ sơ (ADR-15), nên payload phải mang cả danh sách. Sửa câu tiêu chí ADR-15 thành "search service và notification service cùng nhận event, notification bỏ qua `document.*`" để vẫn chứng minh fan-out (đã sửa ADR-15) | Duong, 22/11 |
+| D1 | Nhánh nào phát event tài liệu (13.2)? Kế hoạch 7.7 chưa có nhánh này | Làm đầu nhánh `feat/search-service` (TV1), vì search service là consumer duy nhất. Từ 23/11 nhánh đổi tên `feat/assistant-service` ([ADR-16](../../architecture/adr/ADR-16-policy-assistant.md)) | Duong, 22/11 |
+| D2 | Có báo nhân viên khi có tài liệu mới hoặc bản mới không? [BRD mục 2](../../business/BRD.md#2-bối-cảnh-và-vấn-đề) nêu "nhân viên không biết bản mới nhất"; tiêu chí nghiệm thu [ADR-15](../../architecture/adr/ADR-15-service-extraction.md) ghi "upload một tài liệu: notification service xử lý"; nhưng FR-5.x không có yêu cầu này | **Không gửi email ở version 1**: người nhận có thể tới ~2.000 người và notification service không được đọc hồ sơ (ADR-15), nên payload phải mang cả danh sách. Sửa câu tiêu chí ADR-15 thành "search service và notification service cùng nhận event, notification bỏ qua `document.*`" để vẫn chứng minh fan-out (đã sửa ADR-15) | Duong, 22/11 |
 | D3 | Phạm vi trỏ tới đơn vị `INACTIVE` | Tạo, sửa phạm vi: chỉ nhận đơn vị `ACTIVE`, sai thì 400 `fields.scope.departmentIds`. Phạm vi cũ trỏ tới đơn vị đã ngừng: giữ nguyên (đơn vị ngừng hoạt động không còn người), trang quản lý gắn nhãn "Đơn vị đã ngừng hoạt động" (AC-5.1.9) | Duong, 22/11 |
 | D4 | Phạm vi theo trưởng, phó đơn vị (UC2 FR-2.9) thay cho `MANAGER` | Không thêm ở version 1; form chọn phạm vi ghi rõ `MANAGER` là người có cấp dưới trực tiếp | Duong, 22/11 |
 | D5 | Xem trước PDF trong trình duyệt (DR-05, DR-06, DR-08 có nhắc "xem trước") | Không làm ở version 1; nếu làm thì thêm `?inline=true` trên cùng API tải, chỉ cho PDF | Duong, 22/11 |

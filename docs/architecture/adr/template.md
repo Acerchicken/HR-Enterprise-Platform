@@ -8,7 +8,7 @@
 | Người viết | TVn (Tên) |
 | Góc nhìn | Hệ thống / Phần mềm / Cả hai / Nghiệp vụ / Dự án |
 | ADR liên quan | ADR-nn, ... |
-| Yêu cầu liên quan | NFR-n.m, FR-x.y (SRS) |
+| Yêu cầu liên quan | NFR-n.m, FR-x.y ([SRS](../../requirements/SRS.md)) |
 
 ## Lịch sử thay đổi
 

@@ -66,7 +66,7 @@ S3Mock/MinIO thật. CI chạy e2e với bucket giả ở mọi PR (job `Backend
 
 - NFR-5.19: khi mở URL object không chữ ký trên staging, S3 từ chối; URL tải lên hết hạn sau 10 phút (E8 trong spec).
 - NFR-5.23: thử `.exe` đổi đuôi `.pdf`.
-- Băng thông tải xuống qua API (đánh đổi ADR-13) được đo trong load test tuần 11.
+- Băng thông tải xuống qua API (đánh đổi [ADR-13](../../architecture/adr/ADR-13-document-storage.md)) được đo trong load test tuần 11.
 
 ## 7. Ca còn thiếu (TV4)
 

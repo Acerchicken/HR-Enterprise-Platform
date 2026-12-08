@@ -1,6 +1,6 @@
 # UC8 – Đăng nhập và tài khoản: yêu cầu và tiêu chí chấp nhận
 
-> Người làm cần đọc file này trước khi mở nhánh. Luồng chi tiết nằm ở [`spec.md`](spec.md). Nguồn FR là SRS mục 4.8. Quyết định nằm ở [ADR-17](../../architecture/adr/ADR-17-authentication.md).
+> Người làm cần đọc file này trước khi mở nhánh. Luồng chi tiết nằm ở [`spec.md`](spec.md). Nguồn FR là [SRS mục 4.8](../../requirements/SRS.md#48-uc8--đăng-nhập-và-tài-khoản-fr-8x). Quyết định nằm ở [ADR-17](../../architecture/adr/ADR-17-authentication.md).
 > Mỗi tiêu chí `AC-x.y.z` là một ca kiểm thử. PR làm chức năng phải ghi mã AC đã làm trong mô tả PR.
 
 UC8 gồm những việc **người dùng làm** với tài khoản: đăng nhập, đăng xuất, quên mật khẩu, MFA, và việc HR tạo, khóa tài khoản theo
@@ -38,7 +38,7 @@ Ký hiệu môi trường: **L** = local (Keycloak), **S** = staging (Cognito). 
 - **AC-8.1.8** *(chưa đạt ở S)* Giả sử một client gọi `InitiateAuth` với `USER_PASSWORD_AUTH` tới app client của web. Thì Cognito từ chối.
 - **AC-8.1.9** *(chưa đạt ở S)* Giả sử người dùng chưa có tài khoản. Khi người dùng tìm nút "Đăng ký" trên trang đăng nhập. Thì trang không có nút đó (NFR-5.9).
 - **AC-8.1.10** Giả sử token có nhóm `hr` hoặc `manager` nhưng database không cấp `HR` và người đó không có cấp dưới.
-  Khi người đó gọi API chỉ dành cho HR hoặc quản lý. Thì API trả 403, vì vai trò chỉ được lấy từ database và sơ đồ tổ chức (ADR-18).
+  Khi người đó gọi API chỉ dành cho HR hoặc quản lý. Thì API trả 403, vì vai trò chỉ được lấy từ database và sơ đồ tổ chức ([ADR-18](../../architecture/adr/ADR-18-authorization.md)).
 - **AC-8.1.11** Giả sử `/callback` thiếu `code`, sai `state` hoặc IdP trả `error`. Thì web hiện "Đăng nhập không thành
   công" kèm nút "Thử lại", không lưu token và không lặp chuyển hướng (E1).
 - **AC-8.1.12** Giả sử token hợp lệ nhưng IdP chưa xác minh email (`email_verified` khác true hoặc không có) và chưa có
@@ -78,7 +78,7 @@ Ký hiệu môi trường: **L** = local (Keycloak), **S** = staging (Cognito). 
 - **AC-8.5.1** *(đạt ở L: PR #163)* Giả sử tài khoản HR hoặc ADMIN chưa đăng ký TOTP. Khi người đó đăng nhập qua Keycloak. Thì IdP hiện mã QR bắt đăng ký TOTP trước khi vào hệ thống (thông qua composite role `mfa-required` và luồng `browser-conditional-otp`). Người dùng có cả hai vai trò HR và ADMIN chỉ bị yêu cầu cấu hình một lần.
 - **AC-8.5.2** *(đạt ở L: PR #163)* Giả sử người dùng đã đăng ký TOTP. Khi người dùng đăng nhập qua Keycloak. Thì người dùng phải nhập mã TOTP 6 số (30s, HMAC-SHA1); nếu nhập mã sai thì lần đăng nhập bị từ chối.
 - **AC-8.5.3** *(đạt ở L: PR #163)* Giả sử đó là tài khoản nhân viên (`employee`). Thì người dùng không bị hỏi TOTP, trừ khi tự bật trong trang quản lý tài khoản Keycloak (thông qua execution `conditional-user-configured`).
-- **AC-8.5.4** *(đạt ở S: kiểm chứng thực tế 02–03/12/2026)* Giả sử người dùng có tài khoản bất kỳ trên môi trường Staging. Thì người dùng phải đăng ký và nhập TOTP (`Cognito User Pool` cấu hình `mfa_configuration = "ON"`, ADR-17 mục 2). Nhóm đã đăng nhập `hr@hr.local` lần đầu để quét QR TOTP ([ảnh QR đã che](evidence/cognito-mfa-1-qr.png)), thử nhập sai mã `000000` bị từ chối (`Invalid input: Invalid or expired code entered. Try again.`, [ảnh từ chối](evidence/cognito-mfa-2-invalid.png)), sau đó nhập mã 6 số hợp lệ và đăng nhập vào hệ thống thành công ([ảnh sau đăng nhập](evidence/cognito-mfa-3-success.png)). Trên Cognito, `mfa_configuration = "ON"` áp dụng cho toàn bộ user pool (mọi tài khoản kể cả HR, ADMIN đều bắt buộc như nhau).
+- **AC-8.5.4** *(đạt ở S: kiểm chứng thực tế 02–03/12/2026)* Giả sử người dùng có tài khoản bất kỳ trên môi trường Staging. Thì người dùng phải đăng ký và nhập TOTP (`Cognito User Pool` cấu hình `mfa_configuration = "ON"`, [ADR-17](../../architecture/adr/ADR-17-authentication.md) mục 2). Nhóm đã đăng nhập `hr@hr.local` lần đầu để quét QR TOTP ([ảnh QR đã che](evidence/cognito-mfa-1-qr.png)), thử nhập sai mã `000000` bị từ chối (`Invalid input: Invalid or expired code entered. Try again.`, [ảnh từ chối](evidence/cognito-mfa-2-invalid.png)), sau đó nhập mã 6 số hợp lệ và đăng nhập vào hệ thống thành công ([ảnh sau đăng nhập](evidence/cognito-mfa-3-success.png)). Trên Cognito, `mfa_configuration = "ON"` áp dụng cho toàn bộ user pool (mọi tài khoản kể cả HR, ADMIN đều bắt buộc như nhau).
 - **AC-8.5.5** *(chưa chốt cách làm ở S)* Giả sử người dùng mất điện thoại. Khi ADMIN đặt lại MFA. Thì ở lần đăng nhập sau, người dùng phải đăng ký TOTP mới.
 
 ### FR-8.6 HR xem trạng thái tài khoản, gửi lại lời mời (S, đã có)

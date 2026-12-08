@@ -4,7 +4,7 @@ Quy ước này áp dụng cho cả nhóm từ tuần 7. Ai muốn đổi quy ư
 
 ## 1. Ranh giới module (quan trọng nhất)
 
-Hệ thống là **modular monolith** (ADR-01). Để sau này tách được module thành service riêng:
+Hệ thống là **modular monolith** ([ADR-01](architecture/adr/ADR-01-modular-monolith.md)). Để sau này tách được module thành service riêng:
 
 1. Mỗi module nằm trong `backend/src/modules/<tên>/` và sở hữu một schema DB (`org`, `employee`, `iam`, `leave`, `audit`).
 2. **Không** inject repository của module khác. Muốn lấy dữ liệu của module khác thì gọi service mà module đó `exports`.

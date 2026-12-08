@@ -10,7 +10,7 @@
   nhóm `hr` nhưng database không cấp thì API trả 403; API cấp, thu hồi vai trò (mỗi lỗi E10 → E14 có một ca; có audit; outbox có event).
 - **Tay, cả hai môi trường:** mọi phần chạy trên trang của IdP (đăng nhập, khóa, quên mật khẩu, MFA) được kiểm tay vì khó tự động
   hóa. Người kiểm chạy trên local và staging, rồi ghi môi trường vào biên bản.
-- **Rủi ro chính** gồm cấu hình khác nhau giữa Keycloak và Cognito (ADR-17 mục Trade-off); gắn nhầm tài khoản theo email chưa xác
+- **Rủi ro chính** gồm cấu hình khác nhau giữa Keycloak và Cognito ([ADR-17](../../architecture/adr/ADR-17-authentication.md) mục Trade-off); gắn nhầm tài khoản theo email chưa xác
   minh (T-02); tài khoản người nghỉ việc vẫn mở.
 
 ## 2. Test tự động đã có

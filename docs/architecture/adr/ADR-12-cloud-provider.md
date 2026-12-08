@@ -7,7 +7,7 @@
 | Thời điểm | Tuần 8 – 9 (26/10 – 9/11/2026) |
 | Người viết | TV3 (Bảo) |
 | Góc nhìn | Hệ thống |
-| ADR liên quan | ADR-00, ADR-03, ADR-06 |
+| ADR liên quan | [ADR-00](ADR-00-managed-services.md), [ADR-03](ADR-03-sync-workflow-async-notification.md), [ADR-06](ADR-06-availability-50-rps.md) |
 | Nguồn gốc | Mục quyết định trong [tuần 9](../../progress/tuan-09/README.md) |
 
 ## Lịch sử thay đổi
@@ -22,7 +22,7 @@
 ## Nội dung quyết định
 
 **Bối cảnh:**
-Nhóm cần chọn cloud provider để triển khai hệ thống Enterprise HR Platform (~2,000 nhân viên, workload peak ≈ 10 RPS, thiết kế cho 50 RPS theo NFR tuần 5). Hệ thống tuân theo các quyết định kiến trúc đã chốt: modular monolith (ADR-01), PostgreSQL (ADR-02), managed services cho database, storage và identity (ADR-00), không dùng Kubernetes (ADR-06). Ngân sách hạ tầng theo NFR là < 100 USD/tháng (với mục tiêu tối ưu nội bộ ban đầu là ~50 USD/tháng). Cần chốt provider ở tuần 8/9 để viết IaC (Terraform) và deploy staging lần đầu.
+Nhóm cần chọn cloud provider để triển khai hệ thống Enterprise HR Platform (~2,000 nhân viên, workload peak ≈ 10 RPS, thiết kế cho 50 RPS theo NFR tuần 5). Hệ thống tuân theo các quyết định kiến trúc đã chốt: modular monolith ([ADR-01](ADR-01-modular-monolith.md)), PostgreSQL ([ADR-02](ADR-02-postgresql.md)), managed services cho database, storage và identity ([ADR-00](ADR-00-managed-services.md)), không dùng Kubernetes ([ADR-06](ADR-06-availability-50-rps.md)). Ngân sách hạ tầng theo NFR là < 100 USD/tháng (với mục tiêu tối ưu nội bộ ban đầu là ~50 USD/tháng). Cần chốt provider ở tuần 8/9 để viết IaC (Terraform) và deploy staging lần đầu.
 
 **Các giải pháp:**
 
@@ -53,7 +53,7 @@ Lý do:
 2. **Compute tối ưu theo vai trò:**
    - Backend API chạy trên **AWS App Runner** (tự scale theo HTTP traffic, có sẵn HTTPS và Load Balancer).
    - Notification Worker chạy trên **Amazon ECS Fargate** (task độc lập, liên tục polling queue SQS mà không bị throttle CPU như App Runner).
-3. **Database & AI:** Amazon RDS for PostgreSQL 16 hỗ trợ sẵn extension `pgvector` phục vụ tính năng RAG ở tuần 12, cùng cơ chế backup tự động và khôi phục point-in-time đáp ứng RPO ≤ 1 giờ, RTO ≤ 4 giờ (ADR-00).
+3. **Database & AI:** Amazon RDS for PostgreSQL 16 hỗ trợ sẵn extension `pgvector` phục vụ tính năng RAG ở tuần 12, cùng cơ chế backup tự động và khôi phục point-in-time đáp ứng RPO ≤ 1 giờ, RTO ≤ 4 giờ ([ADR-00](ADR-00-managed-services.md)).
 4. **Identity & Storage managed:** Sử dụng **Amazon Cognito User Pool** (chuẩn OIDC, miễn phí vĩnh viễn cho 50,000 MAU) và **Amazon S3** (presigned URL cho tải tài liệu trực tiếp). *Lưu ý kỹ thuật:* Token của Cognito dùng `client_id` thay vì `azp`, vai trò nằm trong `cognito:groups`. TV1 cập nhật module identity ở nhánh `feat/auth-cognito` tuần 9 để hỗ trợ cả Keycloak (local) và Cognito (staging).
 5. **Message Queue:** Sử dụng **Amazon SQS** (serverless, miễn phí 1 triệu requests/tháng). Module outbox/worker của backend sử dụng interface trừu tượng `EventBus` (publish) và `EventConsumer` (consume) trong `src/messaging/` (chọn driver qua biến `QUEUE_DRIVER=rabbitmq|sqs`), giúp đổi môi trường mà không ảnh hưởng tới business logic.
 6. **Mạng ra (Egress) của App Runner & Worker:** Khi gắn VPC Connector vào Private Subnet, toàn bộ outbound traffic của API đi qua VPC. Do Cognito JWKS là public endpoint không hỗ trợ Interface VPC Endpoint (PrivateLink), nhóm triển khai **NAT Instance `t4g.nano`** (~$8.30/tháng, đã gồm public IPv4 của NAT instance) tại Public Subnet, tắt ngoài giờ demo, để API và Worker gọi được Cognito JWKS, Secrets Manager, SQS và SMTP mà vẫn giữ chi phí thấp.

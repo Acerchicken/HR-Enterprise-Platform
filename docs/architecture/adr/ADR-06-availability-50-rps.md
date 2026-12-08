@@ -7,7 +7,7 @@
 | Thời điểm | Tuần 5 (5/10 – 12/10/2026) |
 | Người viết | Nhóm |
 | Góc nhìn | Hệ thống |
-| ADR liên quan | ADR-00, ADR-01 |
+| ADR liên quan | [ADR-00](ADR-00-managed-services.md), [ADR-01](ADR-01-modular-monolith.md) |
 | Nguồn gốc | Mục quyết định trong [tuần 5](../../progress/tuan-05/README.md) |
 
 ## Lịch sử thay đổi

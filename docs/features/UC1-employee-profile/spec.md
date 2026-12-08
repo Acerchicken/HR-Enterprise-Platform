@@ -5,8 +5,8 @@
 | Mục tiêu kinh doanh | MT-1 (hồ sơ tập trung), MT-3 (kiểm soát dữ liệu nhạy cảm) |
 | Tác nhân chính | Nhân viên (xem, gửi yêu cầu cập nhật, tải file kèm yêu cầu); HR (duyệt yêu cầu, tạo, sửa mọi mục, xem trường nhạy cảm) |
 | Tác nhân phụ, hệ thống ngoài | Quản lý trực tiếp (xem thông tin cá nhân, công việc của cấp dưới); identity provider (đăng nhập); object storage (file hồ sơ); dịch vụ email |
-| Yêu cầu (SRS) | FR-1.1 → FR-1.14 |
-| Quy tắc | ADR-08 (mã hóa trường nhạy cảm), ADR-09 (audit), ADR-10 (MANAGER suy ra từ tổ chức), ADR-13 (lưu file qua presigned URL), [ma trận phân quyền – Hồ sơ nhân viên](../../security/access-control-matrix.md#hồ-sơ-nhân-viên) |
+| Yêu cầu ([SRS mục 4.1](../../requirements/SRS.md#41-uc1--hồ-sơ-nhân-viên-fr-1x)) | FR-1.1 → FR-1.14 |
+| Quy tắc | [ADR-08](../../architecture/adr/ADR-08-field-encryption.md) (mã hóa trường nhạy cảm), [ADR-09](../../architecture/adr/ADR-09-append-only-audit.md) (audit), [ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md) (MANAGER suy ra từ tổ chức), [ADR-13](../../architecture/adr/ADR-13-document-storage.md) (lưu file qua presigned URL), [ma trận phân quyền – Hồ sơ nhân viên](../../security/access-control-matrix.md#hồ-sơ-nhân-viên) |
 | Mức ưu tiên | M: FR-1.1 → FR-1.5, FR-1.7, FR-1.14. S: FR-1.6, FR-1.8 → FR-1.11. C: FR-1.12, FR-1.13 |
 | Trạng thái | Đã có FR-1.1 → FR-1.14 trên `dev` (#80, #84 → #90, 15/11/2026). Còn lại phía hạ tầng và điểm lệch: mục 12 |
 | Phiên bản | 2.2 – 18/11/2026 (cập nhật hiện trạng sau khi code xong; 2.1: thay đổi của nhân viên phải qua HR xác nhận) |
@@ -523,7 +523,7 @@ HR duyệt yêu cầu).
 | Mã nhân viên | Nhãn nền cyan dưới ảnh | DB | Đã có |
 | Họ tên, chức danh | | DB | Đã có |
 | Thẻ "Quản lý trực tiếp" | Ảnh, tên quản lý trực tiếp, bấm mở hồ sơ người đó | DB | Đã có (ảnh: chưa có) |
-| Thẻ "Xem sơ đồ tổ chức" | Đường dẫn đơn vị (ví dụ Trung tâm Công nghệ › Phòng Công nghệ › Nhóm Backend, ADR-14), bấm mở `/org` tại đơn vị đó | DB | Đã có tên phòng ban; đường dẫn đơn vị: **chưa có** (cùng nhánh loại đơn vị UC2) |
+| Thẻ "Xem sơ đồ tổ chức" | Đường dẫn đơn vị (ví dụ Trung tâm Công nghệ › Phòng Công nghệ › Nhóm Backend, [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md)), bấm mở `/org` tại đơn vị đó | DB | Đã có tên phòng ban; đường dẫn đơn vị: **chưa có** (cùng nhánh loại đơn vị UC2) |
 | Hàng "Lương mục tiêu" | `********` + mắt | NC | HR: đã có. Chủ hồ sơ: **chưa có** |
 | Hàng "Hệ số lương bảo hiểm" | `********` + mắt | NC | **Chưa có** |
 | Hàng "Diện đối tượng" | Loại hợp đồng đang hiệu lực | QL | **Chưa có** |
@@ -602,7 +602,7 @@ Quyết định 14/11/2026 (rà soát trước khi làm UC1):
 | Bucket `hr-profile-files-staging` (chặn public, SSE-KMS, lifecycle theo tag `deleted=true`, CORS PUT), cảnh báo 429 (AC-1.14.5) | TV3 | `infra/profile-files`; chạy lại e2e file với MinIO/S3 thật |
 | HR với hồ sơ của chính mình: code cho HR ghi thẳng (kể cả tài khoản ngân hàng của mình), chưa chặn tự duyệt; ma trận phân quyền yêu cầu đi qua yêu cầu cập nhật | TV1 (chờ quyết định) | Ma trận phân quyền, điểm lệch 7 (#103) |
 | "Các mốc" hiện số ngày phép cộng theo thâm niên nhưng số dư phép (UC3 AC-3.1.3) chưa cộng | TV1 khi làm UC3 | Hai nơi phải dùng cùng một hàm tính |
-| Event email hồ sơ ghi chung `leave.outbox` | – | Nợ kỹ thuật, chuyển `employee.outbox` theo ADR-15 |
+| Event email hồ sơ ghi chung `leave.outbox` | – | Nợ kỹ thuật, chuyển `employee.outbox` theo [ADR-15](../../architecture/adr/ADR-15-service-extraction.md) |
 | Hạn 2 ngày làm việc (AC-1.9.13) đếm bằng `workdaysBetween`: chỉ bỏ T7, CN, theo ngày UTC, chưa bỏ ngày lễ | TV1, nhánh `feat/leave-holidays` (UC4 spec 13.6) | Dùng dịch vụ lịch chung đọc `leave.holiday`, giờ Việt Nam (kiểm chéo UC3 spec mục 14) |
 | Nghỉ việc chưa xử lý đơn nghỉ của người nghỉ | TV1, nhánh `feat/leave-balance-rules` | Hộp xác nhận nêu số đơn; job của Leave hủy đơn chờ, đơn tương lai (UC3 AC-3.1.7, spec 13.2) |
 | Nghỉ việc hủy yêu cầu cập nhật hồ sơ `PENDING` (E29) | Đã có (nhánh `fix/exceptions-chua-dat`) | Cột `cancel_reason` (migration `ExceptionGuards`), audit `PROFILE_CHANGE_CANCEL` với `actorId = null` |
@@ -618,7 +618,7 @@ chung cho các dòng** thay vì một bảng cho mỗi mục, để thêm mục 
 
 | Bảng | Cột chính |
 |---|---|
-| `employee.profile_item` | `id`, `employee_id`, `section` (mã ở mục 9), `data` jsonb (trường thường), `sensitive_data` bytea (trường nhạy cảm của dòng, mã hóa AES-256-GCM như ADR-08), `created_by`, `updated_by`, `change_request_id` (nullable), `version`, `created_at`, `updated_at`, `deleted_at` |
+| `employee.profile_item` | `id`, `employee_id`, `section` (mã ở mục 9), `data` jsonb (trường thường), `sensitive_data` bytea (trường nhạy cảm của dòng, mã hóa AES-256-GCM như [ADR-08](../../architecture/adr/ADR-08-field-encryption.md)), `created_by`, `updated_by`, `change_request_id` (nullable), `version`, `created_at`, `updated_at`, `deleted_at` |
 | `employee.profile_file` | `id`, `employee_id`, `section`, `item_id` (nullable), `storage_key`, `original_name` (chỉ để hiện cho người có quyền, không vào log), `content_type`, `size_bytes`, `sha256`, `status` (`PENDING`, `PENDING_REVIEW`, `READY`, `REJECTED`, `DELETED`), `uploaded_by`, `change_request_id` (nullable), `created_at`, `deleted_at` |
 | `employee.profile_change_request` | `id`, `employee_id`, `section`, `action` (`CREATE`, `UPDATE`, `DELETE`), `item_id` (nullable; `NULL` với trường chính), `base_version`, `proposed` jsonb, `proposed_sensitive` bytea (mã hóa), `file_ids` uuid[], `status` (`PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`), `submitted_by`, `submitted_at`, `reviewed_by`, `reviewed_at`, `reject_reason` (chỉ hiện cho chủ hồ sơ và HR, không vào audit), `idempotency_key` |
 | `employee.employee` | Thêm `avatar_file_id` |
@@ -640,7 +640,7 @@ API file và danh sách `sections`. Nếu không được xem thì API trả 404
 
 ### 13.3 File
 
-Nhóm dùng lại cách làm của UC5 (ADR-13): presigned PUT 10 phút, xác nhận, kiểm theo nội dung, stream khi tải. Bucket riêng
+Nhóm dùng lại cách làm của UC5 ([ADR-13](../../architecture/adr/ADR-13-document-storage.md)): presigned PUT 10 phút, xác nhận, kiểm theo nội dung, stream khi tải. Bucket riêng
 `hr-profile-files-{env}` vì quyền đọc và thời hạn giữ khác bucket tài liệu chính sách. Lifecycle rule xóa object có tag
 `deleted=true` sau 30 ngày.
 
@@ -648,4 +648,4 @@ Nhóm dùng lại cách làm của UC5 (ADR-13): presigned PUT 10 phút, xác nh
 
 Giới hạn dùng chung cơ chế với NFR-5.21: guard NestJS đọc nhóm giới hạn từ decorator trên từng endpoint (`@RateLimit('profile-write')`).
 Đếm trong bộ nhớ từng instance là đủ cho giới hạn phút; giới hạn ngày và hạn mức file đếm trong PostgreSQL để đúng khi App
-Runner chạy nhiều instance (ADR-07: không dùng Redis).
+Runner chạy nhiều instance ([ADR-07](../../architecture/adr/ADR-07-no-redis.md): không dùng Redis).

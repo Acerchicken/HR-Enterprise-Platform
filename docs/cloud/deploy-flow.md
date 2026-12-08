@@ -49,7 +49,7 @@ Tệp cấu hình là `.github/workflows/ci.yml`. Các job chạy **song song** 
 | Backend (Lint & Unit Test) | `npm ci`, kiểm kiểu và lint, unit test |
 | Backend (E2E & OpenAPI) | Dựng Postgres thật, chạy migration và seed, chạy e2e test; chạy `npm run openapi` rồi `git diff --exit-code docs/openapi.yaml`, lệch là đỏ |
 | Assistant Service | Chạy migration backend, kiểm kiểu, test (unit và Postgres) |
-| Notification Service | Kiểm hai service không import code trong `backend/` (ADR-15), kiểm kiểu, test |
+| Notification Service | Kiểm hai service không import code trong `backend/` ([ADR-15](../architecture/adr/ADR-15-service-extraction.md)), kiểm kiểu, test |
 | Frontend | `npm ci`, build |
 | Docker backend, assistant, notification, frontend | Build image bằng Buildx, quét **Trivy**, chặn nếu có lỗ hổng mức CRITICAL (danh sách bỏ qua ở `.trivyignore`) |
 

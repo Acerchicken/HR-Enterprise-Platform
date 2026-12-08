@@ -7,7 +7,7 @@
 | Thời điểm | Tuần 6 (12/10 – 19/10/2026) |
 | Người viết | TV3 (Bảo) |
 | Góc nhìn | Phần mềm |
-| ADR liên quan | ADR-02, ADR-06 |
+| ADR liên quan | [ADR-02](ADR-02-postgresql.md), [ADR-06](ADR-06-availability-50-rps.md) |
 | Nguồn gốc | Mục quyết định trong [tuần 6](../../progress/tuan-06/README.md) |
 
 ## Lịch sử thay đổi

@@ -2,11 +2,11 @@
 
 | Mục | Nội dung |
 |---|---|
-| Mục tiêu kinh doanh | MT-3 (bảo vệ dữ liệu nhân sự), hỗ trợ MT-1 (BRD) |
+| Mục tiêu kinh doanh | MT-3 (bảo vệ dữ liệu nhân sự), hỗ trợ MT-1 ([BRD mục 3](../../business/BRD.md#3-mục-tiêu-kinh-doanh)) |
 | Tác nhân chính | Nhân viên (mọi vai trò), HR |
 | Tác nhân phụ, hệ thống ngoài | Identity provider (Keycloak local, Amazon Cognito staging), dịch vụ email (Mailpit, Amazon SES), ADMIN |
-| Yêu cầu (SRS) | FR-8.1 → FR-8.7; NFR-5.1 → NFR-5.13 |
-| Quy tắc | ADR-17, ADR-18, ADR-03, ADR-15, ADR-10, ADR-09; threat model T-02, T-03, T-06 |
+| Yêu cầu ([SRS mục 4.8](../../requirements/SRS.md#48-uc8--đăng-nhập-và-tài-khoản-fr-8x)) | FR-8.1 → FR-8.7; NFR-5.1 → NFR-5.13 |
+| Quy tắc | [ADR-17](../../architecture/adr/ADR-17-authentication.md), [ADR-18](../../architecture/adr/ADR-18-authorization.md), [ADR-03](../../architecture/adr/ADR-03-sync-workflow-async-notification.md), [ADR-15](../../architecture/adr/ADR-15-service-extraction.md), [ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md), [ADR-09](../../architecture/adr/ADR-09-append-only-audit.md); threat model T-02, T-03, T-06 |
 | Mức ưu tiên | M (FR-8.6 là S) |
 | Trạng thái | Một phần: đăng nhập, đăng xuất đã có; còn lại kế hoạch tuần 11 – 12 |
 | Phiên bản | 1.1 – 18/11/2026 (thêm FR-8.7, sơ đồ luồng, bản vẽ, hợp đồng API, thiết kế dữ liệu) |
@@ -43,7 +43,7 @@ khoản với hồ sơ theo email đã xác minh.
 | 2 | Nhập email, mật khẩu | IdP kiểm mật khẩu, đếm lần sai |
 | 3 | Nhập mã TOTP (nếu bắt buộc, FR-8.5) | IdP kiểm mã |
 | 4 | | IdP chuyển về `/callback?code=…&state=…`; web kiểm `state`, đổi `code` + `code_verifier` lấy token |
-| 5 | | Web gọi `GET /me`; API kiểm chữ ký JWKS, issuer, client; tìm tài khoản theo `sub`, chưa có thì theo email đã xác minh; vai trò lấy từ database (`iam.role_assignment` cho `HR`, `ADMIN`; sơ đồ tổ chức cho `MANAGER`), bỏ qua nhóm trong token (ADR-18, AC-8.1.10) |
+| 5 | | Web gọi `GET /me`; API kiểm chữ ký JWKS, issuer, client; tìm tài khoản theo `sub`, chưa có thì theo email đã xác minh; vai trò lấy từ database (`iam.role_assignment` cho `HR`, `ADMIN`; sơ đồ tổ chức cho `MANAGER`), bỏ qua nhóm trong token ([ADR-18](../../architecture/adr/ADR-18-authorization.md), AC-8.1.10) |
 | 6 | | Web hiện trang chủ theo vai trò; token tự gia hạn trước khi hết hạn |
 
 **Giao diện và sơ đồ luồng**
@@ -218,7 +218,7 @@ UC8 áp dụng [ADR-17](../../architecture/adr/ADR-17-authentication.md) (toàn 
 | Mật khẩu mới | Có | ≥ 8 ký tự, có chữ hoa, chữ thường, số; không trùng email (NFR-5.2) |
 | Mã TOTP | Khi MFA bật | 6 số, theo thời gian 30 giây |
 | `employeeId` (cấp vai trò) | Có | Nhân viên tồn tại, đang làm việc, có `iam.user_account` |
-| `role` | Có | `HR` hoặc `ADMIN` (không cấp tay `EMPLOYEE`, `MANAGER`, ADR-10) |
+| `role` | Có | `HR` hoặc `ADMIN` (không cấp tay `EMPLOYEE`, `MANAGER`, [ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md)) |
 | `reason` | Có | 5 – 200 ký tự sau khi bỏ khoảng trắng hai đầu |
 
 ## 9. Giao diện và API
@@ -293,10 +293,10 @@ tương ứng trong [ma trận phân quyền](../../security/access-control-matr
 ADMIN không có quyền đọc hồ sơ (NFR-5.13), nên danh sách chọn nhân viên trong hộp "Cấp vai trò" dùng `GET /employees?q=` ở mức danh bạ.
 
 **Audit** (`entityType`): `user_account` (`ACCOUNT_INVITE`, `ACCOUNT_SYNC_FAILED`), `role_assignment` (`ROLE_GRANT`, `ROLE_REVOKE`;
-`changedFields: {userId, role, reason}`). Audit được ghi trong cùng giao dịch (ADR-09).
+`changedFields: {userId, role, reason}`). Audit được ghi trong cùng giao dịch ([ADR-09](../../architecture/adr/ADR-09-append-only-audit.md)).
 
-**Event** (bảng outbox hiện có `leave.outbox`; `event_type` viết PascalCase như event đang có, tương ứng tên logic trong ADR-17,
-ADR-18). Payload chỉ có id, email, tên và không có dữ liệu nhạy cảm.
+**Event** (bảng outbox hiện có `leave.outbox`; `event_type` viết PascalCase như event đang có, tương ứng tên logic trong [ADR-17](../../architecture/adr/ADR-17-authentication.md),
+[ADR-18](../../architecture/adr/ADR-18-authorization.md)). Payload chỉ có id, email, tên và không có dữ liệu nhạy cảm.
 
 | `event_type` | Khi | Payload | Consumer `identity-sync` gọi |
 |---|---|---|---|
