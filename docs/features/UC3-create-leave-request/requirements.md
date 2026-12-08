@@ -126,4 +126,4 @@ Lịch làm bám theo [kế hoạch hoàn thành từng chức năng](../../prog
 | Phép năm, loại phép theo sự kiện, đơn qua năm, HR chỉnh hạn mức, nghỉ việc, 403 khi chưa gắn hồ sơ | AC-3.1.3 → AC-3.1.7, AC-3.2.4 → AC-3.2.6, AC-3.8.x | TV1 | `feat/leave-balance-rules` (spec 13.6, nhánh 1) | 12 |
 | Tự hủy trước ngày bắt đầu, đề nghị hủy đơn đã duyệt | AC-3.6.1 → AC-3.6.7 | TV1 | `feat/leave-cancel-rules` (nhánh 3) | 12 |
 | Lịch lễ thay đổi sau khi gửi đơn | AC-3.4.3 | TV1 | `feat/leave-holidays` (nhánh 7) | 12 |
-| Lưu trữ 5 năm, legal hold (BR-13) | – | – | – | Ngoài MVP, ghi ở SRS mục 8 |
+| Lưu trữ 5 năm, legal hold (BR-13) | – | – | – | Ngoài MVP, ghi ở [SRS mục 8](../../requirements/SRS.md#8-vấn-đề-còn-mở) |

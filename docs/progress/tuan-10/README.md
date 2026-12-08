@@ -9,7 +9,7 @@ Mục tiêu tuần:
    (BR-12).
 4. **Bảo mật:** các khoảng trống mức cao của threat model (kiểm `email_verified`).
 
-Phân vai theo ADR-11: TV1 Duong code, TV2 Thanh nghiệp vụ + bảo mật nghiệp vụ, TV3 Bảo cloud, IaC, CI/CD, TV4 Duy kiểm thử.
+Phân vai theo [ADR-11](../../architecture/adr/ADR-11-role-adjustment.md): TV1 Duong code, TV2 Thanh nghiệp vụ + bảo mật nghiệp vụ, TV3 Bảo cloud, IaC, CI/CD, TV4 Duy kiểm thử.
 
 > File này là kế hoạch đầu tuần. Thứ 2 (16/11) nhóm điền mục 1–3 để làm báo cáo.
 
@@ -36,7 +36,7 @@ Theo mức độ trong BRD. Nếu không đủ thời gian thì cắt từ dư�
 
 | Mức | Việc | Yêu cầu (SRS) |
 |---|---|---|
-| 1 | `terraform plan` thật (không `apply`), MinIO local cho kho tài liệu | ADR-12 |
+| 1 | `terraform plan` thật (không `apply`), MinIO local cho kho tài liệu | [ADR-12](../../architecture/adr/ADR-12-cloud-provider.md) |
 | 2 (M) | Kho tài liệu, tìm tài liệu, HR tạo/sửa hồ sơ, xem audit, quy tắc một quản lý | FR-5.1, 5.2, 6.2, 1.4, 1.5, 7.3, 2.5 |
 | 3 (S) | HR duyệt đơn CEO, phiên bản tài liệu, người duyệt thay, tạo đơn hộ | FR-4.4, 5.3, 4.3, 3.7 |
 
@@ -50,7 +50,7 @@ Theo mức độ trong BRD. Nếu không đủ thời gian thì cắt từ dư�
 | `feat/employee-manager-rule` | TV1 Duong | Quy tắc một quản lý trừ CEO; HR duyệt đơn CEO (issue #22) | PR code + e2e | T3 (10/11) | T4 (11/11) | TV2 |
 | `chore/minio-local` | TV3 Bảo | MinIO trong docker-compose cho kho tài liệu local | `docker-compose.yml` | T4 (11/11), 21:00 | T5 (12/11) | TV1 |
 | `feat/hr-employee-form` | TV1 Duong | Giao diện HR tạo và sửa hồ sơ | PR code + e2e | T4 (11/11) | T5 (12/11) | TV2, TV4 |
-| `feat/documents-api` | TV1 Duong | API tài liệu, upload presigned URL, lọc theo phạm vi, phiên bản; ADR-13 | PR code + e2e | T5 (12/11) | T6 (13/11) | TV2, TV3 |
+| `feat/documents-api` | TV1 Duong | API tài liệu, upload presigned URL, lọc theo phạm vi, phiên bản; [ADR-13](../../architecture/adr/ADR-13-document-storage.md) | PR code + e2e | T5 (12/11) | T6 (13/11) | TV2, TV3 |
 | `infra/documents-email` | TV3 Bảo | Code Terraform: S3 tài liệu (CORS, IAM), email SES, alarm; chỉ `validate`/`plan` | `infra/` | T6 (13/11), 21:00 | T7 (14/11) | TV1 |
 | `feat/document-search` | TV1 Duong | Worker trích văn bản, full-text PostgreSQL, tìm theo quyền; giao diện tài liệu | PR code + e2e | T6 (13/11) | T7 (14/11) | TV2, TV4 |
 | `infra/idp-hardening` | TV3 Bảo | Siết cấu hình đăng nhập Cognito và Keycloak: tắt tự đăng ký, mật khẩu có chữ hoa, khóa sau 5 lần sai, thời hạn token và phiên (NFR-5.2, 5.3, 5.5, 5.9; thêm 13/11) | `infra/staging/cognito.tf`, `keycloak/realm-hr.json` | CN (15/11), 12:00 | T2 (16/11), 9:00 | TV1, TV4 |
@@ -84,7 +84,7 @@ Thứ tự phụ thuộc:
 
 | Thành viên | Công việc đã hoàn thành | Output | Chi tiết |
 |---|---|---|---|
-| TV1 (Duong, nhóm trưởng) | Quy tắc một quản lý, HR duyệt đơn CEO; HR tạo/sửa hồ sơ trên giao diện; API kho tài liệu và ADR-13. Tài liệu: tách SRS khỏi BRD, NFR bảo mật, database schema, hợp đồng event, biến môi trường, tách ADR thành file, tài liệu theo tính năng UC1 → UC7, bản vẽ giao diện. Ngày 15–16/11 code xong UC1 | #60, #63, #64, #65, #66, #71 → #77, #79 → #90 | [TV1_Duong.md](TV1_Duong.md) |
+| TV1 (Duong, nhóm trưởng) | Quy tắc một quản lý, HR duyệt đơn CEO; HR tạo/sửa hồ sơ trên giao diện; API kho tài liệu và [ADR-13](../../architecture/adr/ADR-13-document-storage.md). Tài liệu: tách SRS khỏi BRD, NFR bảo mật, database schema, hợp đồng event, biến môi trường, tách ADR thành file, tài liệu theo tính năng UC1 → UC7, bản vẽ giao diện. Ngày 15–16/11 code xong UC1 | #60, #63, #64, #65, #66, #71 → #77, #79 → #90 | [TV1_Duong.md](TV1_Duong.md) |
 | TV2 (Thanh) | Quy tắc kho tài liệu (DR-xx); thời gian lưu và riêng tư đơn nghỉ | #61, #62 (merge 12/11) | [TV2_Thanh.md](TV2_Thanh.md) |
 | TV3 (Bảo) | MinIO local, kế hoạch lên AWS tuần 12–13, Terraform tài liệu, email, alarm | #68 (đang sửa), #69 (merge 16/11), #70 (chờ review lại) | [TV3_Bao.md](TV3_Bao.md) |
 | TV4 (Duy) | Biên bản kiểm thử tuần 10 (bản đầu); comment đề nghị duyệt #80 | #91 (Request changes) | [TV4_Duy.md](TV4_Duy.md) |
@@ -111,7 +111,7 @@ Việc review của TV2, TV3, TV4 trên PR của TV1 vẫn chưa có, tuần 11 
 ## 2. Tóm tắt kế hoạch tuần tiếp theo (tuần 11: 16/11 – 23/11)
 
 Tuần 11 làm **5 UC code xong**: UC1 (đã xong 16/11), UC3, UC4, UC7, UC5, cùng phần mức M của UC2; song song là bảo mật đăng
-nhập, load test, hạ tầng ADR-15 để tuần 12 dựng staging. Kế hoạch chi tiết tuần 11 cho từng thành viên: [`tuan-11/`](../tuan-11/README.md) (lập 14/11). Kế hoạch tuần 11–13 đã chia theo từng tính năng (cập nhật 13/11):
+nhập, load test, hạ tầng [ADR-15](../../architecture/adr/ADR-15-service-extraction.md) để tuần 12 dựng staging. Kế hoạch chi tiết tuần 11 cho từng thành viên: [`tuan-11/`](../tuan-11/README.md) (lập 14/11). Kế hoạch tuần 11–13 đã chia theo từng tính năng (cập nhật 13/11):
 [kế hoạch tổng mục 7](../ke-hoach-tong.md#7-kế-hoạch-hoàn-thành-từng-chức-năng-tuần-10--13). Bảng bảo mật dưới đây đã nằm trong mục 7.3 (việc chung).
 
 **Việc bảo mật đã xếp sẵn cho tuần 11 (thêm 13/11).** Các việc này lấy từ những dòng "Chưa có" trong
@@ -141,7 +141,7 @@ code Terraform chỉ dừng ở `validate` và `plan`.
 không dùng. Chạy 2 tuần cuối giảm chi phí khoảng một nửa.
 
 **Đánh đổi:**
-- Tiêu chí của ADR-05 ("cuối tuần 10 demo được luồng nghỉ phép trên cloud") chuyển thành cuối tuần 12.
+- Tiêu chí của [ADR-05](../../architecture/adr/ADR-05-mvp-scope.md) ("cuối tuần 10 demo được luồng nghỉ phép trên cloud") chuyển thành cuối tuần 12.
 - Lỗi chỉ xuất hiện trên AWS (IAM, mạng, Cognito, SQS) phát hiện muộn. Giảm rủi ro bằng `plan` thật ở tuần 10 và kế hoạch triển
   khai chi tiết.
 - Load test tuần 11 chạy trên local; tuần 12 chạy lại một lượt ngắn trên staging.

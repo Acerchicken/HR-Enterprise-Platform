@@ -1,6 +1,6 @@
 # UCn – Tên tính năng: triển khai
 
-> Cách chạy chung, staging và rollback chung được mô tả ở [README](../README.md#môi-trường). File này chỉ ghi phần riêng của tính năng.
+> Cách chạy chung, staging và rollback chung được mô tả ở [luồng deploy](../cloud/deploy-flow.md). File này chỉ ghi phần riêng của tính năng.
 
 ## 1. Thành phần
 

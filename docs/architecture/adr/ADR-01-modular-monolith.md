@@ -7,7 +7,7 @@
 | Thời điểm | Tuần 6 (12/10 – 19/10/2026) |
 | Người viết | TV1 (Dương) |
 | Góc nhìn | Phần mềm |
-| ADR liên quan | ADR-03, ADR-06 |
+| ADR liên quan | [ADR-03](ADR-03-sync-workflow-async-notification.md), [ADR-06](ADR-06-availability-50-rps.md) |
 | Nguồn gốc | Mục quyết định trong [tuần 6](../../progress/tuan-06/README.md) |
 
 ## Lịch sử thay đổi

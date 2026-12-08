@@ -5,9 +5,9 @@ Mục tiêu tuần:
    test và ca kiểm thử; production không chạy được nếu thiếu secret.
 2. **DevOps:** CI build và quét lỗ hổng image Docker; hạ tầng staging trên AWS dựng bằng Terraform; deploy staging lần đầu
    bằng pipeline, không thao tác tay trên console.
-3. **Việc tồn từ tuần 8:** chốt ADR-12, kiểm thử màn hình nghỉ phép theo ca kiểm thử, chốt BR-06.
+3. **Việc tồn từ tuần 8:** chốt [ADR-12](../../architecture/adr/ADR-12-cloud-provider.md), kiểm thử màn hình nghỉ phép theo ca kiểm thử, chốt BR-06.
 
-Phân vai theo ADR-11: TV1 Duong code, TV2 Thanh nghiệp vụ + bảo mật nghiệp vụ, TV3 Bảo cloud, IaC, CI/CD, TV4 Duy kiểm thử.
+Phân vai theo [ADR-11](../../architecture/adr/ADR-11-role-adjustment.md): TV1 Duong code, TV2 Thanh nghiệp vụ + bảo mật nghiệp vụ, TV3 Bảo cloud, IaC, CI/CD, TV4 Duy kiểm thử.
 
 > Đã chốt ngày 9/11/2026. Bản chốt trên `main` có tag [`week-09`](https://github.com/Acerchicken/HR-Enterprise-Platform/releases/tag/week-09).
 
@@ -32,7 +32,7 @@ Trong bảng dưới, **"Gửi review"** là hạn mở PR, **"Merge"** là hạ
 |---|---|---|---|---|---|---|
 | `docs/week8-tv2-report` (nhánh cũ) | TV2 Thanh | Sửa mục "Việc đã làm" tuần 8 (bỏ dòng review không có dấu vết) | `tuan-08/TV2_Thanh.md` | T3 (3/11), 21:00 | T4 (4/11) | TV1 |
 | `docs/test-report-leave` | TV4 Duy | Kiểm thử chức năng 5 màn hình nghỉ phép trên `dev` theo TC-01 → TC-22, ghi kết quả thực tế | Mục 2 `docs/business/test-report-tuan-08.md`, issue cho từng lỗi | **T3 (3/11), 21:00** | T4 (4/11) | TV1 |
-| `docs/adr-12-cloud-provider` (nhánh cũ) | TV3 Bảo | Sửa 2 điểm review của ADR-12 (mạng App Runner, Cognito) | ADR-12 trong mục 3 file này, `docs/cloud/mapping.md` | **T4 (4/11), 21:00** | T5 (5/11) | TV1 |
+| `docs/adr-12-cloud-provider` (nhánh cũ) | TV3 Bảo | Sửa 2 điểm review của [ADR-12](../../architecture/adr/ADR-12-cloud-provider.md) (mạng App Runner, Cognito) | ADR-12 trong mục 3 file này, `docs/cloud/mapping.md` | **T4 (4/11), 21:00** | T5 (5/11) | TV1 |
 | `docs/access-control-matrix` | TV2 Thanh | Ma trận phân quyền: vai trò × tài nguyên × thao tác, điều kiện theo dữ liệu | `docs/security/access-control-matrix.md` | **T4 (4/11), 21:00** | T5 (5/11) | TV1, TV4 |
 | `feat/secret-config` | TV1 Duong | Production thiếu hoặc dùng secret mặc định thì không khởi động; tách cấu hình secret | PR code | T4 (4/11) | T5 (5/11) | TV3 |
 | `ci/docker-images` | TV3 Bảo | CI build image api, worker, web và quét lỗ hổng (Trivy) trên mọi PR | `.github/workflows/` | T5 (5/11), 21:00 | T6 (6/11) | TV1 |
@@ -49,7 +49,7 @@ Trong bảng dưới, **"Gửi review"** là hạn mở PR, **"Merge"** là hạ
 Thứ tự phụ thuộc:
 
 1. T3: TV4 kiểm thử màn hình nghỉ phép (code đã có trên `dev`).
-2. T4: TV2 giao ma trận phân quyền → TV1 viết e2e, TV4 viết ca kiểm thử phân quyền. TV3 chốt ADR-12 → mọi người làm theo AWS.
+2. T4: TV2 giao ma trận phân quyền → TV1 viết e2e, TV4 viết ca kiểm thử phân quyền. TV3 chốt [ADR-12](../../architecture/adr/ADR-12-cloud-provider.md) → mọi người làm theo AWS.
 3. T5: TV1 xong secret + Cognito → TV3 đưa secret và Cognito vào Terraform.
 4. T6: TV1 xong queue adapter → worker chạy được với SQS trên staging.
 5. T7: TV3 có `terraform plan` để TV1 duyệt rồi mới `apply`.
@@ -76,7 +76,7 @@ Số liệu chốt ngày 9/11/2026, tình trạng PR theo GitHub.
 |---|---|---|---|
 | TV1 (Duong, nhóm trưởng) | Secret production, nhận token Cognito, queue adapter RabbitMQ/SQS, e2e theo ma trận phân quyền (36 e2e); BRD và tài liệu kiến trúc; review PR của nhóm | PR #37–#46, #55 (đã merge) | [TV1_Duong.md](TV1_Duong.md) |
 | TV2 (Thanh) | Ma trận phân quyền 27/27 API, threat model STRIDE, chốt issue #21, #22, BR-06, BR-12 | PR #35, #36, #48, #49 (đã merge) | [TV2_Thanh.md](TV2_Thanh.md) |
-| TV3 (Bảo) | ADR-12 chọn AWS, CI build và quét image, Terraform staging, pipeline deploy (trễ 1–3 ngày so với hạn) | PR #50–#53 (đã merge) | [TV3_Bao.md](TV3_Bao.md) |
+| TV3 (Bảo) | [ADR-12](../../architecture/adr/ADR-12-cloud-provider.md) chọn AWS, CI build và quét image, Terraform staging, pipeline deploy (trễ 1–3 ngày so với hạn) | PR #50–#53 (đã merge) | [TV3_Bao.md](TV3_Bao.md) |
 | TV4 (Duy) | Ca kiểm thử phân quyền SEC-01 → SEC-58 | PR #47 (đã merge); PR #54 do TV1 chạy lại phần kết quả | [TV4_Duy.md](TV4_Duy.md) |
 
 **Chưa làm được theo kế hoạch:**
@@ -93,7 +93,7 @@ Hoàn thiện chức năng. Kế hoạch chi tiết, nhánh và hạn ở [`tuan
 
 | Thành viên | Công việc | Output |
 |---|---|---|
-| TV1 (Duong) | Quy tắc một quản lý, HR duyệt đơn CEO; giao diện HR tạo/sửa hồ sơ; kho tài liệu, tìm kiếm; giao diện audit; BR-06, BR-12 nếu còn thời gian | PR code + e2e, ADR-13 |
+| TV1 (Duong) | Quy tắc một quản lý, HR duyệt đơn CEO; giao diện HR tạo/sửa hồ sơ; kho tài liệu, tìm kiếm; giao diện audit; BR-06, BR-12 nếu còn thời gian | PR code + e2e, [ADR-13](../../architecture/adr/ADR-13-document-storage.md) |
 | TV2 (Thanh) | Quy tắc kho tài liệu; thời gian lưu dữ liệu, quyền xem lý do nghỉ; cập nhật ma trận, BRD, threat model | `document-rules.md`, `leave-rules.md`, ma trận |
 | TV3 (Bảo) | MinIO local; `terraform plan` thật (không `apply`); code Terraform tài liệu, email, alarm; kế hoạch lên AWS tuần 12–13 | `infra/` |
 | TV4 (Duy) | Ca kiểm thử chức năng mới; chạy và ghi kết quả thật trên local | `test-cases-tuan-10.md`, `test-report-tuan-10.md` |

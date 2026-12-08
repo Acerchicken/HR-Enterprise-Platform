@@ -12,7 +12,7 @@
 
 ## 1. Tổng quan
 
-- **Một PostgreSQL 16, mỗi module một schema** (ADR-01 modular monolith, ADR-02 data ownership). Local chạy bằng
+- **Một PostgreSQL 16, mỗi module một schema** ([ADR-01](adr/ADR-01-modular-monolith.md) modular monolith, [ADR-02](adr/ADR-02-postgresql.md) data ownership). Local chạy bằng
   docker-compose, còn staging dùng Amazon RDS.
 - Các extension gồm `pgcrypto` (hàm `gen_random_uuid()` sinh khóa uuid), `pg_trgm` (index trigram cho tìm kiếm danh bạ), `vector`
   (pgvector, embedding của trợ lý UC6), `unaccent` (full-text không dấu). Local dùng image `infra/postgres-pgvector`
@@ -32,7 +32,7 @@
 
 ## 2. Quy tắc thiết kế
 
-1. **Không có foreign key chéo schema** ([CONVENTIONS mục 1](../CONVENTIONS.md#1-ranh-giới-module-quan-trọng-nhất), ADR-02).
+1. **Không có foreign key chéo schema** ([CONVENTIONS mục 1](../CONVENTIONS.md#1-ranh-giới-module-quan-trọng-nhất), [ADR-02](adr/ADR-02-postgresql.md)).
    Cột trỏ sang bảng của module khác (ví dụ `employee.department_id` → `org.department`) chỉ là **tham chiếu logic**:
    kiểu `uuid`, không có `REFERENCES`, việc kiểm tra tồn tại do service của module sở hữu đảm nhận. Nhờ vậy sau này có
    thể chuyển một schema sang database riêng mà không phải gỡ ràng buộc. Danh sách đầy đủ nằm ở [mục 9](#9-tham-chiếu-logic-chéo-schema).
@@ -97,7 +97,7 @@ erDiagram
 ## 4. Schema `iam` – tài khoản và vai trò
 
 Schema này liên kết người đăng nhập (subject từ Keycloak/Cognito) với hồ sơ nhân viên và lưu vai trò. Role `MANAGER` được suy ra từ
-việc có cấp dưới trực tiếp (ADR-10), không bắt buộc phải có dòng trong `role_assignment`.
+việc có cấp dưới trực tiếp ([ADR-10](adr/ADR-10-manager-role-derived.md)), không bắt buộc phải có dòng trong `role_assignment`.
 
 ```mermaid
 erDiagram
@@ -150,14 +150,14 @@ Index `ix_user_account_idp_status (idp_status)`. Migration `AccountLifecycle`.
 | `reason` | varchar(200) | | Lý do cấp (5 – 200 ký tự khi cấp qua API) |
 
 Index `ix_role_assignment_role (role)` cho trang Phân quyền. API chỉ ghi `HR`, `ADMIN`; `IdentityService` bỏ qua dòng `EMPLOYEE`,
-`MANAGER` nếu có (hai vai trò này luôn suy ra, ADR-18). Thao tác thu hồi xóa dòng; lịch sử nằm ở audit `ROLE_GRANT`, `ROLE_REVOKE`. Migration
+`MANAGER` nếu có (hai vai trò này luôn suy ra, [ADR-18](adr/ADR-18-authorization.md)). Thao tác thu hồi xóa dòng; lịch sử nằm ở audit `ROLE_GRANT`, `ROLE_REVOKE`. Migration
 `RoleAssignmentAudit`.
 
 
 ### `iam.rate_limit_counter`
 
 Bộ đếm giới hạn tần suất theo **ngày** (NFR-5.21, UC1 FR-1.14). Giới hạn theo phút, giờ được đếm trong bộ nhớ từng instance; giới
-hạn ngày cần đúng khi API chạy nhiều task ECS nên được đếm ở đây (ADR-07 không dùng Redis). Bảng không có dữ liệu nghiệp vụ;
+hạn ngày cần đúng khi API chạy nhiều task ECS nên được đếm ở đây ([ADR-07](adr/ADR-07-no-redis.md) không dùng Redis). Bảng không có dữ liệu nghiệp vụ;
 `RateLimitService` thỉnh thoảng xóa cửa sổ cũ hơn 2 ngày.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
@@ -359,7 +359,7 @@ Index:
 ### `employee.employee_sensitive`
 
 Bảng này được tách khỏi `employee` để query danh bạ không bao giờ đọc nhầm trường nhạy cảm. Giá trị được mã hóa AES-256-GCM bằng
-`FieldCrypto` (`backend/src/common/field-crypto.ts`) trước khi ghi (ADR-08); audit chỉ ghi **tên** trường đã đổi.
+`FieldCrypto` (`backend/src/common/field-crypto.ts`) trước khi ghi ([ADR-08](adr/ADR-08-field-encryption.md)); audit chỉ ghi **tên** trường đã đổi.
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
@@ -427,7 +427,7 @@ Index:
 
 Bảng lưu file hồ sơ (FR-1.10): CV, bằng cấp, giấy tờ người phụ thuộc, hợp đồng, quyết định, ảnh đại diện. Object nằm ở bucket riêng
 `PROFILE_STORAGE_BUCKET`, khóa `profiles/{employeeId}/{fileId}` (ngẫu nhiên, không chứa tên người); file không đi qua API khi
-tải lên (presigned PUT 10 phút) và luôn đi qua API khi tải xuống (ADR-13).
+tải lên (presigned PUT 10 phút) và luôn đi qua API khi tải xuống ([ADR-13](adr/ADR-13-document-storage.md)).
 
 | Cột | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
@@ -630,7 +630,7 @@ RabbitMQ (SQS trên staging), nên không có chuyện đơn đã duyệt mà m�
 | `published_at` | timestamptz | | NULL là chưa gửi |
 | `attempts` | integer | NN, mặc định 0 | Số lần gửi thử |
 | `last_error` | varchar(500) | | Lỗi lần gửi gần nhất |
-| `trace_context` | varchar(64) | | W3C `traceparent` của request đã ghi event (ADR-15 bước 4), ghi bằng `writeOutbox`; NULL khi chưa bật tracing |
+| `trace_context` | varchar(64) | | W3C `traceparent` của request đã ghi event ([ADR-15](adr/ADR-15-service-extraction.md) bước 4), ghi bằng `writeOutbox`; NULL khi chưa bật tracing |
 
 Index một phần: `ix_leave_outbox_unpublished (id) WHERE published_at IS NULL` – publisher chỉ quét dòng chưa gửi, bảng
 lớn dần cũng không chậm.
@@ -670,7 +670,7 @@ erDiagram
   }
 ```
 
-Bảng là append-only (ADR-09): trigger `trg_audit_append_only` (theo dòng) gọi hàm `audit.forbid_change()` và báo lỗi với mọi
+Bảng là append-only ([ADR-09](adr/ADR-09-append-only-audit.md)): trigger `trg_audit_append_only` (theo dòng) gọi hàm `audit.forbid_change()` và báo lỗi với mọi
 `UPDATE`/`DELETE`; trigger `trg_audit_no_truncate` (theo câu lệnh, migration `ExceptionGuards`, UC7 E10) chặn `TRUNCATE`. Chủ
 bảng vẫn tắt được trigger (seed `--reset` ở dev làm vậy trong giao dịch); tách quyền database là NFR-5.14.
 Audit được ghi trong cùng transaction với thao tác nghiệp vụ (`AuditService.record(entry, manager)`).
@@ -772,7 +772,7 @@ Index: `ix_document_scope_value (kind, value)` – lọc tài liệu người d�
 
 ### Schema `assistant` – index của trợ lý chính sách (UC6)
 
-Schema này thuộc assistant service (ADR-15, ADR-16); backend không đọc, ghi. Migration nằm ở backend vì chỉ user migration tạo được
+Schema này thuộc assistant service ([ADR-15](adr/ADR-15-service-extraction.md), [ADR-16](adr/ADR-16-policy-assistant.md)); backend không đọc, ghi. Migration nằm ở backend vì chỉ user migration tạo được
 extension và role. Service kết nối bằng role `assistant_svc` (tạo `NOLOGIN`, staging đặt mật khẩu ngoài migration), chỉ có
 `SELECT, INSERT, UPDATE, DELETE` trên bảng của schema này (cả bảng tạo sau, nhờ `ALTER DEFAULT PRIVILEGES`; chỉ đúng khi migration luôn chạy bằng cùng một user, xem UC6 deploy bước 1). Dữ liệu được ghi theo event tài liệu (UC5 spec 13.2) và dựng lại được bằng
 `npm run assistant:sync` ở backend.
@@ -824,7 +824,7 @@ Truy vấn phải viết đúng biểu thức và điều kiện đó thì mới
 | `id` | smallint | PK, CHECK `id = 1` | |
 | `provider`, `model` | varchar(30), varchar(100) | NN | `id` trong registry nhà cung cấp (`services/assistant/src/llm/providers.ts`), model do ADMIN chọn |
 | `base_url` | text | | Dự phòng cho nhà cung cấp tương thích OpenAI tự host; hiện luôn NULL (dùng URL mặc định của registry) |
-| `api_key_ciphertext` | text | NN | `v1:` + base64(iv, tag, bản mã) AES-256-GCM bằng `ASSISTANT_CONFIG_KEY`, AAD là `provider` (ADR-08) |
+| `api_key_ciphertext` | text | NN | `v1:` + base64(iv, tag, bản mã) AES-256-GCM bằng `ASSISTANT_CONFIG_KEY`, AAD là `provider` ([ADR-08](adr/ADR-08-field-encryption.md)) |
 | `api_key_last4` | varchar(4) | NN | Để hiển thị `••••abcd` (AC-6.4.4) |
 | `enabled` | boolean | NN | Tắt thì nhân viên chỉ nhận danh sách tài liệu (AC-6.4.7) |
 | `version` | int | NN | Tăng mỗi lần lưu; gửi `version` cũ thì 409 |
@@ -871,7 +871,7 @@ nghỉ việc chuyển `TERMINATED`), nên không phát sinh tham chiếu treo.
 | `RoleAdminService`, `grant-admin.ts` | Ghi | `leave.outbox` | Event `RoleGranted`, `RoleRevoked` (cùng nợ kỹ thuật như dòng outbox ở trên) |
 | `LeaveBalanceService.employeeFacts`, `LeaveService.facts`, `LeaveJobsService` | Đọc | `employee.employee` (`hire_date`, `status`, `manager_id`, `updated_at`), `employee.employment_assignment.effective_to` | Tính phép năm (BR-01), quản lý hiện tại lúc xử lý (BR-05), job hủy đơn của người đã nghỉ việc (UC3 AC-3.1.7) không dựa vào event `EmployeeTerminated` của UC8 |
 | `TransferService.terminationImpact` | Đọc | `leave.leave_request` | Hộp xác nhận nghỉ việc nêu số đơn sẽ bị hủy (UC3 AC-3.1.7); Leave phụ thuộc Employee nên không gọi ngược |
-| `NotificationRecipients` (Leave, trong outbox publisher) | Đọc | `leave.approval_delegation`, `iam.user_account`, `iam.role_assignment`, `employee.employee.status` | Gắn email người nhận vào event (ADR-15 bước 1): người duyệt thay đang hiệu lực, nhóm HR đang làm việc. Notification service không đọc schema nào ngoài `notification` |
+| `NotificationRecipients` (Leave, trong outbox publisher) | Đọc | `leave.approval_delegation`, `iam.user_account`, `iam.role_assignment`, `employee.employee.status` | Gắn email người nhận vào event ([ADR-15](adr/ADR-15-service-extraction.md) bước 1): người duyệt thay đang hiệu lực, nhóm HR đang làm việc. Notification service không đọc schema nào ngoài `notification` |
 
 ## 10. Ràng buộc nghiệp vụ ở database
 
@@ -883,7 +883,7 @@ nghỉ việc chuyển `TERMINATED`), nên không phát sinh tham chiếu treo.
 | `half_day` chỉ khi một ngày | `leave.leave_request` | Nửa ngày không áp cho đơn nhiều ngày |
 | UQ `(employee_id, idempotency_key)` | `leave.leave_request` | Gửi trùng không tạo hai đơn |
 | `manager_id <> id` | `employee.employee` | Không tự làm quản lý của mình |
-| UQ một phần `ux_department_company`, CHECK `ck_department_company_root` | `org.department` | Đúng một Công ty, và Công ty là gốc duy nhất của cây (ADR-14) |
+| UQ một phần `ux_department_company`, CHECK `ck_department_company_root` | `org.department` | Đúng một Công ty, và Công ty là gốc duy nhất của cây ([ADR-14](adr/ADR-14-org-unit-types.md)) |
 | UQ một phần `ux_assignment_active`, `ux_assignment_scheduled` | `employee.employment_assignment` | Mỗi người một dòng đang hiệu lực, tối đa một điều chuyển chờ |
 | CHECK `effective_to >= effective_from - 1`, CHECK `reason`, `status` | `employee.employment_assignment` | Quá trình công tác không có khoảng ngày âm |
 | Trigger `trg_audit_append_only`, `trg_audit_no_truncate` | `audit.audit_log` | Không sửa, xóa, `TRUNCATE` log |
@@ -914,8 +914,8 @@ nghỉ việc chuyển `TERMINATED`), nên không phát sinh tham chiếu treo.
 | `1732700000000-AssistantSchema` | 12 | Extension `vector`, `unaccent`; schema `assistant` (4 bảng), HNSW cho EmbeddingGemma, role `assistant_svc` (UC6 `feat/assistant-service`) |
 | `1732750000000-AssistantEventOrder` | 12 | `assistant.document.meta_event_id`, `visibility_event_id` (thứ tự event); quyền mặc định của schema `assistant` cho `assistant_svc` |
 | `1732800000000-AssistantLlmConfig` | 12 | Bảng `assistant.llm_config`: nhà cung cấp AI, khóa API đã mã hóa (UC6 FR-6.4, `feat/assistant-config`) |
-| `1733000000000-NotificationServiceRole` | 12 | Role `notification_svc` (NOLOGIN) chỉ có quyền trên schema `notification`, kể cả bảng thêm sau; chỉ mục `ix_processed_event_type_at` (ADR-15 bước 1, `feat/notification-service`) |
-| `1733100000000-OutboxTraceContext` | 12 | `leave.outbox.trace_context` (W3C `traceparent`, ADR-15 bước 4, `feat/tracing-otel`) |
+| `1733000000000-NotificationServiceRole` | 12 | Role `notification_svc` (NOLOGIN) chỉ có quyền trên schema `notification`, kể cả bảng thêm sau; chỉ mục `ix_processed_event_type_at` ([ADR-15](adr/ADR-15-service-extraction.md) bước 1, `feat/notification-service`) |
+| `1733100000000-OutboxTraceContext` | 12 | `leave.outbox.trace_context` (W3C `traceparent`, [ADR-15](adr/ADR-15-service-extraction.md) bước 4, `feat/tracing-otel`) |
 
 Các lệnh gồm `npm run migration:run` (dev, ts-node), `npm run migration:run:prod` (bản build, dùng trên staging),
 `npm run migration:revert` (lùi một migration). Dữ liệu mẫu được nạp bằng `npm run seed`.

@@ -36,7 +36,7 @@ Khung hỏi trợ lý nằm trên trang "Tra cứu tài liệu" (`/documents`) c
   dùng tài liệu đã ẩn (DR-06). Giả sử HR vừa đăng bản mới. Khi index xong (vài giây). Thì trích dẫn ghi phiên bản mới.
 - **AC-6.3.8** Khi câu hỏi có số điện thoại, email, số CCCD hoặc số tài khoản. Thì phần đó được thay bằng `[đã ẩn]` trước khi
   gửi nhà cung cấp AI, và giao diện báo "Đã ẩn thông tin cá nhân trước khi gửi"; ngày tháng, số điều khoản, số ngày phép không bị
-  che (ADR-16 mục 11, G1).
+  che ([ADR-16](../../architecture/adr/ADR-16-policy-assistant.md) mục 11, G1).
 - **AC-6.3.9** Khi câu trả lời của LLM có số điện thoại, email, dãy số dài không có trong tài liệu được trích. Thì phần đó bị che;
   số có trong tài liệu (ví dụ hotline HR) được giữ nguyên. Khi câu trả lời lặp lại system prompt, hoặc làm theo lệnh cài trong nội
   dung tài liệu. Thì API trả `fallback = true` (G2, G3).
@@ -55,7 +55,7 @@ DeepSeek. Cách làm và cách thêm nhà cung cấp mới được mô tả ở
 - **AC-6.4.3** Khi ADMIN lưu cấu hình. Thì câu hỏi kế tiếp của nhân viên dùng nhà cung cấp và model mới, không cần deploy hay khởi
   động lại; hệ thống ghi audit `ASSISTANT_CONFIG_UPDATE` ghi nhà cung cấp, model cũ và mới, 4 ký tự cuối của khóa.
 - **AC-6.4.4** Khi ADMIN xem lại trang cấu hình, gọi `GET` cấu hình, hoặc đọc audit, log. Thì ADMIN không bao giờ thấy khóa đầy đủ mà chỉ thấy 4 ký
-  tự cuối. Trong database, khóa ở dạng mã hóa (ADR-08).
+  tự cuối. Trong database, khóa ở dạng mã hóa ([ADR-08](../../architecture/adr/ADR-08-field-encryption.md)).
 - **AC-6.4.5** Khi ADMIN đổi sang nhà cung cấp khác. Thì ADMIN phải nhập khóa mới mới lưu được (400 `fields.apiKey`). Nếu giữ nguyên nhà cung
   cấp và chỉ đổi model thì không cần nhập lại khóa.
 - **AC-6.4.6** Khi người không phải ADMIN (kể cả HR) gọi API cấu hình. Thì API trả 403. Khi client gửi `version` cũ thì API trả 409.
@@ -73,7 +73,7 @@ Lịch làm bám theo [kế hoạch hoàn thành từng chức năng](../../prog
 
 | Việc | Tiêu chí | Người | Nhánh | Tuần |
 |---|---|---|---|---|
-| ADR-16 và sửa tài liệu UC6 sau khi thu gọn | AC-6.3.5 | TV1 | `docs/adr-16-policy-assistant` | 12 |
+| [ADR-16](../../architecture/adr/ADR-16-policy-assistant.md) và sửa tài liệu UC6 sau khi thu gọn | AC-6.3.5 | TV1 | `docs/adr-16-policy-assistant` | 12 |
 | Event tài liệu qua outbox chung, lệnh đồng bộ lần đầu (UC5 13.2) | AC-5.4.1 → AC-5.4.4 | TV1 | `feat/assistant-service` (bước đầu) | 12 |
 | `services/assistant`: nhận event, trích văn bản, chia đoạn, index full-text và vector | AC-6.3.7 | TV1 | `feat/assistant-service` | 12 |
 | API hỏi đáp, adapter `openai-compatible` (DeepSeek), trích dẫn, fallback, giới hạn tần suất, khung trợ lý trên `/documents` | AC-6.3.1 → AC-6.3.4, AC-6.3.6 | TV1 | `feat/policy-assistant` | 12 |

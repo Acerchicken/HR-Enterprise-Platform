@@ -50,7 +50,7 @@ Script đo, không phải tính năng. Nhánh `test/audit-volume`:
 
 Sửa [doi-chieu-yeu-cau-mon-hoc.md](../../defense/doi-chieu-yeu-cau-mon-hoc.md) theo hiện trạng:
 
-- App Runner → ECS Fargate + ALB sau CloudFront (ADR-19) ở mục 2.2, 3.2 (P3 IaC), 4.1, câu 4, 6, 7, 8, 10, 11.
+- App Runner → ECS Fargate + ALB sau CloudFront ([ADR-19](../../architecture/adr/ADR-19-api-compute-ecs-alb.md)) ở mục 2.2, 3.2 (P3 IaC), 4.1, câu 4, 6, 7, 8, 10, 11.
 - Trạng thái ❌/🟡 → ✅ chỗ nào đã có bằng chứng (staging, MFA, dashboard, chi phí, load test, diễn tập, N7b); giữ 🟡 và ghi thật
   chỗ nào chưa.
 - Câu 3, 6, 11, 12: thay "*(cần đo)*" bằng số đo có link biên bản.

@@ -18,7 +18,7 @@
 | Knowledge | Policy documents · Self-service search · AI assistant (tuần 12) |
 | Platform | Identity & access · Audit · Notification |
 
-Một capability không đồng nghĩa với một microservice: các capability trên được hiện thực thành module trong cùng một deployment unit (ADR-01).
+Một capability không đồng nghĩa với một microservice: các capability trên được hiện thực thành module trong cùng một deployment unit ([ADR-01](../../architecture/adr/ADR-01-modular-monolith.md)).
 
 ## 2. Application components
 

@@ -7,7 +7,7 @@
 | Thời điểm | Tuần 4 (28/9 – 5/10/2026) |
 | Người viết | Nhóm |
 | Góc nhìn | Nghiệp vụ |
-| ADR liên quan | ADR-12 |
+| ADR liên quan | [ADR-12](ADR-12-cloud-provider.md) |
 | Nguồn gốc | Mục quyết định trong [kế hoạch tổng](../../progress/ke-hoach-tong.md) |
 
 ## Lịch sử thay đổi

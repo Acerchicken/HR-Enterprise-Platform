@@ -46,7 +46,7 @@
 - **AC-5.2.4** Giả sử nhân viên vừa chuyển khỏi phòng ban P (điều chuyển đã có hiệu lực, UC2 FR-2.7). Khi nhân viên tải ngay tài liệu
   của P. Thì API trả 404 (DR-06). Nếu điều chuyển còn `SCHEDULED` thì quyền chưa đổi.
 - **AC-5.2.8** Giả sử tài liệu chỉ có phạm vi vai trò `MANAGER`. Khi người là trưởng đơn vị nhưng không có cấp dưới trực tiếp
-  mở. Thì API trả 404; khi người đó được gán cấp dưới trực tiếp thì request kế tiếp thấy tài liệu (ADR-10).
+  mở. Thì API trả 404; khi người đó được gán cấp dưới trực tiếp thì request kế tiếp thấy tài liệu ([ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md)).
 - **AC-5.2.9** Khi tài khoản không gắn hồ sơ (chỉ có vai trò ADMIN hoặc HR, UC8) mở danh sách. Thì danh sách rỗng, kể cả với tài
   liệu có phạm vi vai trò của họ; trang quản lý của HR vẫn dùng được.
 - **AC-5.2.5** Khi HR ẩn tài liệu. Thì mọi nhân viên nhận 404; HR vẫn thấy ở trang quản lý; sau khi khôi phục, nhân viên xem lại được (DR-05).
@@ -83,7 +83,7 @@ yêu cầu tìm kiếm.
 ## 3. Yêu cầu phi chức năng liên quan
 
 NFR-5.16 (mã hóa file khi lưu); NFR-5.19 (bucket chặn public); NFR-5.23 (kiểm loại file theo nội dung); NFR-3.4 (storage lỗi
-không ảnh hưởng chức năng khác). Băng thông tải xuống qua API (đánh đổi của ADR-13) được đo trong load test tuần 11.
+không ảnh hưởng chức năng khác). Băng thông tải xuống qua API (đánh đổi của [ADR-13](../../architecture/adr/ADR-13-document-storage.md)) được đo trong load test tuần 11.
 
 ## 4. Việc còn lại
 
@@ -96,4 +96,4 @@ Lịch làm bám theo [kế hoạch hoàn thành từng chức năng](../../prog
 | Event tài liệu qua outbox, lệnh đồng bộ lần đầu (D1) | AC-5.4.1 → AC-5.4.4 | TV1 | `feat/assistant-service` (bước đầu) | 12 |
 | Bucket tài liệu, `STORAGE_*` cho staging; đổi SSE-S3 sang KMS, bỏ `GET`/`HEAD` khỏi CORS | AC-5.1.7 trên staging, NFR-5.16 | TV3 | `infra/documents-email` (đã merge #70); KMS và CORS sửa 2/12 (L1) | 10 (code), 13 (KMS, chờ apply) |
 | Chạy ca kiểm thử UC5 trên staging | Mọi AC-5.x | TV4 | `docs/test-report-uc2-uc5-uc7` | 12 |
-| Dọn phiên bản `PENDING` bỏ dở | – | – | – | Không làm, đánh đổi ghi ở ADR-13 |
+| Dọn phiên bản `PENDING` bỏ dở | – | – | – | Không làm, đánh đổi ghi ở [ADR-13](../../architecture/adr/ADR-13-document-storage.md) |

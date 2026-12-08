@@ -11,7 +11,7 @@
 | Web | Đang làm (nhánh `feat/document-ui`) |
 | Database | Schema `document` (`document`, `document_scope`, `document_version`); migration `1731300000000-Documents` |
 | Dịch vụ ngoài | Object storage: S3Mock (local), S3 (staging) |
-| Queue (sau ADR-15) | Event `document.*` qua outbox chung cho assistant service của UC6 (spec 13.2, ADR-16, `feat/assistant-service`); lần đầu chạy `npm run assistant:sync` |
+| Queue (sau [ADR-15](../../architecture/adr/ADR-15-service-extraction.md)) | Event `document.*` qua outbox chung cho assistant service của UC6 (spec 13.2, [ADR-16](../../architecture/adr/ADR-16-policy-assistant.md), `feat/assistant-service`); lần đầu chạy `npm run assistant:sync` |
 
 ## 2. Biến môi trường
 
@@ -33,7 +33,7 @@
 Các điểm từng lệch giữa Terraform và yêu cầu (đã hoàn tất xử lý & `apply` 2/12):
 
 - Về mã hóa, từ 2/12 bucket dùng SSE-KMS (`aws:kms` với `aws_kms_key.main`, `bucket_key_enabled = true`, L1, NFR-5.16); đã `apply` và xác minh `head-object` trả `ServerSideEncryption: aws:kms`. Quyền `kms:GenerateDataKey`, `kms:Decrypt` cho role task API, worker, assistant đã có.
-- CORS chỉ cho phép `PUT` từ domain CloudFront (ADR-13; tải xuống đi qua API) — đã `apply` 2/12.
+- CORS chỉ cho phép `PUT` từ domain CloudFront ([ADR-13](../../architecture/adr/ADR-13-document-storage.md); tải xuống đi qua API) — đã `apply` 2/12.
 - `force_destroy = true` xóa cả file khi `terraform destroy`; điều này chấp nhận được cho staging, và nhóm ghi rõ để không mang lên môi trường thật.
 - Bucket file hồ sơ (`PROFILE_STORAGE_BUCKET`, UC1; F3) và queue `assistant.document` / `SQS_ASSISTANT_QUEUE_URL` (F4) đã bổ sung và `apply` đủ trên staging.
 
@@ -65,4 +65,4 @@ Các điểm từng lệch giữa Terraform và yêu cầu (đã hoàn tất x�
 ## 7. Còn thiếu
 
 - Bucket tài liệu đã `apply` SSE-KMS và CORS chỉ `PUT` (2/12, L1); tiếp tục xác minh luồng upload/download thực tế qua API/Web trên staging trong M3.
-- Hệ thống không dọn phiên bản `PENDING` bỏ dở (đánh đổi ADR-13); nhóm có thể đặt lifecycle rule xóa object chưa xác nhận sau 1 ngày.
+- Hệ thống không dọn phiên bản `PENDING` bỏ dở (đánh đổi [ADR-13](../../architecture/adr/ADR-13-document-storage.md)); nhóm có thể đặt lifecycle rule xóa object chưa xác nhận sau 1 ngày.

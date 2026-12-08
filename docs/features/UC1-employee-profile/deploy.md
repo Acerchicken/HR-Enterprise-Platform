@@ -54,7 +54,7 @@
 
 ## 6. Rollback và sự cố
 
-- **Khóa mã hóa:** không được đổi `FIELD_ENCRYPTION_KEY` khi chưa có quy trình xoay khóa (ADR-08). Nếu đổi khóa thì dữ liệu cũ không
+- **Khóa mã hóa:** không được đổi `FIELD_ENCRYPTION_KEY` khi chưa có quy trình xoay khóa ([ADR-08](../../architecture/adr/ADR-08-field-encryption.md)). Nếu đổi khóa thì dữ liệu cũ không
   giải mã được. Việc rollback image không đụng tới khóa.
 - **Dữ liệu:** rollback image không xóa hồ sơ đã tạo. Rollback qua migration `ProfileFiles`, `ProfileChangeRequests` sẽ xóa
   bảng mục, yêu cầu, file, nên chỉ làm khi chưa có dữ liệu thật; nếu đã có dữ liệu thì giữ schema và chỉ rollback image.

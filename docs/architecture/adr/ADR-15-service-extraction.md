@@ -7,8 +7,8 @@
 | Thời điểm | Tuần 11 (16/11 – 23/11/2026) |
 | Người viết | TV1 (Dương) |
 | Góc nhìn | Cả hai |
-| ADR liên quan | ADR-01, ADR-03, ADR-06, ADR-07, ADR-09, ADR-12, ADR-13, ADR-16 |
-| Yêu cầu liên quan | FR-6.3, AC-6.3.2, AC-6.3.4, AC-6.3.7, NFR-3.5 (SRS). FR-6.2 đã bỏ ngày 22/11/2026 |
+| ADR liên quan | [ADR-01](ADR-01-modular-monolith.md), [ADR-03](ADR-03-sync-workflow-async-notification.md), [ADR-06](ADR-06-availability-50-rps.md), [ADR-07](ADR-07-no-redis.md), [ADR-09](ADR-09-append-only-audit.md), [ADR-12](ADR-12-cloud-provider.md), [ADR-13](ADR-13-document-storage.md), [ADR-16](ADR-16-policy-assistant.md) |
+| Yêu cầu liên quan | FR-6.3, AC-6.3.2, AC-6.3.4, AC-6.3.7, NFR-3.5 ([SRS](../../requirements/SRS.md)). FR-6.2 đã bỏ ngày 22/11/2026 |
 
 ## Lịch sử thay đổi
 
@@ -36,11 +36,11 @@
 **Bối cảnh:**
 
 - Nhóm muốn trình diễn thêm kỹ thuật của hệ thống phân tán (service độc lập, event, tracing) để bảo vệ đồ án.
-- ADR-01 chọn modular monolith và ghi sẵn điều kiện xem lại: "Ứng viên tách đầu tiên: Notification và AI assistant".
-- Thời gian còn lại ngắn: feature freeze 2/12/2026, UC2 → UC7 chưa xong, chỉ TV1 code (ADR-11).
-- Duyệt đơn phải cập nhật đơn, số dư, lịch sử và audit trong **một transaction** (ADR-01, ADR-09). Audit được ghi đồng bộ
+- [ADR-01](ADR-01-modular-monolith.md) chọn modular monolith và ghi sẵn điều kiện xem lại: "Ứng viên tách đầu tiên: Notification và AI assistant".
+- Thời gian còn lại ngắn: feature freeze 2/12/2026, UC2 → UC7 chưa xong, chỉ TV1 code ([ADR-11](ADR-11-role-adjustment.md)).
+- Duyệt đơn phải cập nhật đơn, số dư, lịch sử và audit trong **một transaction** ([ADR-01](ADR-01-modular-monolith.md), [ADR-09](ADR-09-append-only-audit.md)). Audit được ghi đồng bộ
   trong transaction của mọi module có thao tác ghi.
-- Ngân sách AWS: dự toán 56,80 USD/tháng khi chạy 24/7, hạn mức thẻ 60 USD (ADR-12).
+- Ngân sách AWS: dự toán 56,80 USD/tháng khi chạy 24/7, hạn mức thẻ 60 USD ([ADR-12](ADR-12-cloud-provider.md)).
 - Hiện trạng: đã có transactional outbox (`leave.outbox`), driver RabbitMQ/SQS (`src/messaging/`), worker gửi email chạy
   process riêng. Nhưng worker dùng chung image và DB user với API, import `EmployeeService` và đọc thẳng bảng `iam.*` để lấy
   email người nhận, nên chưa phải service độc lập.
@@ -62,10 +62,10 @@
 | Có kỹ thuật phân tán để trình diễn (event, tracing, gateway) | 2 | 5 | 5 |
 | Chi phí AWS trong hạn mức 60 USD | 5 | 4 | 1 |
 | Rủi ro hỏng tính năng đã chạy (UC1) | 5 | 4 | 1 |
-| Nhất quán với ADR đã chấp nhận (ADR-01, 06, 07, 12) | 5 | 4 | 1 |
+| Nhất quán với ADR đã chấp nhận ([ADR-01](ADR-01-modular-monolith.md), 06, 07, 12) | 5 | 4 | 1 |
 
 **Giải pháp được chọn:** B. Có service tách thật để trình diễn mà không đụng transaction của luồng nghiệp vụ lõi. Đây là
-bước "kích hoạt điều kiện xem lại" của ADR-01, không thay thế ADR-01: phần lõi vẫn là modular monolith.
+bước "kích hoạt điều kiện xem lại" của [ADR-01](ADR-01-modular-monolith.md), không thay thế ADR-01: phần lõi vẫn là modular monolith.
 
 Cụ thể:
 
@@ -73,7 +73,7 @@ Cụ thể:
    - Code ở `services/notification/`, `package.json` và Dockerfile riêng, không import code trong `backend/`.
    - Không đọc dữ liệu của module khác. API ghi sẵn thông tin người nhận vào payload lúc ghi outbox (event-carried state
      transfer): `recipientEmail`, `recipientName`; event gộp cho HR mang danh sách email HR. Chỉ gửi email và tên, không
-     gửi trường nhạy cảm (ADR-08).
+     gửi trường nhạy cảm ([ADR-08](ADR-08-field-encryption.md)).
    - DB user `notification_svc` chỉ có quyền trên schema `notification`.
 2. **Assistant service** (UC6 FR-6.3; trước 23/11 là search service cho cả FR-6.2)
    - Module document phát event qua `document.outbox` (quy tắc 3 của [event-contract](../event-contract.md)): phiên bản
@@ -82,7 +82,7 @@ Cụ thể:
      (pgvector) vào schema `assistant` (PostgreSQL, không thêm OpenSearch; chi tiết ở [ADR-16](ADR-16-policy-assistant.md)).
      DB user `assistant_svc` chỉ có quyền trên schema `assistant`.
    - Khi hỏi, API (vai trò BFF) tính phạm vi hiện tại của người dùng rồi gọi nội bộ assistant service kèm phạm vi đó. Assistant
-     service lọc theo phạm vi trong truy vấn (ADR-13) trước khi gửi đoạn văn bản cho LLM. Nhờ vậy đổi đơn vị có hiệu lực ngay
+     service lọc theo phạm vi trong truy vấn ([ADR-13](ADR-13-document-storage.md)) trước khi gửi đoạn văn bản cho LLM. Nhờ vậy đổi đơn vị có hiệu lực ngay
      (AC-6.3.7, DR-06) và tài liệu ngoài phạm vi không lộ (AC-6.3.2, DR-08). Service không giữ bản sao đơn vị của nhân viên.
    - Lời gọi LLM có timeout 10 giây; nếu lỗi thì service trả danh sách tài liệu (AC-6.3.4).
 3. **Fan-out event:** một event đến nhiều queue. Local: thêm queue `assistant.document` bind vào exchange `hr.events` có sẵn.
@@ -92,7 +92,7 @@ Cụ thể:
 5. **Giữ nguyên trong monolith:** identity, employee, organization, leave, document, audit. Một database PostgreSQL (RDS)
    duy nhất; mỗi service có schema và DB user riêng (database-per-service ở mức logic).
 
-**Không làm:** Kubernetes/EKS (ADR-06), Kafka/MSK (ADR-03), Redis (ADR-07), Amazon MQ, service mesh, mỗi service một RDS,
+**Không làm:** Kubernetes/EKS ([ADR-06](ADR-06-availability-50-rps.md)), Kafka/MSK ([ADR-03](ADR-03-sync-workflow-async-notification.md)), Redis ([ADR-07](ADR-07-no-redis.md)), Amazon MQ, service mesh, mỗi service một RDS,
 tách audit/employee/leave.
 
 **Trade-off:**
@@ -108,11 +108,11 @@ tách audit/employee/leave.
 
 - `services/notification` và `services/assistant` không import file nào trong `backend/` (kiểm tra trong CI).
 - DB user `notification_svc`, `assistant_svc` truy vấn schema khác bị PostgreSQL từ chối.
-- Khi tắt notification service, thao tác duyệt đơn vẫn thành công; khi bật lại thì email được gửi bù (giữ tiêu chí ADR-03).
+- Khi tắt notification service, thao tác duyệt đơn vẫn thành công; khi bật lại thì email được gửi bù (giữ tiêu chí [ADR-03](ADR-03-sync-workflow-async-notification.md)).
 - Khi upload một tài liệu, cùng một event `DocumentPublished` đến cả hai queue; assistant service cập nhật index, notification
   service nhận và bỏ qua (không gửi email, UC5 D2); hai service không gọi nhau.
 - Một trace trên Jaeger (local) và X-Ray (staging) đi từ request duyệt đơn qua outbox, queue tới notification service.
 - AC-6.3.2 và AC-6.3.7 đạt khi câu hỏi đi qua assistant service.
 
-**Khi nào xem lại:** khi một module trong lõi cần scale hoặc release độc lập; chi phí thực tế vượt ngân sách ADR-12; hoặc nhiều
-consumer cần đọc lại lịch sử event (cân nhắc event stream theo ADR-03).
+**Khi nào xem lại:** khi một module trong lõi cần scale hoặc release độc lập; chi phí thực tế vượt ngân sách [ADR-12](ADR-12-cloud-provider.md); hoặc nhiều
+consumer cần đọc lại lịch sử event (cân nhắc event stream theo [ADR-03](ADR-03-sync-workflow-async-notification.md)).

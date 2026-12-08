@@ -2,7 +2,7 @@
 
 **Người rà soát:** TV2 (Thanh)
 **Ngày:** 17/11/2026
-**Phạm vi đối chiếu:** ADR-14 (#83), thay đổi toàn vẹn hồ sơ và tổ chức (#84), yêu cầu cập nhật hồ sơ (#86). Các PR trên đã merge; nội dung dưới đây chốt nghiệp vụ và ghi rõ phần cần TV1 xử lý ở PR tiếp theo.
+**Phạm vi đối chiếu:** [ADR-14](../architecture/adr/ADR-14-org-unit-types.md) (#83), thay đổi toàn vẹn hồ sơ và tổ chức (#84), yêu cầu cập nhật hồ sơ (#86). Các PR trên đã merge; nội dung dưới đây chốt nghiệp vụ và ghi rõ phần cần TV1 xử lý ở PR tiếp theo.
 
 ## Quyết định
 
@@ -23,11 +23,11 @@
 | Phòng (`DEPARTMENT`) | Trưởng phòng | 3 |
 | Nhóm (`TEAM`) | Trưởng nhóm | 0 |
 
-Người đứng đầu, người phụ trách (`acting`) và phó phải là nhân viên đang làm việc, thuộc chính đơn vị hoặc một đơn vị cha của đơn vị đó; cho phép kiêm nhiệm từ cấp cha xuống cấp con. `acting` chỉ đổi cách hiển thị chức danh, không đổi quyền. Quy tắc cha-con của loại đơn vị làm theo ADR-14. CEO là người duy nhất không có `managerId`; đơn nghỉ của CEO do HR xử lý theo UC4 E8.
+Người đứng đầu, người phụ trách (`acting`) và phó phải là nhân viên đang làm việc, thuộc chính đơn vị hoặc một đơn vị cha của đơn vị đó; cho phép kiêm nhiệm từ cấp cha xuống cấp con. `acting` chỉ đổi cách hiển thị chức danh, không đổi quyền. Quy tắc cha-con của loại đơn vị làm theo [ADR-14](../architecture/adr/ADR-14-org-unit-types.md). CEO là người duy nhất không có `managerId`; đơn nghỉ của CEO do HR xử lý theo UC4 E8.
 
-**Đối chiếu code/tài liệu:** ADR-14 (#83) mô tả các quy tắc trên nhưng vẫn ghi trạng thái “Đề xuất”; PR #83 nêu phần code loại đơn vị thuộc việc sau. Code #84 mới kiểm tra `headEmployeeId` là nhân viên đang làm việc; chưa enforce loại đơn vị, quan hệ đơn vị cha-con, quy tắc trưởng/phó/kiêm nhiệm và số phó tối đa. `managerId` được kiểm tra theo ngoại lệ CEO, tình trạng quản lý và vòng lặp; đây là trường riêng với `headEmployeeId`.
+**Đối chiếu code/tài liệu:** [ADR-14](../architecture/adr/ADR-14-org-unit-types.md) (#83) mô tả các quy tắc trên nhưng vẫn ghi trạng thái “Đề xuất”; PR #83 nêu phần code loại đơn vị thuộc việc sau. Code #84 mới kiểm tra `headEmployeeId` là nhân viên đang làm việc; chưa enforce loại đơn vị, quan hệ đơn vị cha-con, quy tắc trưởng/phó/kiêm nhiệm và số phó tối đa. `managerId` được kiểm tra theo ngoại lệ CEO, tình trạng quản lý và vòng lặp; đây là trường riêng với `headEmployeeId`.
 
-**Việc TV1 cần làm ở PR mới:** Sau khi nghiệp vụ này được chấp nhận, TV1 chuyển ADR-14 sang trạng thái đã chấp nhận và triển khai/kiểm thử các quy tắc loại đơn vị, trưởng/phó, `acting`, kiêm nhiệm và giới hạn số phó. TV1 bổ sung kiểm tra `headEmployeeId` phải thuộc đơn vị đó hoặc đơn vị cha, ngoài điều kiện đang làm việc. `managerId` được giữ làm nguồn chuẩn cho quản lý trực tiếp và duyệt đơn.
+**Việc TV1 cần làm ở PR mới:** Sau khi nghiệp vụ này được chấp nhận, TV1 chuyển [ADR-14](../architecture/adr/ADR-14-org-unit-types.md) sang trạng thái đã chấp nhận và triển khai/kiểm thử các quy tắc loại đơn vị, trưởng/phó, `acting`, kiêm nhiệm và giới hạn số phó. TV1 bổ sung kiểm tra `headEmployeeId` phải thuộc đơn vị đó hoặc đơn vị cha, ngoài điều kiện đang làm việc. `managerId` được giữ làm nguồn chuẩn cho quản lý trực tiếp và duyệt đơn.
 
 ### 3. Nội dung audit theo nhóm trường
 
@@ -39,7 +39,7 @@ Người đứng đầu, người phụ trách (`acting`) và phó phải là nh
 
 ### 4. Thời gian lưu audit
 
-**Quyết định:** Chọn **5 năm kể từ lúc ghi** làm thời hạn lưu audit nội bộ, theo BR-13 và quyết định đã ghi tại BRD mục 15. Đây là mốc chính sách nội bộ, không khẳng định là thời hạn luật định. HR/pháp chế phải xác nhận trước production; nếu quy định bắt buộc hoặc legal hold yêu cầu lâu hơn thì áp dụng thời hạn dài hơn và tạm dừng hủy.
+**Quyết định:** Chọn **5 năm kể từ lúc ghi** làm thời hạn lưu audit nội bộ, theo BR-13 và quyết định đã ghi tại [BRD mục 15](BRD.md#15-vấn-đề-còn-mở-và-quyết-định-đã-chốt). Đây là mốc chính sách nội bộ, không khẳng định là thời hạn luật định. HR/pháp chế phải xác nhận trước production; nếu quy định bắt buộc hoặc legal hold yêu cầu lâu hơn thì áp dụng thời hạn dài hơn và tạm dừng hủy.
 
 **Đối chiếu tài liệu/code:** NFR-6.3 trong SRS hiện ghi tối thiểu 2 năm và mục câu hỏi chờ chốt cũng ghi 2 năm, mâu thuẫn BR-13. Code audit append-only không cho ứng dụng sửa/xóa nhưng chưa có cơ chế archive hoặc xử lý hết hạn.
 
@@ -67,7 +67,7 @@ Yêu cầu chỉ ở trạng thái chờ, và dữ liệu hồ sơ không đổi
 
 ## Tóm tắt phần cần TV1 theo dõi
 
-1. ADR-14 được chuyển từ “Đề xuất” sang “Đã chấp nhận” sau khi quyết định được duyệt; TV1 triển khai luật trưởng/phó theo loại đơn vị và quan hệ cha-con.
+1. [ADR-14](../architecture/adr/ADR-14-org-unit-types.md) được chuyển từ “Đề xuất” sang “Đã chấp nhận” sau khi quyết định được duyệt; TV1 triển khai luật trưởng/phó theo loại đơn vị và quan hệ cha-con.
 2. Audit không lưu giá trị `employeeCode`; chỉ ghi tên trường và giá trị che.
 3. SRS NFR-6.3 được đồng bộ thành 5 năm theo BR-13; nhóm lập phương án retention trước production.
 4. Tham chiếu hạn HR xử lý được chuẩn hóa về FR-1.9/AC-1.9.13; TV1 xác minh lịch ngày làm việc.
@@ -76,10 +76,10 @@ Yêu cầu chỉ ở trạng thái chờ, và dữ liệu hồ sơ không đổi
 
 | # | Việc | Tình trạng |
 |---|---|---|
-| 1 | ADR-14 chấp nhận; luật loại đơn vị, trưởng/phó, `acting`, kiêm nhiệm, số phó tối đa | ✅ ADR-14 đã chấp nhận (PR #83). Code UC2 kiểm loại cha con (`unit-rules.ts`), số phó tối đa theo loại (`UNIT_LABEL.maxDeputies`), trưởng/phó phải thuộc chính đơn vị hoặc đơn vị cha (`OrganizationService`, AC-2.4.7, AC-2.9.1) |
+| 1 | [ADR-14](../architecture/adr/ADR-14-org-unit-types.md) chấp nhận; luật loại đơn vị, trưởng/phó, `acting`, kiêm nhiệm, số phó tối đa | ✅ ADR-14 đã chấp nhận (PR #83). Code UC2 kiểm loại cha con (`unit-rules.ts`), số phó tối đa theo loại (`UNIT_LABEL.maxDeputies`), trưởng/phó phải thuộc chính đơn vị hoặc đơn vị cha (`OrganizationService`, AC-2.4.7, AC-2.9.1) |
 | 2 | Không lưu giá trị `employeeCode` trong audit | ✅ `employee-audit.ts`: chỉ năm trường tổ chức giữ giá trị, `employeeCode` ghi `***` |
 | 3 | SRS NFR-6.3 = 5 năm | ✅ SRS 1.7 (22/11/2026). Quy trình archive/hủy hết hạn vẫn chưa có (làm trước production) |
-| 4 | Hạn HR xử lý tham chiếu FR-1.9/AC-1.9.13; lịch ngày làm việc | 🟡 Tham chiếu đã đúng. Hàm `workdaysBetween` (`profile-change.service.ts`) mới **bỏ cuối tuần, chưa bỏ ngày lễ**; cần TV2 chốt có trừ ngày lễ không (BRD mục 15, vấn đề còn mở) |
+| 4 | Hạn HR xử lý tham chiếu FR-1.9/AC-1.9.13; lịch ngày làm việc | 🟡 Tham chiếu đã đúng. Hàm `workdaysBetween` (`profile-change.service.ts`) mới **bỏ cuối tuần, chưa bỏ ngày lễ**; cần TV2 chốt có trừ ngày lễ không ([BRD mục 15](BRD.md#15-vấn-đề-còn-mở-và-quyết-định-đã-chốt), vấn đề còn mở) |
 
 ## Tài liệu đối chiếu
 

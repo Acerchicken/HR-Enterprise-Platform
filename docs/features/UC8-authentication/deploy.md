@@ -39,7 +39,7 @@ trên staging là phần việc của TV3 (mục 3).
 
 | Môi trường | Tài nguyên | File |
 |---|---|---|
-| Local | Realm `hr`: bỏ realm role `manager` (ADR-18), client `hr-api-admin` (service account có `manage-users`, `view-users`, `view-realm` của `realm-management`), SMTP Mailpit, `resetPasswordAllowed`, event đăng nhập; `passwordPolicy`, `failureFactor: 5`, `waitIncrementSeconds: 900`, `ssoSessionMaxLifespan: 36000` (đã xong ở `infra/idp-hardening`); **Conditional OTP cho `hr`, `admin`** qua luồng `browser-conditional-otp` (đã xong ở `infra/idp-mfa`, N8) | `keycloak/realm-hr.json` |
+| Local | Realm `hr`: bỏ realm role `manager` ([ADR-18](../../architecture/adr/ADR-18-authorization.md)), client `hr-api-admin` (service account có `manage-users`, `view-users`, `view-realm` của `realm-management`), SMTP Mailpit, `resetPasswordAllowed`, event đăng nhập; `passwordPolicy`, `failureFactor: 5`, `waitIncrementSeconds: 900`, `ssoSessionMaxLifespan: 36000` (đã xong ở `infra/idp-hardening`); **Conditional OTP cho `hr`, `admin`** qua luồng `browser-conditional-otp` (đã xong ở `infra/idp-mfa`, N8) | `keycloak/realm-hr.json` |
 | Local | Worker đặt `IDP_ADMIN_DRIVER=keycloak` và biến Keycloak | `docker-compose.yml` |
 | Staging | User pool: `user_pool_tier = "ESSENTIALS"`, `allow_admin_create_user_only = true`, `require_uppercase = true`, `mfa_configuration = "ON"` + `software_token_mfa_configuration`, `account_recovery_setting` (`verified_email`), `email_configuration` qua SES, `temporary_password_validity_days = 7` (đã cấu hình trong `infra/idp-hardening`) | `infra/staging/cognito.tf` |
 | Staging | App client: `callback_urls` thêm `/callback` (localhost và CloudFront), `explicit_auth_flows = ["ALLOW_REFRESH_TOKEN_AUTH"]`, token 15 phút / refresh 10 giờ (`token_validity_units`) (đã cấu hình trong `infra/idp-hardening`) | `infra/staging/cognito.tf` |
@@ -54,7 +54,7 @@ trên staging là phần việc của TV3 (mục 3).
   `ACTIVE`. Sau khi bỏ đọc vai trò từ token, ai đang có quyền HR, ADMIN chỉ nhờ nhóm trên IdP sẽ mất quyền. Vì vậy, trước khi deploy
   `feat/uc8-roles-from-db`, người deploy cần đối chiếu nhóm `hr`, `admin` trên IdP với `iam.role_assignment` và thêm dòng còn thiếu (seed đã có 4
   tài khoản demo).
-- **ADMIN đầu tiên** (môi trường mới, ADR-18): người deploy chạy `npm run grant-admin -- <email công ty>` (local) hoặc
+- **ADMIN đầu tiên** (môi trường mới, [ADR-18](../../architecture/adr/ADR-18-authorization.md)): người deploy chạy `npm run grant-admin -- <email công ty>` (local) hoặc
   `node dist/database/grant-admin.js <email>` bằng task ECS một lần (staging; không dùng exec vào container,
   lệnh nằm ở [staging-readiness mục 5](../../cloud/staging-readiness.md#5-lệnh-chạy-một-lần-trên-staging)). Người được cấp phải có hồ sơ chưa nghỉ việc. Seed local đã
   có sẵn `admin@hr.local`.
@@ -88,7 +88,7 @@ trên staging là phần việc của TV3 (mục 3).
   đó thì Terraform sẽ tạo lại pool và mất mọi tài khoản, TOTP đã đăng ký.
 - Khi consumer `identity-sync` lỗi, hồ sơ vẫn được lưu và việc đăng nhập của người cũ không bị ảnh hưởng; message nằm trong DLQ, và sau khi sửa xong thì người vận hành chuyển
   message lại về queue (redrive).
-- Khi IdP ngừng, người dùng không đăng nhập mới được, nhưng phiên còn hạn vẫn dùng được (JWKS được cache, SRS mục 6.14).
+- Khi IdP ngừng, người dùng không đăng nhập mới được, nhưng phiên còn hạn vẫn dùng được (JWKS được cache, [SRS mục 6.14](../../requirements/SRS.md#614-kịch-bản-lỗi-và-cách-chịu-lỗi)).
 
 ## 7. Còn thiếu
 

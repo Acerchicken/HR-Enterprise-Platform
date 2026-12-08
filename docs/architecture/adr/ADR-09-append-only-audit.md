@@ -7,7 +7,7 @@
 | Thời điểm | Tuần 7 (19/10 – 26/10/2026) |
 | Người viết | TV1 (Dương) |
 | Góc nhìn | Phần mềm |
-| ADR liên quan | ADR-08 |
+| ADR liên quan | [ADR-08](ADR-08-field-encryption.md) |
 | Nguồn gốc | Mục quyết định trong [tuần 7](../../progress/tuan-07/README.md) |
 
 ## Lịch sử thay đổi

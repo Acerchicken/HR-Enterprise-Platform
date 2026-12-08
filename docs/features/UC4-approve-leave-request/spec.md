@@ -5,8 +5,8 @@
 | Mục tiêu kinh doanh | MT-2 (duyệt đơn nghỉ dưới 1 ngày làm việc), MT-3 (lượt duyệt có audit) |
 | Tác nhân chính | Quản lý trực tiếp (duyệt, từ chối); HR (duyệt thêm loại phép cần HR duyệt, BR-16; hoàn tất; duyệt đơn của CEO) |
 | Tác nhân phụ, hệ thống ngoài | Người duyệt thay (BR-06, chưa có); nhân viên (nhận email); queue và dịch vụ email |
-| Yêu cầu (SRS) | FR-4.1 → FR-4.9 |
-| Quy tắc | [BR-05 → BR-11, BR-14 → BR-19](../../business/leave-rules.md), ADR-03, ADR-09, ADR-10 |
+| Yêu cầu ([SRS mục 4.4](../../requirements/SRS.md#44-uc4--duyệt-đơn-fr-4x)) | FR-4.1 → FR-4.9 |
+| Quy tắc | [BR-05 → BR-11, BR-14 → BR-19](../../business/leave-rules.md), [ADR-03](../../architecture/adr/ADR-03-sync-workflow-async-notification.md), [ADR-09](../../architecture/adr/ADR-09-append-only-audit.md), [ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md) |
 | Mức ưu tiên | M (FR-4.3, FR-4.4 là S) |
 | Trạng thái | Đã có toàn bộ FR-4.1 → FR-4.9 (`feat/leave-uc3-uc4`, 21/11/2026) |
 | Phiên bản | 1.3 – 18/11/2026 (sơ đồ luồng `flows/`, hợp đồng API 9.3, thiết kế 13.4 → 13.7: xác nhận đề nghị hủy, nhắc đơn chờ, lịch lễ, quyền xử lý). 1.2 – 17/11/2026 (chốt hạn hoàn tất, hủy sau duyệt, nhắc đơn chờ; BR-08, BR-10, BR-17) |
@@ -328,7 +328,7 @@ hoặc `flows/render.ps1`. Luồng tạo, hủy đơn và cách tính số dư n
 | Người duyệt thay (A4, BR-06) | [uc4-f6.png](flows/uc4-f6.png) |
 | HR sửa lịch lễ, tính lại đơn bị ảnh hưởng (A9, BR-19) | [uc4-f7.png](flows/uc4-f7.png) |
 | Trạng thái đơn nghỉ (mục 4) | [uc4-g1.png](flows/uc4-g1.png) |
-| Ai được xử lý đơn (BR-05, BR-06, BR-16, ADR-18) | [uc4-g2.png](flows/uc4-g2.png) |
+| Ai được xử lý đơn (BR-05, BR-06, BR-16, [ADR-18](../../architecture/adr/ADR-18-authorization.md)) | [uc4-g2.png](flows/uc4-g2.png) |
 
 ### 9.3 Hợp đồng API
 
@@ -361,7 +361,7 @@ Quy ước giống [UC3 mục 9.3](../UC3-create-leave-request/spec.md#93-hợp-
 - NFR-1.2: duyệt, từ chối, hoàn tất p95 < 500 ms. NFR-1.4: email p95 < 1 phút.
 - NFR-3.4, NFR-3.5: lỗi email không ảnh hưởng quyết định; thử lại có giãn cách rồi vào DLQ.
 - NFR-6.1: 100% thao tác duyệt có audit.
-- SLI "Đơn đã nhận bị mất = 0" (SRS mục 6.13).
+- SLI "Đơn đã nhận bị mất = 0" ([SRS mục 6.13](../../requirements/SRS.md#613-mục-tiêu-dịch-vụ-sli-slo-sla)).
 
 ## 11. Kiểm thử
 
@@ -391,7 +391,7 @@ Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu nằ
 
 - **Bảng** `leave.approval_delegation`: `id`, `manager_id` (quản lý vắng), `delegate_id` (người thay), `start_date`, `end_date`
   (tính cả hai ngày), `created_by`, `created_at`, `ended_at` (HR kết thúc sớm).
-- **Ràng buộc:** `delegate_id` ≠ `manager_id`; người thay đang làm việc và đang có cấp dưới (vai trò MANAGER, ADR-10); không
+- **Ràng buộc:** `delegate_id` ≠ `manager_id`; người thay đang làm việc và đang có cấp dưới (vai trò MANAGER, [ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md)); không
   chồng lấn khoảng ngày của cùng một `manager_id` (exclusion constraint trên `daterange`). Hệ thống không cho ủy quyền nối tiếp: chỉ xét
   phân công của **quản lý trực tiếp** của chủ đơn, không xét phân công của người thay.
 - **API (chỉ HR):** `POST /leave-delegations`, `GET /leave-delegations?managerId=&activeOn=`, `POST /leave-delegations/{id}/end`.
