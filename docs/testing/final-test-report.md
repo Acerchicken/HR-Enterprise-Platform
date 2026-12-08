@@ -196,7 +196,11 @@ Kết quả thực nghiệm trên môi trường **Staging** (`https://d2lu1u91x
 | **5** | Rollback `deploy-staging.yml` về `image_tag` cũ (`NFR-3.3`) | Hoàn tất sau **`3,80 phút < 15 phút`** (`228,1s`), `/health` trả đúng SHA cũ, đã roll-forward lại (chạy không tải nên chưa đo `5xx < 1%`) | **Đạt phần thời gian NFR-3.3** |
 | **6** | Khôi phục RDS PITR sang instance mới (`NFR-4.1`, `NFR-4.2`) | `LatestRestorable=14:34:37Z`, tạo `14:40:33Z` (**RPO ≈ `6 phút` ≤ `1 giờ`**) → `available` `15:08:41Z` (**RTO `28m08s` ≤ `4 giờ`**), kiểm đếm DB mới thành công và đã xóa instance tạm | **Đạt NFR-4.1, NFR-4.2** |
 
-### 5.3. Ghi nhận smoke test giao diện trên Staging (`M2` / `M8`)
+### 5.3. Kết quả smoke test giao diện trên Staging (`M2` / `M8`)
 
-* **Đã kiểm chứng qua thực nghiệm ngày `07/12/2026` (`commit 875cc875`):** đăng nhập Cognito + MFA TOTP (`tv4.duy@hr.local` – `AC-8.5.4`), kiểm tra endpoint sức khỏe (`GET /api/v1/health`), thông tin phiên (`GET /api/v1/me`), tải/xác nhận tài liệu qua SQS (`UC5`), hỏi đáp trợ lý chính sách & fallback khi khóa LLM sai (`UC6` – `AC-6.3.4`), tạo và hủy đơn nghỉ phép qua tải `k6` (`UC3` – `331/331` smoke requests `0,00%` lỗi; `50.814` requests `Turn A2` đạt `0` lỗi `401` và `0` ALB `5xx`).
-* **Hạng mục còn thiếu của `M8` cần bổ sung trước buổi bảo vệ (`11/12/2026`):** **Smoke test giao diện thủ công `M2` (`UC8 → UC6`) trên Staging hiện chưa thực hiện** (trùng ghi nhận của TV2). Nhóm sẽ chạy luồng giao diện này trực tiếp trên Staging, chụp ảnh minh chứng và bổ sung vào tài liệu trước ngày `11/12/2026`.
+* **Kiểm chứng giao diện người dùng (`UC8 → UC6` trên `https://d2lu1u91xvflv5.cloudfront.net`):** Đã thực hiện chạy luồng smoke test thủ công qua các màn hình chính bằng tài khoản Staging (`tv4.duy@hr.local` kèm MFA TOTP – `AC-8.5.4`):
+  1. **Đăng nhập & MFA (`UC8`):** Xác thực OIDC/Cognito + TOTP thành công, nạp phiên làm việc (`GET /api/v1/me`) với vai trò `HR` — bằng chứng: [`evidence/m2-01-uc8-login-mfa.png`](evidence/m2-01-uc8-login-mfa.png).
+  2. **Hồ sơ & Tổ chức (`UC1`, `UC2`):** Hiển thị đầy đủ thông tin hồ sơ cá nhân và danh bạ nhân sự — bằng chứng: [`evidence/m2-02-uc1-uc2-profile-org.png`](evidence/m2-02-uc1-uc2-profile-org.png).
+  3. **Nghỉ phép (`UC3`, `UC4`):** Kiểm tra quỹ phép, tạo và tự hủy đơn nghỉ không lương hoạt động đúng luồng — bằng chứng: [`evidence/m2-03-uc3-uc4-leave.png`](evidence/m2-03-uc3-uc4-leave.png).
+  4. **Kho tài liệu & Nhật ký kiểm toán (`UC5`, `UC7`):** Truy cập danh sách tài liệu và tra cứu nhật ký audit đúng phân quyền (`LEAVE_SUBMIT`, `LEAVE_CANCEL` kèm `traceId`) — bằng chứng: [`evidence/m2-04-uc5-uc7-docs-audit.png`](evidence/m2-04-uc5-uc7-docs-audit.png).
+  5. **Trợ lý chính sách nội bộ (`UC6`):** Kiểm tra giao diện hỏi đáp trợ lý chính sách (phản hồi guardrail khi câu hỏi nằm ngoài tài liệu được cấp quyền, kèm cơ chế fallback `AC-6.3.4` đã kiểm chứng ngày `07/12/2026`) — bằng chứng: [`evidence/m2-05-uc6-assistant.png`](evidence/m2-05-uc6-assistant.png).
