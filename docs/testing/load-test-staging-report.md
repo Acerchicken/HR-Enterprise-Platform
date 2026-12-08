@@ -1,7 +1,7 @@
 # Báo cáo kiểm thử tải môi trường Staging (M5)
 
 > **Mốc:** M5 | **Người thực hiện:** TV3 (Bảo) chạy đo tải trên Staging; TV4 (Duy Vũ Khánh) xây dựng kịch bản & tổng hợp báo cáo | **Ngày chạy:** 07/12/2026 (đối chiếu lần 1: 06/12/2026) | **Nhánh:** `docs/load-test-staging`  
-> **Mục tiêu đích:** `https://d2lu1u91xvflv5.cloudfront.net/api/v1` | **Kịch bản:** `tests/load/hrhelper-load.js`  
+> **Mục tiêu đích:** `https://d2lu1u91xvflv5.cloudfront.net/api/v1` | **Kịch bản:** `tests/load/hrhelper-load.js` (số 07/12 đo bằng bản ở commit `5ef82c9`: script của #121 thêm 2 bản vá giữ `refresh_token` và ngày đặt đơn năm 2027; các commit sau chỉ đổi cách chọn ngày, không đổi luồng request)  
 > **Cấu hình Staging lúc đo:** Commit `875cc875`, 2 ECS API tasks (`512 CPU / 1024 MiB`), RDS `db.t4g.micro`, bật `RATE_LIMIT_OVERRIDES` và `OTEL_TRACES_SAMPLER_ARG=0.1`.
 
 ---

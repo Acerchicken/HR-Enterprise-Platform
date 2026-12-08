@@ -221,22 +221,33 @@ function buildValidWorkdays(extraHolidays = []) {
 
 const DEFAULT_WORKDAYS = buildValidWorkdays();
 
+// Lịch lễ, nghỉ bù lấy từ API (GET /leave-holidays?year=, trả mảng { date, name, kind }).
+// Dải ngày đặt đơn kéo dài 365 ngày nên có thể sang năm sau: lấy cả hai năm.
 function fetchHolidayDates(token) {
-  try {
-    const res = http.get(`${BASE_URL}/holidays`, {
-      ...authHeaders(token),
-      tags: { name: 'GET /holidays' },
-    });
-    if (res.status !== 200) return [];
-    const body = res.json();
-    const list = Array.isArray(body) ? body : (body && (body.items || body.data)) || [];
-    return list
-      .map((item) => (typeof item === 'string' ? item : item && (item.date || item.holidayDate)))
-      .filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d))
-      .map((d) => d.slice(0, 10));
-  } catch (_) {
-    return [];
+  const now = new Date();
+  const firstYear = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 30)).getUTCFullYear();
+  const dates = [];
+  for (const year of [firstYear, firstYear + 1]) {
+    try {
+      const res = http.get(`${BASE_URL}/leave-holidays?year=${year}`, {
+        ...authHeaders(token),
+        tags: { name: 'GET /leave-holidays' },
+      });
+      if (res.status !== 200) {
+        console.warn(`Không lấy được lịch lễ năm ${year} (HTTP ${res.status}), dùng danh sách dự phòng FALLBACK_HOLIDAYS`);
+        continue;
+      }
+      const body = res.json();
+      const list = Array.isArray(body) ? body : [];
+      for (const item of list) {
+        const d = typeof item === 'string' ? item : item && item.date;
+        if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d)) dates.push(d.slice(0, 10));
+      }
+    } catch (e) {
+      console.warn(`Lỗi khi lấy lịch lễ năm ${year}: ${e}; dùng danh sách dự phòng FALLBACK_HOLIDAYS`);
+    }
   }
+  return dates;
 }
 
 function pickWorkday(workdays, vuId, iter, roleIdx) {
