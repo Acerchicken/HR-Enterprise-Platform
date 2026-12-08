@@ -18,7 +18,7 @@
 
 Đây là tên đề xuất, được chốt trong PR `feat/assistant-service`, `feat/policy-assistant`, `feat/assistant-config`, rồi thêm vào
 [configuration.md](../../development/configuration.md). **API key của nhà cung cấp LLM không nằm trong biến môi trường:** ADMIN
-dán khóa trên trang "Cấu hình trợ lý", và khóa được lưu mã hóa trong `assistant.llm_config` (FR-6.4, ADR-16 mục 7).
+dán khóa trên trang "Cấu hình trợ lý", và khóa được lưu mã hóa trong `assistant.llm_config` (FR-6.4, [ADR-16](../../architecture/adr/ADR-16-policy-assistant.md) mục 7).
 
 | Biến | Nơi đọc | Local | Staging | Thiếu thì sao |
 |---|---|---|---|---|
@@ -67,7 +67,7 @@ khoảng 3–4 cent USD mỗi giờ (ước lượng, TV3 kiểm lại theo bả
 | Bật | `aws ecs update-service --cluster hr-platform-staging-cluster --service hr-platform-staging-assistant --desired-count 1` (tên service: output `assistant_service_name`; Terraform bỏ qua `desired_count` nên apply sau không tắt lại), chờ task `RUNNING` và health check đạt | Mất khoảng 1–2 phút vì nạp model embedding. Bật trước giờ demo ít nhất 5 phút |
 | Kiểm nhanh | Hỏi một câu mẫu trên `/documents`; trang `/admin/assistant` bấm "Kiểm tra kết nối" | Lúc task chưa lên, API trả `fallback = true` (E5), không lỗi 5xx |
 | Tắt | `aws ecs update-service ... --desired-count 0` ngay sau khi dùng | Index nằm trong RDS, bật lại dùng được ngay, không phải tính lại |
-| Tài liệu đăng lúc tắt | Event chờ trong SQS `assistant.document`, task bật lên thì xử lý | Queue đặt thời gian giữ message 14 ngày (tối đa của SQS); DLQ như ADR-15 |
+| Tài liệu đăng lúc tắt | Event chờ trong SQS `assistant.document`, task bật lên thì xử lý | Queue đặt thời gian giữ message 14 ngày (tối đa của SQS); DLQ như [ADR-15](../../architecture/adr/ADR-15-service-extraction.md) |
 | NAT | Staging đã có NAT instance `t4g.nano` (`network.tf`) cho subnet private: task assistant gọi ra API nhà cung cấp qua đó, không tạo thêm NAT | Tắt staging theo `infra/README.md` mục 5.3 thì dừng cả NAT instance |
 
 Nhóm không dùng auto scaling theo lịch vì lịch demo không cố định, và bật tay rẻ hơn, dễ kiểm hơn.
@@ -99,7 +99,7 @@ Nhóm không dùng auto scaling theo lịch vì lịch demo không cố định,
 - Nếu mất `ASSISTANT_CONFIG_KEY` thì không giải mã được khóa đã lưu; khi đó tạo khóa mới và ADMIN dán lại API key.
 - Để đổi model embedding, chạy `reindex-embeddings --model <id>` (trợ lý vẫn chạy bằng model cũ), đổi `ASSISTANT_EMBEDDING_MODEL`,
   deploy, kiểm câu hỏi mẫu, rồi xóa vector model cũ. Để rollback, đặt lại biến cũ trước khi xóa.
-- Nếu phần vector gây lỗi hoặc chậm, tắt nhánh vector bằng cấu hình, chỉ dùng full-text (phương án cắt của ADR-16).
+- Nếu phần vector gây lỗi hoặc chậm, tắt nhánh vector bằng cấu hình, chỉ dùng full-text (phương án cắt của [ADR-16](../../architecture/adr/ADR-16-policy-assistant.md)).
 
 ## 7. Còn thiếu
 

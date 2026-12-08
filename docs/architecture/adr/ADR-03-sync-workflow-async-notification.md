@@ -7,7 +7,7 @@
 | Thời điểm | Tuần 6 (12/10 – 19/10/2026) |
 | Người viết | TV1 (Dương) |
 | Góc nhìn | Cả hai |
-| ADR liên quan | ADR-01, ADR-12 |
+| ADR liên quan | [ADR-01](ADR-01-modular-monolith.md), [ADR-12](ADR-12-cloud-provider.md) |
 | Nguồn gốc | Mục quyết định trong [tuần 6](../../progress/tuan-06/README.md) |
 
 ## Lịch sử thay đổi

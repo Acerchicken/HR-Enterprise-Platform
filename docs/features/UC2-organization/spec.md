@@ -4,16 +4,16 @@
 |---|---|
 | Mục tiêu kinh doanh | MT-1 (hồ sơ và tổ chức tập trung, đúng một quản lý trực tiếp) |
 | Tác nhân chính | Mọi người dùng đã đăng nhập (xem); HR, ADMIN (quản lý phòng ban); HR (chức danh, điều chuyển, trưởng/phó phòng) |
-| Tác nhân phụ, hệ thống ngoài | Module Identity (suy ra vai trò MANAGER từ quan hệ quản lý, ADR-10) |
-| Yêu cầu (SRS) | FR-2.1 → FR-2.10 |
-| Quy tắc | Issue #21 (xem toàn bộ cây, không tra theo mã), issue #22 (một quản lý trừ CEO), ADR-10, ADR-14 (loại đơn vị) |
+| Tác nhân phụ, hệ thống ngoài | Module Identity (suy ra vai trò MANAGER từ quan hệ quản lý, [ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md)) |
+| Yêu cầu ([SRS mục 4.2](../../requirements/SRS.md#42-uc2--thông-tin-tổ-chức-fr-2x)) | FR-2.1 → FR-2.10 |
+| Quy tắc | Issue #21 (xem toàn bộ cây, không tra theo mã), issue #22 (một quản lý trừ CEO), [ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md), [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md) (loại đơn vị) |
 | Mức ưu tiên | M (FR-2.4, FR-2.6 → FR-2.9 là S; FR-2.10 là C) |
 | Trạng thái | Đã có đủ FR-2.1–FR-2.10 (PR #107–#110); còn email cho quản lý mới (AC-2.7.3), thông báo HR khi điều chuyển `FAILED` (AC-2.7.8), duyệt thay (AC-2.9.3) |
-| Phiên bản | 1.3 – 18/11/2026 (sơ đồ luồng `flows/`, bản vẽ điều chuyển có cấp dưới, nghỉ việc, ngừng đơn vị; hợp đồng API mục 9.2; thiết kế dữ liệu mục 13). 1.2 – 15/11/2026 (ADR-14: loại đơn vị Công ty, Trung tâm, Phòng, Nhóm; trưởng, phó mọi cấp; quyền trưởng, kiêm nhiệm; ngừng hoạt động đơn vị). 1.1 – 14/11/2026 (chức danh, điều chuyển, quá trình công tác, trưởng/phó phòng) |
+| Phiên bản | 1.3 – 18/11/2026 (sơ đồ luồng `flows/`, bản vẽ điều chuyển có cấp dưới, nghỉ việc, ngừng đơn vị; hợp đồng API mục 9.2; thiết kế dữ liệu mục 13). 1.2 – 15/11/2026 ([ADR-14](../../architecture/adr/ADR-14-org-unit-types.md): loại đơn vị Công ty, Trung tâm, Phòng, Nhóm; trưởng, phó mọi cấp; quyền trưởng, kiêm nhiệm; ngừng hoạt động đơn vị). 1.1 – 14/11/2026 (chức danh, điều chuyển, quá trình công tác, trưởng/phó phòng) |
 
 ## 1. Mô tả ngắn
 
-Công ty được tổ chức thành cây đơn vị có loại (ADR-14): **Công ty** (Tổng Giám đốc, CEO) → **Trung tâm** (Giám đốc trung tâm) →
+Công ty được tổ chức thành cây đơn vị có loại ([ADR-14](../../architecture/adr/ADR-14-org-unit-types.md)): **Công ty** (Tổng Giám đốc, CEO) → **Trung tâm** (Giám đốc trung tâm) →
 **Phòng** (Trưởng phòng, Phó phòng) → **Nhóm** (Trưởng nhóm). Số cấp không cố định: một phòng có thể nằm thẳng dưới Công ty (Pháp
 chế), và phòng không bắt buộc có nhóm. Trong code và API, đơn vị vẫn là `department` (`/departments`).
 
@@ -28,7 +28,7 @@ ai có vai trò MANAGER; trưởng, phó phòng là vai trò của phòng ban, k
 | Tác nhân | Được làm gì | Giới hạn theo dữ liệu |
 |---|---|---|
 | Mọi người dùng đã đăng nhập | Tìm danh bạ; xem cây tổ chức, chi tiết và thành viên phòng ban, chức danh, quản lý trực tiếp, cấp dưới | Không thấy nhân viên `TERMINATED`; chỉ trường danh bạ |
-| HR, ADMIN | Thêm: tạo, sửa đơn vị (loại, tên, mã, văn phòng, đơn vị cha, trưởng đơn vị) | Không tạo vòng; đúng luật loại cha, loại con (ADR-14) |
+| HR, ADMIN | Thêm: tạo, sửa đơn vị (loại, tên, mã, văn phòng, đơn vị cha, trưởng đơn vị) | Không tạo vòng; đúng luật loại cha, loại con ([ADR-14](../../architecture/adr/ADR-14-org-unit-types.md)) |
 | HR | Gán quản lý trực tiếp khi tạo, sửa hồ sơ (UC1); điều chuyển; quản lý chức danh; gán trưởng, phó đơn vị; ngừng hoạt động đơn vị | Đúng một quản lý đang làm việc, trừ CEO; trưởng, phó thuộc chính đơn vị đó hoặc đơn vị cha |
 | Chủ hồ sơ, quản lý trực tiếp | Xem quá trình công tác của mình, của cấp dưới trực tiếp | – |
 
@@ -39,7 +39,7 @@ ai có vai trò MANAGER; trưởng, phó phòng là vai trò của phòng ban, k
 - **Điều kiện sau khi thành công (sửa phòng ban):**
   - Cây phòng ban vẫn có một gốc, không có vòng.
   - Hệ thống ghi audit `CREATE` hoặc `UPDATE` với `entityType = department`.
-  - Cache dữ liệu tham chiếu được xóa (ADR-07).
+  - Cache dữ liệu tham chiếu được xóa ([ADR-07](../../architecture/adr/ADR-07-no-redis.md)).
 - **Điều kiện sau khi thất bại:** cây phòng ban giữ nguyên.
 
 ## 4. Luồng chính
@@ -110,7 +110,7 @@ Người đọc có thể chạy từng bước ở [f2](flows/flows.html#f2), [
 
 ![tạo, sửa đơn vị (4.3)](flows/uc2-f2.png)
 
-*Sơ đồ g1: luật loại đơn vị (ADR-14)*
+*Sơ đồ g1: luật loại đơn vị ([ADR-14](../../architecture/adr/ADR-14-org-unit-types.md))*
 
 ![luật loại đơn vị (ADR-14)](flows/uc2-g1.png)
 
@@ -417,7 +417,7 @@ Hệ thống không có `DELETE /positions` mà chỉ cho ngừng dùng (E11 đ�
 
 **Audit** (`entityType`): `department` (`CREATE`, `UPDATE`); `position` (`CREATE`, `UPDATE`); `employee` (`TRANSFER`,
 `TRANSFER_SCHEDULE`, `TRANSFER_CANCEL`, `TRANSFER_FAIL`), `changedFields` ghi id đơn vị, chức danh, quản lý cũ và mới (nhóm trường
-tổ chức, UC1 AC-1.4.3). **Event** (outbox, ADR-15): `EmployeeTransferred {employeeId, oldManagerId, newManagerId, effectiveDate}`,
+tổ chức, UC1 AC-1.4.3). **Event** (outbox, [ADR-15](../../architecture/adr/ADR-15-service-extraction.md)): `EmployeeTransferred {employeeId, oldManagerId, newManagerId, effectiveDate}`,
 `TransferFailed {transferId, employeeId, reason}`.
 
 ## 10. Yêu cầu phi chức năng liên quan
@@ -440,11 +440,11 @@ Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu nằ
 | Ý nghĩa `headEmployeeId` và quan hệ với quản lý trực tiếp | Đã chốt 14/11 (FR-2.9, soạn thay TV2, chờ TV2 rà) | – |
 | Trưởng, phó đơn vị (FR-2.9) | Đã có (`feat/department-admin-ui`): phó mọi cấp, quyền trưởng, kiêm nhiệm từ đơn vị cha, gỡ vai trò khi nghỉ việc | Duyệt thay đưa phó lên đầu (AC-2.9.3) làm cùng UC4 |
 | Danh mục chức danh (FR-2.6) | Đã có: thêm, sửa, ngừng dùng; `CEO` là chức danh hệ thống; trang `/org/positions` | – |
-| Điều chuyển, quá trình công tác (FR-2.7, FR-2.8) | Đã có (`feat/employee-transfer`): bảng `employment_assignment`, hiệu lực hôm nay áp dụng ngay, tương lai thành "Sắp hiệu lực" và job worker áp dụng (5 phút một lần, `SKIP LOCKED`); chọn quản lý cho từng cấp dưới, chọn trưởng mới cho đơn vị cũ; `PATCH` không đổi được tổ chức (AC-2.7.7); hộp xác nhận nghỉ việc (UC1 AC-1.7.3); "Quá trình công tác" đọc từ bảng mới | Email cho quản lý mới (AC-2.7.3) và thông báo HR khi `FAILED` (AC-2.7.8) làm cùng dịch vụ thông báo (ADR-15); event `EmployeeTransferred`, `TransferFailed` chưa phát |
+| Điều chuyển, quá trình công tác (FR-2.7, FR-2.8) | Đã có (`feat/employee-transfer`): bảng `employment_assignment`, hiệu lực hôm nay áp dụng ngay, tương lai thành "Sắp hiệu lực" và job worker áp dụng (5 phút một lần, `SKIP LOCKED`); chọn quản lý cho từng cấp dưới, chọn trưởng mới cho đơn vị cũ; `PATCH` không đổi được tổ chức (AC-2.7.7); hộp xác nhận nghỉ việc (UC1 AC-1.7.3); "Quá trình công tác" đọc từ bảng mới | Email cho quản lý mới (AC-2.7.3) và thông báo HR khi `FAILED` (AC-2.7.8) làm cùng dịch vụ thông báo ([ADR-15](../../architecture/adr/ADR-15-service-extraction.md)); event `EmployeeTransferred`, `TransferFailed` chưa phát |
 | Gán quản lý đã nghỉ việc | Đã chặn (400, PR #60) | – |
 | Chặn gốc thứ hai (E7), kiểm trưởng, phó (E8) | Đã có (#84, `feat/department-admin-ui`) | – |
 | Giải thể, sáp nhập đơn vị | Đã có ngừng hoạt động (E13 trả `details`), kích hoạt lại; sáp nhập = điều chuyển hết người rồi ngừng hoạt động | – |
-| Loại đơn vị, luật cha con (ADR-14) | Đã có (`feat/org-unit-types`): migration, luật cha con, cây có loại, trưởng, số người; chi tiết có `path`; lọc danh bạ gồm đơn vị con; seed Công ty, Trung tâm, Nhóm | – |
+| Loại đơn vị, luật cha con ([ADR-14](../../architecture/adr/ADR-14-org-unit-types.md)) | Đã có (`feat/org-unit-types`): migration, luật cha con, cây có loại, trưởng, số người; chi tiết có `path`; lọc danh bạ gồm đơn vị con; seed Công ty, Trung tâm, Nhóm | – |
 | Audit phòng ban | Đã có | `changedFields` ghi giá trị mới (tên, mã, văn phòng, cha, trưởng đơn vị); không có dữ liệu cá nhân |
 | Giới hạn ngày điều chuyển tối đa một năm và chặn gán trưởng đang sắp chuyển đơn vị (E18, E22) | Đã có (nhánh `fix/exceptions-chua-dat`) | Mốc theo ngày Việt Nam, `transferHorizon` |
 | Ngoại lệ bổ sung mục 6.1 (E14 → E22) | Rà 24/11/2026, TV2 chốt E18/E22 ngày 25/11 | E18, E22 đã có (nhánh `fix/exceptions-chua-dat`); cần kiểm: E14, E15, E16, E17, E19, E21. TV4 viết test |
@@ -476,7 +476,7 @@ Nhóm làm ba nhánh code theo thứ tự, mỗi nhánh một PR, và mỗi PR s
   `SCHEDULED` mỗi người; index `(status, effective_from)` cho job. Bảng chỉ được thêm dòng; dòng đã đóng chỉ được đổi `status`,
   `effective_to`.
 - `employee.employee.department_id`, `position_id`, `manager_id` vẫn là **giá trị hiện tại** để danh bạ, quyền duyệt (BR-05),
-  ADR-10 không đổi; điều chuyển cập nhật cả hai trong một giao dịch.
+  [ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md) không đổi; điều chuyển cập nhật cả hai trong một giao dịch.
 - **Migration dữ liệu:** một dòng `HIRE` `ACTIVE` cho mỗi nhân viên từ `hire_date` với giá trị hiện tại (người `TERMINATED`: `CLOSED`).
   Các dòng "Quá trình công tác" dựng từ audit (UC1 #90) không được chuyển sang; UC1 đọc bảng mới và giữ phần HR nhập tay.
 - **Seed mới:** gốc `HQ` "Công ty Cổ phần HRHelper Demo" (CEO); các "Khối" thành Trung tâm ("Trung tâm Công nghệ", "Trung tâm
@@ -490,4 +490,4 @@ hôm nay (Asia/Ho_Chi_Minh)` bằng `FOR UPDATE SKIP LOCKED`, mỗi dòng một 
 thay vì đúng một lần lúc 00:05 để worker khởi động lại vẫn không bỏ sót; dòng đã xử lý không còn `SCHEDULED` nên không áp dụng
 hai lần. Nhiều instance worker chạy cùng lúc vẫn an toàn nhờ `SKIP LOCKED`.
 
-**Cache** (ADR-07): cây và chức danh được cache 10 phút trong bộ nhớ; mọi lệnh ghi đơn vị, chức danh, điều chuyển xóa cache.
+**Cache** ([ADR-07](../../architecture/adr/ADR-07-no-redis.md)): cây và chức danh được cache 10 phút trong bộ nhớ; mọi lệnh ghi đơn vị, chức danh, điều chuyển xóa cache.

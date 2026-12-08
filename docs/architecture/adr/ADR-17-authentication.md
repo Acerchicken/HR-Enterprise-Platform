@@ -7,8 +7,8 @@
 | Thời điểm | Tuần 11 (16/11 – 22/11/2026) |
 | Người viết | TV1 (Dương) |
 | Góc nhìn | Cả hai |
-| ADR liên quan | ADR-00, ADR-03, ADR-04, ADR-10, ADR-12, ADR-15 |
-| Yêu cầu liên quan | NFR-5.1 → NFR-5.10, FR-1.7, FR-8.1 → FR-8.6 (UC8), UC7 AC-7.4.1 (SRS) |
+| ADR liên quan | [ADR-00](ADR-00-managed-services.md), [ADR-03](ADR-03-sync-workflow-async-notification.md), [ADR-04](ADR-04-tech-stack.md), [ADR-10](ADR-10-manager-role-derived.md), [ADR-12](ADR-12-cloud-provider.md), [ADR-15](ADR-15-service-extraction.md) |
+| Yêu cầu liên quan | NFR-5.1 → NFR-5.10, FR-1.7, FR-8.1 → FR-8.6 (UC8), UC7 AC-7.4.1 ([SRS](../../requirements/SRS.md)) |
 
 ## Lịch sử thay đổi
 
@@ -18,7 +18,7 @@
 
 **Bối cảnh:**
 
-Đăng nhập đã có từ tuần 7 – 9 (ADR-04, ADR-12): web đăng nhập OIDC Authorization Code + PKCE bằng `oidc-client-ts`, token chỉ ở
+Đăng nhập đã có từ tuần 7 – 9 ([ADR-04](ADR-04-tech-stack.md), [ADR-12](ADR-12-cloud-provider.md)): web đăng nhập OIDC Authorization Code + PKCE bằng `oidc-client-ts`, token chỉ ở
 `sessionStorage`; API kiểm chữ ký bằng JWKS và đọc được token của cả Keycloak (local) lẫn Cognito (staging). Kế hoạch tuần 10 – 11
 đã giao `infra/idp-hardening` và `infra/idp-mfa` cho TV3. Lần rà lại ngày 17/11/2026 (trên `dev` sau PR #94) cho thấy các điểm chưa ai nhận:
 
@@ -32,8 +32,8 @@
 | 6 | Cognito không có "hết phiên sau 30 phút không thao tác", không chỉnh được ngưỡng khóa 5 lần | NFR-5.3, NFR-5.5 khác giữa local và staging |
 | 7 | Chưa ghi sự kiện đăng nhập (NFR-5.10, AC-7.4.1) | Không truy được ai đăng nhập lúc nào |
 
-Các ràng buộc gồm: managed service cho identity (ADR-00); ngân sách AWS ~50 USD/tháng, biên còn ~3 USD (ADR-12); feature freeze 2/12/2026;
-một người code (ADR-11).
+Các ràng buộc gồm: managed service cho identity ([ADR-00](ADR-00-managed-services.md)); ngân sách AWS ~50 USD/tháng, biên còn ~3 USD ([ADR-12](ADR-12-cloud-provider.md)); feature freeze 2/12/2026;
+một người code ([ADR-11](ADR-11-role-adjustment.md)).
 
 **Các giải pháp:**
 
@@ -50,7 +50,7 @@ một người code (ADR-11).
 | Đạt NFR-5.1 → 5.10 (OWASP ASVS mức 2) | 4 | 5 | 2 |
 | Chi phí AWS thêm mỗi tháng | 5 | 2 | 5 |
 | Công sức trước 2/12 với một người code | 4 | 3 | 1 |
-| Đúng ADR-00 (managed service cho identity) | 5 | 2 | 1 |
+| Đúng [ADR-00](ADR-00-managed-services.md) (managed service cho identity) | 5 | 2 | 1 |
 | Giống nhau giữa local và staging | 3 | 5 | 5 |
 | Thể hiện được dịch vụ cloud khi bảo vệ đồ án | 5 | 3 | 2 |
 | **Tổng điểm** | **26** | **20** | **16** |
@@ -70,13 +70,13 @@ lưu mật khẩu, trái NFR-5.1 và là phần dễ sai nhất về bảo mật
    - Cognito (staging): `mfa_configuration = "ON"`, chỉ bật TOTP (không SMS để không tốn tiền và không cần số điện thoại). Mọi tài
      khoản phải đăng ký TOTP ở lần đăng nhập đầu. Staging chỉ có tài khoản demo nên không vướng người dùng thật.
      Cognito chỉ cho đặt `ON` lúc tạo user pool, nên phải khai báo trước lần `apply` đầu tiên (staging tạo T3 24/11).
-   - Câu hỏi số 2 ở SRS mục 8 được chốt theo hướng này. Nếu sau này cần đúng "chỉ HR, ADMIN bắt buộc" trên Cognito thì để pool ở
+   - Câu hỏi số 2 ở [SRS mục 8](../../requirements/SRS.md#8-vấn-đề-còn-mở) được chốt theo hướng này. Nếu sau này cần đúng "chỉ HR, ADMIN bắt buộc" trên Cognito thì để pool ở
      `OPTIONAL` và API trả `403 MFA_REQUIRED` cho token có nhóm `hr`, `admin` mà tài khoản chưa bật TOTP; việc này để sau freeze.
 3. **Quên mật khẩu: dùng chức năng sẵn có của IdP, không code.** Cognito khôi phục qua email đã xác minh
-   (`account_recovery_setting`: `verified_email`), gửi bằng Amazon SES (cùng identity với notification service, ADR-15) thay cho
+   (`account_recovery_setting`: `verified_email`), gửi bằng Amazon SES (cùng identity với notification service, [ADR-15](ADR-15-service-extraction.md)) thay cho
    email mặc định giới hạn 50 thư/ngày. Keycloak bật `resetPasswordAllowed`, gửi qua Mailpit. Thông báo sau khi bấm gửi luôn giống
    nhau dù email có tồn tại hay không.
-4. **Vòng đời tài khoản qua event (ADR-03, ADR-15).**
+4. **Vòng đời tài khoản qua event ([ADR-03](ADR-03-sync-workflow-async-notification.md), [ADR-15](ADR-15-service-extraction.md)).**
    - Khi HR tạo hồ sơ, API ghi event `employee.created` vào outbox trong cùng giao dịch. Relay đẩy lên SNS `hr-events`; queue SQS
      `identity-sync` lọc các event `employee.created`, `employee.terminated`, `employee.reinstated`.
    - Consumer `identity-sync` chạy trong worker của lõi (không phải service mới) gọi Admin API qua interface `IdentityProviderAdmin`
@@ -96,7 +96,7 @@ lưu mật khẩu, trái NFR-5.1 và là phần dễ sai nhất về bảo mật
 7. **Không làm SSO với Google Workspace hay Microsoft Entra ID trước freeze.** Hướng mở rộng: Cognito federation (OIDC/SAML)
    hoặc Keycloak identity brokering, liên kết theo email công ty đã xác minh (T-02).
 
-**Triển khai trên AWS** (region ap-southeast-1, theo ADR-12):
+**Triển khai trên AWS** (region ap-southeast-1, theo [ADR-12](ADR-12-cloud-provider.md)):
 
 | Thành phần | Dịch vụ | Chi phí thêm |
 |---|---|---|
@@ -130,5 +130,5 @@ lưu mật khẩu, trái NFR-5.1 và là phần dễ sai nhất về bảo mật
 
 - Cần MFA đúng theo vai trò trên Cognito, hoặc cần ghi lần đăng nhập thất bại trên AWS (cân nhắc gói Plus hoặc kiểm `MFA_REQUIRED` ở API).
 - Doanh nghiệp dùng có sẵn Google Workspace hoặc Entra ID và muốn SSO.
-- Chi phí Cognito vượt 0 USD (vượt 10.000 MAU) hoặc AWS bị thay bằng Azure theo phương án dự phòng của ADR-12 (khi đó dùng
+- Chi phí Cognito vượt 0 USD (vượt 10.000 MAU) hoặc AWS bị thay bằng Azure theo phương án dự phòng của [ADR-12](ADR-12-cloud-provider.md) (khi đó dùng
   Microsoft Entra External ID với cùng luồng OIDC).

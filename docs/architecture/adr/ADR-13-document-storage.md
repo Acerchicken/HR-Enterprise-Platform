@@ -7,7 +7,7 @@
 | Thời điểm | Tuần 10 (9/11 – 16/11/2026) |
 | Người viết | TV1 (Dương) |
 | Góc nhìn | Phần mềm |
-| ADR liên quan | ADR-00, ADR-12 |
+| ADR liên quan | [ADR-00](ADR-00-managed-services.md), [ADR-12](ADR-12-cloud-provider.md) |
 | Nguồn gốc | Mục quyết định trong [tuần 10](../../progress/tuan-10/README.md) |
 
 ## Lịch sử thay đổi

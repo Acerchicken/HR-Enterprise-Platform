@@ -14,7 +14,7 @@ Hạ tầng tính toán API trên Staging đã chuyển đổi từ AWS App Runn
 
 ### 1.1 Cấu trúc các widget trên Dashboard
 
-Dashboard được thiết kế theo 5 hàng widget chính (24 columns), bám sát 5 chỉ số SLI trong SRS mục 6.13:
+Dashboard được thiết kế theo 5 hàng widget chính (24 columns), bám sát 5 chỉ số SLI trong [SRS mục 6.13](../requirements/SRS.md#613-mục-tiêu-dịch-vụ-sli-slo-sla):
 
 | Hàng | Widget | Loại | Metric nguồn | Mục đích & Ngưỡng quan sát |
 |---|---|---|---|---|
@@ -23,13 +23,13 @@ Dashboard được thiết kế theo 5 hàng widget chính (24 columns), bám s�
 | **Row 3** | **SLI 3: SQS Queue Depths** | Line Chart | `AWS/SQS ApproximateNumberOfMessagesVisible` trên 3 queue: `worker_queue`, `identity`, `assistant` | Theo dõi độ dài hàng đợi xử lý nền (thông báo email, đồng bộ Cognito, nạp tài liệu). |
 | **Row 3** | **SLI 4: Dead-Letter Queues (DLQ)** | Line Chart | `AWS/SQS ApproximateNumberOfMessagesVisible` trên 3 DLQ: `worker_dlq`, `identity_dlq`, `assistant_dlq` | Báo động tức thời khi số message lỗi vượt quá 0 (`fill = above`). |
 | **Row 4** | **Database Health** | Dual Axis | `AWS/RDS CPUUtilization` (%) và `DatabaseConnections` | Theo dõi tải PostgreSQL `db.t4g.micro`. Ngưỡng cảnh báo CPU > 80%, connections > 80. |
-| **Row 4** | **ECS Compute Scaling** | Dual Axis | `AWS/ECS CPUUtilization` & `MemoryUtilization` của API và Worker | Giám sát tải container Fargate. Ngưỡng cảnh báo auto-scaling CPU > 70% (mở rộng 1–5 task theo ADR-19). |
+| **Row 4** | **ECS Compute Scaling** | Dual Axis | `AWS/ECS CPUUtilization` & `MemoryUtilization` của API và Worker | Giám sát tải container Fargate. Ngưỡng cảnh báo auto-scaling CPU > 70% (mở rộng 1–5 task theo [ADR-19](../architecture/adr/ADR-19-api-compute-ecs-alb.md)). |
 | **Row 5** | **Outbox Pending Backlog** | Line Chart | `HRHelper OutboxPending`, `OutboxOldestAgeSeconds` (Service `api`) | Theo dõi số lượng outbox event chưa xử lý và độ tuổi của event cũ nhất (SLA ngưỡng 900s). |
 | **Row 5** | **SQS Processing Latency** | Line Chart | `AWS/SQS ApproximateAgeOfOldestMessage` | Giám sát độ trễ xử lý tin nhắn của worker (SLA target < 60s). |
 
 ### 1.2 Bổ sung Observability từ mã nguồn ứng dụng (N5a đã merge)
 - **Structured JSON Logging (NFR-8.1):** Mọi log của backend API, Worker, Assistant và Notification đều xuất dạng JSON một dòng chuẩn gồm `timestamp`, `level`, `traceId`, `context`, `msg` để CloudWatch Logs Insights dễ dàng phân tích.
-- **Trace Context xuyên suốt (ADR-15 bước 4, PR #152, #157):** Mọi request HTTP và message SQS đều mang `traceparent` (`X-Trace-Id`) kết nối qua AWS X-Ray (sử dụng ADOT sidecar container).
+- **Trace Context xuyên suốt ([ADR-15](../architecture/adr/ADR-15-service-extraction.md) bước 4, PR #152, #157):** Mọi request HTTP và message SQS đều mang `traceparent` (`X-Trace-Id`) kết nối qua AWS X-Ray (sử dụng ADOT sidecar container).
 - **Phiên bản tại health check (NFR-8.5):** Endpoint `GET /api/v1/health` trả về JSON chứa `version` (commit SHA build image) và trạng thái hệ thống.
 - **Metric Outbox tồn (NFR-8.3):** Backend định kỳ kiểm tra bảng `leave.outbox` và phát custom metric `OutboxPending` cùng `OutboxOldestAgeSeconds` (namespace `HRHelper`) lên CloudWatch.
 

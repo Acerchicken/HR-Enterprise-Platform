@@ -1,13 +1,13 @@
 # Tuần 11 – TV1 (Duong, nhóm trưởng): 5 UC code xong
 
 Vai trò: code chính, review PR, merge PR, báo cáo thứ 2. Mỗi lúc chỉ code một UC theo thứ tự ở
-[kế hoạch tổng mục 7.2](../ke-hoach-tong.md#72-thứ-tự-và-mốc); việc chung (bảo mật, ADR-15) xen giữa.
+[kế hoạch tổng mục 7.2](../ke-hoach-tong.md#72-thứ-tự-và-mốc); việc chung (bảo mật, [ADR-15](../../architecture/adr/ADR-15-service-extraction.md)) xen giữa.
 
 ## Hạn chót
 
 | Hạn | Việc |
 |---|---|
-| CN (15/11) – T2 (16/11) | **Đã xong:** UC1 (#80, #84 → #87, #89, #90), rate limit và header (#85, #93), ADR-14 (#83), ADR-15 (#92) |
+| CN (15/11) – T2 (16/11) | **Đã xong:** UC1 (#80, #84 → #87, #89, #90), rate limit và header (#85, #93), [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md) (#83), [ADR-15](../../architecture/adr/ADR-15-service-extraction.md) (#92) |
 | **T3 (17/11)** | Mở PR `feat/leave-privacy`, `fix/auth-email-verified`; review lại #70 của TV3 |
 | **T4 (18/11)** | Mở PR `feat/leave-delegation`; merge `infra/idp-hardening` nếu đạt |
 | **T5 (19/11)** | Mở PR `fix/leave-balance-rules` (theo `docs/leave-rules-week11` của TV2), `feat/leave-hr-approval` |
@@ -32,7 +32,7 @@ Vai trò: code chính, review PR, merge PR, báo cáo thứ 2. Mỗi lúc chỉ 
 ### 2. UC7, UC2, UC5 (T6 → CN)
 
 - `feat/audit-ui`: tra cứu audit cho HR, ADMIN theo đối tượng, người thực hiện, khoảng thời gian; `to` tính cả ngày kết thúc.
-- `feat/org-unit-types`: cột loại đơn vị, luật loại cha, loại con, đổi seed (Công ty, Trung tâm, Phòng, Nhóm) theo ADR-14.
+- `feat/org-unit-types`: cột loại đơn vị, luật loại cha, loại con, đổi seed (Công ty, Trung tâm, Phòng, Nhóm) theo [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md).
   Migration mới, không sửa migration cũ.
 - `feat/document-ui`: trang "Tra cứu tài liệu" `/documents`, danh sách theo phạm vi, tải lên (HR), phiên bản; dùng API #64 và bản
   vẽ UC5 ở #81. Ô tìm tài liệu để `feat/search-service` (tuần 12).
@@ -40,7 +40,7 @@ Vai trò: code chính, review PR, merge PR, báo cáo thứ 2. Mỗi lúc chỉ 
 ### 3. Việc chung
 
 - `fix/auth-email-verified`: chỉ liên kết tài khoản khi `email_verified`; có test.
-- `feat/notification-service` (ADR-15 bước 1, thay `feat/mail-driver-ses` lên kế hoạch 14/11): tách worker thành
+- `feat/notification-service` ([ADR-15](../../architecture/adr/ADR-15-service-extraction.md) bước 1, thay `feat/mail-driver-ses` lên kế hoạch 14/11): tách worker thành
   `services/notification/` (package và Dockerfile riêng, không import `backend/`); API ghi sẵn `recipientEmail`, `recipientName`
   vào payload outbox; driver `MAIL_DRIVER=smtp|ses` (local SMTP tới Mailpit, AWS dùng `@aws-sdk/client-sesv2` với task role).
   Unit test hai driver; cập nhật `configuration.md`, `event-contract.md`; thống nhất biến môi trường với `infra/service-extraction`

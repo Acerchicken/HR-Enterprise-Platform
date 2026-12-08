@@ -1,6 +1,6 @@
 # UCn – Tên tính năng: yêu cầu và tiêu chí chấp nhận
 
-> Người làm cần đọc file này trước khi mở nhánh. Luồng chi tiết nằm ở `spec.md`. Nguồn FR nằm ở SRS mục 4.n.
+> Người làm cần đọc file này trước khi mở nhánh. Luồng chi tiết nằm ở `spec.md`. Nguồn FR nằm ở [SRS mục 4.n](../requirements/SRS.md#4-yêu-cầu-chức-năng-fr).
 > Mỗi tiêu chí `AC-x.y.z` là một ca kiểm thử. PR làm chức năng phải ghi mã AC đã làm trong mô tả PR.
 
 ## 1. User story
@@ -19,7 +19,7 @@
 
 ## 3. Yêu cầu phi chức năng liên quan
 
-Liệt kê các NFR-n.m áp dụng cho tính năng, kèm link tới SRS mục 6.
+Liệt kê các NFR-n.m áp dụng cho tính năng, kèm link tới [SRS mục 6](../requirements/SRS.md#6-yêu-cầu-phi-chức-năng-nfr).
 
 ## 4. Việc còn lại
 

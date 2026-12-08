@@ -7,7 +7,7 @@
 | Thời điểm | Tuần 5 (5/10 – 12/10/2026) |
 | Người viết | TV1 (Dương) |
 | Góc nhìn | Hệ thống |
-| ADR liên quan | ADR-06, ADR-12 |
+| ADR liên quan | [ADR-06](ADR-06-availability-50-rps.md), [ADR-12](ADR-12-cloud-provider.md) |
 | Nguồn gốc | Mục quyết định trong [tuần 5](../../progress/tuan-05/README.md) |
 
 ## Lịch sử thay đổi

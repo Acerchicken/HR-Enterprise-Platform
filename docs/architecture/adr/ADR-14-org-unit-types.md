@@ -7,8 +7,8 @@
 | Thời điểm | Tuần 10 (9/11 – 16/11/2026) |
 | Người viết | TV1 (Dương) |
 | Góc nhìn | Nghiệp vụ |
-| ADR liên quan | ADR-10 |
-| Yêu cầu liên quan | FR-2.2, FR-2.4, FR-2.5, FR-2.9, FR-2.10 (SRS); BR-05 |
+| ADR liên quan | [ADR-10](ADR-10-manager-role-derived.md) |
+| Yêu cầu liên quan | FR-2.2, FR-2.4, FR-2.5, FR-2.9, FR-2.10 ([SRS](../../requirements/SRS.md)); BR-05 |
 
 ## Lịch sử thay đổi
 

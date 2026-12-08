@@ -22,7 +22,7 @@
   chuyển từ năm trước (chỉ phép năm, AC-3.1.8) − đã dùng − đang chờ.
 - **AC-3.1.2** Giả sử nhân viên vừa tạo đơn 2 ngày. Khi nhân viên xem lại số dư. Thì số đang chờ tăng 2, số còn lại giảm 2.
 - **AC-3.1.3** *(đạt: `profile-computed.spec.ts`, `leave-rules.spec.ts`)* Theo BR-01 và danh mục loại phép: với nhân viên làm điều kiện bình thường, mức phép năm là 12 ngày; nhân viên làm chưa đủ 12 tháng trong năm được tính `(mức phép năm theo điều kiện lao động + ngày cộng thâm niên) / 12 × số tháng làm việc thực tế trong năm`. Tháng làm chưa đủ tháng được tính nếu ngày làm việc và ngày nghỉ hưởng lương đạt ít nhất 50% ngày làm việc bình thường của tháng. Giả sử vào làm 1/7/2026, không có ngày cộng thâm niên: số dư được hưởng năm 2026 là 6 ngày. Giả sử cùng mức chuẩn và đủ 10 năm làm việc cho cùng người sử dụng lao động: được cộng 2 ngày, tổng mức năm là 14 ngày. Số dư lưu 2 chữ số thập phân, không làm tròn giảm.
-- **AC-3.1.4** *(đạt: `leave-rules.spec.ts`, `app.e2e-spec.ts`)* Nghỉ cưới, con cưới, tang, thai sản và nghỉ khi vợ sinh được cấp theo từng sự kiện hợp lệ và giới hạn trong danh mục loại phép; không trừ hoặc cộng vào số dư phép năm. Nghỉ cưới bản thân tối đa 3 ngày/sự kiện, con cưới 1 ngày/sự kiện, tang thân nhân thuộc danh mục 3 ngày/sự kiện. Mỗi sự kiện chỉ yêu cầu một lần; HR kiểm giấy tờ khi hoàn tất. Không đặt tổng hạn mức số lần/năm cho các sự kiện hợp lệ. Đơn vượt mức của loại sự kiện trả 400; không tự tách đơn, đổi phần vượt sang nghỉ không lương hoặc trừ phép năm.
+- **AC-3.1.4** *(đạt: `leave-rules.spec.ts`, `app.e2e-spec.ts`)* Nghỉ cưới, con cưới, tang, thai sản và nghỉ khi vợ sinh được cấp theo từng sự kiện hợp lệ và giới hạn trong danh mục loại phép; không trừ hoặc cộng vào số dư phép năm. Nghỉ cưới bản thân tối đa 3 ngày/sự kiện, con cưới 1 ngày/sự kiện, tang thân nhân thuộc danh mục 3 ngày/sự kiện. Mức này là tổng cho một sự kiện, cộng dồn các đơn (AC-3.2.6), không phải số ngày của một lần xin; HR kiểm giấy tờ khi hoàn tất. Không đặt tổng hạn mức số lần/năm cho các sự kiện hợp lệ. Đơn vượt mức của loại sự kiện trả 400; không tự tách đơn, đổi phần vượt sang nghỉ không lương hoặc trừ phép năm.
 - **AC-3.1.5** *(mới)* Giả sử nhân viên đang thử việc rồi tiếp tục làm tại doanh nghiệp. Thì thời gian thử việc được tính vào thời gian làm việc để tính phép năm từ `hireDate`; nhân viên được dùng số dư đã phát sinh trong thử việc theo cùng quy tắc số dư và phê duyệt. Nếu không tiếp tục làm sau thử việc thì không cấp thêm số dư phép năm cho thời gian sau ngày kết thúc thử việc.
 - **AC-3.1.6** *(mới)* Với nghỉ ốm, số ngày tối đa không được suy từ `hireDate`. Khi chưa có dữ liệu BHXH và nhóm điều kiện lao động đã xác minh. Thì HR nhập/cập nhật hạn mức từ hồ sơ hợp lệ; HR kiểm giấy tờ khi hoàn tất (BR-18).
 - **AC-3.1.7** *(mới, kiểm chéo 18/11)* Giả sử A có một đơn `SUBMITTED`, một đơn `APPROVED` bắt đầu sau ngày nghỉ việc và một
@@ -44,9 +44,10 @@
   ký tự. Thì API trả 400 kèm `fields`.
 - **AC-3.2.4** *(đạt: `leave-rules.ts`, `leave-balance.service.ts`, `app.e2e-spec.ts`)* Khi nhân viên tạo đơn 29/12/2026 – 4/1/2027. Thì một đơn được tạo; ngày phép năm được tách theo năm lịch và giữ chỗ riêng trong số dư 2026, 2027. Nếu một trong hai năm không đủ số dư thì từ chối toàn bộ đơn (400), không lưu đơn và không giữ chỗ một phần. Khi hủy/từ chối, giải phóng đúng số ngày đang giữ ở mỗi năm; khi hoàn tất, chuyển số ngày của từng năm từ `pending` sang `used` trong đúng năm đó.
 - **AC-3.2.5** *(đạt: `app.e2e-spec.ts`)* Khi tài khoản đăng nhập chưa gắn hồ sơ. Thì API trả 403 (code đang trả 404).
-- **AC-3.2.6** *(mới, thiết kế 18/11)* Khi nhân viên tạo đơn nghỉ cưới không có `eventDate`. Thì API trả 400. Giả sử đã có đơn nghỉ cưới
-  `eventDate` 05/12/2026 đang `APPROVED`. Khi nhân viên tạo đơn nghỉ cưới thứ hai cùng `eventDate`. Thì API trả 409; nếu đơn trước bị từ chối hoặc
-  hủy thì nhân viên tạo lại được (BR-01, spec 13.3).
+- **AC-3.2.6** *(sửa 8/12/2026: hạn mức cộng dồn theo sự kiện)* Khi nhân viên tạo đơn nghỉ cưới không có `eventDate`. Thì API trả 400. Giả sử đã có
+  đơn nghỉ tang 1 ngày `eventDate` 05/12/2026 đang `APPROVED`. Khi nhân viên tạo đơn nghỉ tang thứ hai 1 ngày cùng `eventDate`. Thì API trả 201.
+  Khi nhân viên tạo tiếp đơn 2 ngày cùng `eventDate`. Thì API trả 400 kèm `fields.endDate` nêu số ngày đã xin và còn 1 ngày. Đơn bị từ chối hoặc
+  hủy không tính vào tổng. Riêng thai sản (hạn mức theo tháng), đơn thứ hai cùng `eventDate` trả 409 (BR-01, spec 13.3).
 
 ### FR-3.3 Không trùng lịch (M, đã có)
 
@@ -125,4 +126,4 @@ Lịch làm bám theo [kế hoạch hoàn thành từng chức năng](../../prog
 | Phép năm, loại phép theo sự kiện, đơn qua năm, HR chỉnh hạn mức, nghỉ việc, 403 khi chưa gắn hồ sơ | AC-3.1.3 → AC-3.1.7, AC-3.2.4 → AC-3.2.6, AC-3.8.x | TV1 | `feat/leave-balance-rules` (spec 13.6, nhánh 1) | 12 |
 | Tự hủy trước ngày bắt đầu, đề nghị hủy đơn đã duyệt | AC-3.6.1 → AC-3.6.7 | TV1 | `feat/leave-cancel-rules` (nhánh 3) | 12 |
 | Lịch lễ thay đổi sau khi gửi đơn | AC-3.4.3 | TV1 | `feat/leave-holidays` (nhánh 7) | 12 |
-| Lưu trữ 5 năm, legal hold (BR-13) | – | – | – | Ngoài MVP, ghi ở SRS mục 8 |
+| Lưu trữ 5 năm, legal hold (BR-13) | – | – | – | Ngoài MVP, ghi ở [SRS mục 8](../../requirements/SRS.md#8-vấn-đề-còn-mở) |

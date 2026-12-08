@@ -74,7 +74,7 @@ npm run test:e2e
 ## 7. Ca còn thiếu (TV4)
 
 - Cơ bản & phân quyền: AC-2.1.1 (theo mã, email), AC-2.1.2, AC-2.1.3, AC-2.1.4, AC-2.4.3; AC-2.4.6, AC-2.4.7 (đối chiếu sau PR #84).
-- Dữ liệu test đã theo seed mới (gốc `HQ`, loại đơn vị ADR-14). Job điều chuyển chạy 5 phút một lần, nên điều chuyển hiệu lực ngày D được áp dụng trong khoảng 00:00–00:05 ngày D (giờ Việt Nam), trước mốc 00:15 của AC-2.7.2.
+- Dữ liệu test đã theo seed mới (gốc `HQ`, loại đơn vị [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md)). Job điều chuyển chạy 5 phút một lần, nên điều chuyển hiệu lực ngày D được áp dụng trong khoảng 00:00–00:05 ngày D (giờ Việt Nam), trước mốc 00:15 của AC-2.7.2.
 - Các ca biên nghiệp vụ trước đây còn thiếu (nghỉ việc gỡ vai trò, ngừng đơn vị có trưởng kiêm nhiệm, bảo vệ chức danh `CEO`)
   đã có test e2e ở `feat/department-admin-ui`.
 - Ngoại lệ bổ sung [spec mục 6.1](spec.md#61-ngoại-lệ-bổ-sung-rà-24112026) (E14 → E22): bổ sung ca E18 cho ngày hiệu lực đúng mốc một năm (được nhận) và ngày sau mốc (400); bổ sung ca E22 cho người có điều chuyển tương lai sang đơn vị khác (gán trưởng trả 409), rồi hủy/đổi điều chuyển và thử lại. **E18, E22 đã có e2e** (chạy xanh 25/11); unit test `transferHorizon` có ca 29/2.

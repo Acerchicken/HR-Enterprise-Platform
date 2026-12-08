@@ -7,8 +7,8 @@
 | Thời điểm | Tuần 12 (23/11 – 30/11/2026) |
 | Người viết | TV1 (Dương) |
 | Góc nhìn | Cả hai |
-| ADR liên quan | ADR-01, ADR-02, ADR-07, ADR-08, ADR-09, ADR-12, ADR-13, ADR-15, ADR-18 |
-| Yêu cầu liên quan | FR-6.3, FR-6.4, AC-6.3.1 → AC-6.3.7, AC-6.4.1 → AC-6.4.7, NFR-1.3, NFR-3.5, NFR-5.21, NFR-7.1 (SRS) |
+| ADR liên quan | [ADR-01](ADR-01-modular-monolith.md), [ADR-02](ADR-02-postgresql.md), [ADR-07](ADR-07-no-redis.md), [ADR-08](ADR-08-field-encryption.md), [ADR-09](ADR-09-append-only-audit.md), [ADR-12](ADR-12-cloud-provider.md), [ADR-13](ADR-13-document-storage.md), [ADR-15](ADR-15-service-extraction.md), [ADR-18](ADR-18-authorization.md) |
+| Yêu cầu liên quan | FR-6.3, FR-6.4, AC-6.3.1 → AC-6.3.7, AC-6.4.1 → AC-6.4.7, NFR-1.3, NFR-3.5, NFR-5.21, NFR-7.1 ([SRS](../../requirements/SRS.md)) |
 
 ## Lịch sử thay đổi
 
@@ -30,10 +30,10 @@
   ("người lao động kết hôn được nghỉ 3 ngày"). Tìm theo từ khóa dễ trượt khi câu hỏi và tài liệu khác chữ.
 - Câu trả lời chỉ được dựa trên tài liệu người hỏi được xem (DR-02, DR-08). Phạm vi tính lại ở mỗi lần hỏi (DR-06).
 - Quy mô: 500 tài liệu, 2.000 nhân viên (NFR-1.3). Timeout gọi LLM 10 giây (NFR-3.5).
-- Ngân sách AWS: dự toán 56,80 USD/tháng, hạn mức thẻ 60 USD, chỉ dư khoảng 3 USD (ADR-12).
-- ADR-15 đã có service tách riêng nhận event tài liệu qua outbox (thực tế dùng outbox chung `leave.outbox`) ([UC5 spec 13.2](../../features/UC5-document-repository/spec.md#132-event-cho-trợ-lý-adr-15)).
+- Ngân sách AWS: dự toán 56,80 USD/tháng, hạn mức thẻ 60 USD, chỉ dư khoảng 3 USD ([ADR-12](ADR-12-cloud-provider.md)).
+- [ADR-15](ADR-15-service-extraction.md) đã có service tách riêng nhận event tài liệu qua outbox (thực tế dùng outbox chung `leave.outbox`) ([UC5 spec 13.2](../../features/UC5-document-repository/spec.md#132-event-cho-trợ-lý-adr-15)).
   Khi bỏ tìm tài liệu, service này chỉ còn phục vụ trợ lý.
-- Feature freeze 2/12/2026, chỉ TV1 code (ADR-11).
+- Feature freeze 2/12/2026, chỉ TV1 code ([ADR-11](ADR-11-role-adjustment.md)).
 
 **Các giải pháp truy hồi:**
 
@@ -50,10 +50,10 @@
 |---|---|---|---|---|
 | Tìm đúng khi câu hỏi khác chữ với tài liệu | 5 | 2 | 5 | 5 |
 | Không lộ tài liệu ngoài phạm vi (lọc trước khi gửi LLM) | 5 | 5 | 3 | 5 |
-| Chi phí trong ngân sách ADR-12 | 5 | 5 | 1 | 2 |
+| Chi phí trong ngân sách [ADR-12](ADR-12-cloud-provider.md) | 5 | 5 | 1 | 2 |
 | Đáp ứng 500 tài liệu, 10 giây | 5 | 5 | 4 | 1 |
 | Chạy được ở local giống staging | 4 | 5 | 1 | 5 |
-| Giữ kiến trúc event của ADR-15 | 5 | 5 | 2 | 3 |
+| Giữ kiến trúc event của [ADR-15](ADR-15-service-extraction.md) | 5 | 5 | 2 | 3 |
 | Xong trước 2/12 | 3 | 5 | 2 | 4 |
 
 C bị loại vì vector store mặc định (OpenSearch Serverless) tốn hàng trăm USD/tháng và metadata phạm vi phải đồng bộ riêng.
@@ -81,7 +81,7 @@ DeepSeek; thêm nhà cung cấp khác chỉ cần thêm một adapter.
 
 Cụ thể:
 
-1. **Vị trí:** service `services/assistant/` (đổi tên từ search service của ADR-15), schema `assistant`, DB user `assistant_svc`
+1. **Vị trí:** service `services/assistant/` (đổi tên từ search service của [ADR-15](ADR-15-service-extraction.md)), schema `assistant`, DB user `assistant_svc`
    chỉ có quyền trên schema đó. Service nhận event `document.*` (UC5 spec 13.2), không đọc schema khác.
 2. **Index:**
    - Bảng `assistant.document`: `id`, `title`, `type`, `version_id`, `version_no`, `hidden`, phạm vi (`scope_all`,
@@ -115,8 +115,8 @@ Cụ thể:
      số đoạn gửi LLM, ngưỡng liên quan, bật tắt nhánh vector) nằm trong một file cấu hình của service, chỉnh theo bộ đánh giá
      mà không sửa code.
 5. **Truy hồi khi hỏi:**
-   - API (vai trò BFF, ADR-15) tính phạm vi hiện tại của người hỏi: đơn vị hiện tại và mọi đơn vị cha (ADR-14), vai trò
-     (ADR-18). Người không có hồ sơ đang làm việc (ví dụ tài khoản chỉ có vai trò ADMIN) **không được xem tài liệu nào**
+   - API (vai trò BFF, [ADR-15](ADR-15-service-extraction.md)) tính phạm vi hiện tại của người hỏi: đơn vị hiện tại và mọi đơn vị cha ([ADR-14](ADR-14-org-unit-types.md)), vai trò
+     ([ADR-18](ADR-18-authorization.md)). Người không có hồ sơ đang làm việc (ví dụ tài khoản chỉ có vai trò ADMIN) **không được xem tài liệu nào**
      (DR-02, kể cả tài liệu "toàn công ty"): API trả "không tìm thấy" ngay, không gọi assistant service. Nếu chỉ gửi phạm vi
      rỗng thì điều kiện `scope_all` vẫn khớp và lộ tài liệu toàn công ty.
    - API gọi nội bộ assistant service kèm câu hỏi và phạm vi.
@@ -152,12 +152,12 @@ Cụ thể:
      dán), chọn model, dán API key, bấm "Kiểm tra kết nối" rồi "Lưu". Có công tắc bật, tắt trợ lý.
    - Cấu hình nằm ở bảng `assistant.llm_config` (một dòng đang dùng): `provider`, `model`, `base_url`, `api_key_ciphertext`,
      `api_key_last4`, `enabled`, `version`, `updated_by`, `updated_at`. Chỉ assistant service đọc được khóa.
-   - Khóa mã hóa AES-256-GCM như ADR-08, khóa mã hóa riêng của assistant service (`ASSISTANT_CONFIG_KEY`, Secrets Manager); service
-     không import `FieldCrypto` của `backend/` (ADR-15). API không bao giờ trả lại khóa, chỉ `api_key_last4`. Đổi nhà cung cấp
+   - Khóa mã hóa AES-256-GCM như [ADR-08](ADR-08-field-encryption.md), khóa mã hóa riêng của assistant service (`ASSISTANT_CONFIG_KEY`, Secrets Manager); service
+     không import `FieldCrypto` của `backend/` ([ADR-15](ADR-15-service-extraction.md)). API không bao giờ trả lại khóa, chỉ `api_key_last4`. Đổi nhà cung cấp
      thì bắt nhập khóa mới. Khóa không ghi vào log, audit, trace, thông báo lỗi.
-   - API (BFF) kiểm vai trò ADMIN (ADR-18), chuyển yêu cầu sang endpoint nội bộ của assistant service, nhận kết quả rồi ghi audit
+   - API (BFF) kiểm vai trò ADMIN ([ADR-18](ADR-18-authorization.md)), chuyển yêu cầu sang endpoint nội bộ của assistant service, nhận kết quả rồi ghi audit
      `ASSISTANT_CONFIG_UPDATE` (nhà cung cấp, model cũ và mới, 4 ký tự cuối của khóa, bật, tắt), `ASSISTANT_CONFIG_TEST` (kết quả
-     kiểm tra). Audit không chứa khóa (ADR-09).
+     kiểm tra). Audit không chứa khóa ([ADR-09](ADR-09-append-only-audit.md)).
    - Khi chưa có cấu hình hoặc đang tắt: trợ lý trả `fallback = true` kèm danh sách tài liệu (AC-6.3.4).
    - Cấu hình mới có hiệu lực ở câu hỏi kế tiếp; assistant service đọc lại cấu hình theo `version`, không cần khởi động lại.
 8. **Thời gian và lỗi:** timeout 10 giây cho mọi adapter, không tự thử lại. Nếu quá thời gian, lỗi, model từ chối, khóa sai hoặc hết
@@ -210,7 +210,7 @@ Bedrock Knowledge Bases, dịch vụ embedding trả phí, tìm tài liệu theo
 - Image PostgreSQL local build từ `infra/postgres-pgvector` (postgres:16-alpine thêm pgvector, giữ volume cũ; image Debian
   `pgvector/pgvector:pg16` có thể lệch collation với dữ liệu cũ); RDS phải bật extension `vector` (RDS PostgreSQL 16 có sẵn).
   Migration schema `assistant` nằm ở backend (`1732700000000-AssistantSchema`) vì chỉ user migration tạo được extension, role.
-- Index trễ vài giây sau khi đăng tài liệu (eventual consistency, giống ADR-15). Phạm vi vẫn tính đồng bộ nên không lộ dữ liệu.
+- Index trễ vài giây sau khi đăng tài liệu (eventual consistency, giống [ADR-15](ADR-15-service-extraction.md)). Phạm vi vẫn tính đồng bộ nên không lộ dữ liệu.
 - Phần pgvector là phần dễ trễ nhất. Phương án cắt: nếu thứ Sáu 27/11 chưa xong thì giao bản chỉ dùng full-text (giải pháp B),
   vẫn đạt AC-6.3.1 → AC-6.3.4; bảng `chunk_embedding` thêm sau.
 

@@ -7,8 +7,8 @@
 | Thời điểm | Tuần 11 (16/11 – 22/11/2026) |
 | Người viết | TV1 (Dương) |
 | Góc nhìn | Phần mềm |
-| ADR liên quan | ADR-10, ADR-08, ADR-09, ADR-13, ADR-14, ADR-17 |
-| Yêu cầu liên quan | NFR-5.10 → NFR-5.13, FR-8.x (SRS); threat model T-03, T-06 |
+| ADR liên quan | [ADR-10](ADR-10-manager-role-derived.md), [ADR-08](ADR-08-field-encryption.md), [ADR-09](ADR-09-append-only-audit.md), [ADR-13](ADR-13-document-storage.md), [ADR-14](ADR-14-org-unit-types.md), [ADR-17](ADR-17-authentication.md) |
+| Yêu cầu liên quan | NFR-5.10 → NFR-5.13, FR-8.x ([SRS](../../requirements/SRS.md)); threat model T-03, T-06 |
 
 ## Lịch sử thay đổi
 
@@ -27,14 +27,14 @@ ghi nào) chạy trong API. Code trên `dev` (17/11/2026) đã làm hai lớp nh
   quản lý trực tiếp trong `LeaveService`.
 
 Nhiều quy tắc nghiệp vụ không diễn tả được bằng vai trò: "quản lý chỉ duyệt đơn của cấp dưới trực tiếp" (BR-05), "nhân viên chỉ xem
-hồ sơ của mình", "ADMIN không xem trường nhạy cảm" (ADR-08), "tài liệu theo phạm vi đơn vị" (ADR-13). RBAC thuần không đủ.
+hồ sơ của mình", "ADMIN không xem trường nhạy cảm" ([ADR-08](ADR-08-field-encryption.md)), "tài liệu theo phạm vi đơn vị" ([ADR-13](ADR-13-document-storage.md)). RBAC thuần không đủ.
 
 Khi rà code, nhóm thấy thêm:
 
 | # | Vấn đề | Ảnh hưởng |
 |---|---|---|
 | 1 | Vai trò lấy từ **hai nguồn**: claim của token (`realm_access.roles`, `cognito:groups`) và bảng `iam.role_assignment`; kết quả là hợp của hai bên | Không trả lời được "ai cấp HR cho người này, lúc nào" (T-03, T-06); hai nơi dễ lệch |
-| 2 | Keycloak có realm role `manager`, Cognito có nhóm `manager` | Trái ADR-10: MANAGER phải suy ra từ sơ đồ tổ chức, không cấp tay |
+| 2 | Keycloak có realm role `manager`, Cognito có nhóm `manager` | Trái [ADR-10](ADR-10-manager-role-derived.md): MANAGER phải suy ra từ sơ đồ tổ chức, không cấp tay |
 | 3 | `GET /employees/{id}/direct-reports`, `GET /departments/{id}/members` chỉ cần đăng nhập, không kiểm người gọi | Ai cũng liệt kê được cấp dưới, thành viên của bất kỳ ai (đúng với danh bạ, nhưng chưa có quyết định) |
 | 4 | Cột `iam.role_assignment.scope_department_id` có nhưng không dùng | Thiết kế HR theo phạm vi bị bỏ dở |
 | 5 | Chưa có màn hình, API cấp và thu hồi vai trò; chưa ghi audit | NFR-5.10 chưa đạt |
@@ -51,7 +51,7 @@ Khi rà code, nhóm thấy thêm:
 
 | Tiêu chí | A | B | C |
 |---|---|---|---|
-| Diễn tả đủ quy tắc nghiệp vụ (BR-05, ADR-08, ADR-13) | 1 | 5 | 5 |
+| Diễn tả đủ quy tắc nghiệp vụ (BR-05, [ADR-08](ADR-08-field-encryption.md), [ADR-13](ADR-13-document-storage.md)) | 1 | 5 | 5 |
 | Công sức trước 2/12 với code đã có | 2 | 5 | 2 |
 | Dễ kiểm thử (unit test không cần hạ tầng) | 4 | 5 | 3 |
 | Lọc danh sách ngay trong SQL (phân trang đúng, không rò số lượng) | 3 | 5 | 2 |
@@ -67,13 +67,13 @@ cho mỗi request.
 
 1. **Bốn vai trò, hai loại.**
    - `EMPLOYEE`, `MANAGER` **suy ra** lúc mỗi request: có hồ sơ chưa nghỉ việc thì là `EMPLOYEE`; có cấp dưới trực tiếp thì là
-     `MANAGER` (ADR-10). Không ai cấp tay.
+     `MANAGER` ([ADR-10](ADR-10-manager-role-derived.md)). Không ai cấp tay.
    - `HR`, `ADMIN` **được cấp** và lưu ở `iam.role_assignment`.
 2. **Nguồn chính là database của ứng dụng** (Duong chọn 17/11/2026).
    - API **không đọc vai trò từ claim của token nữa**; token chỉ dùng để biết là ai (`sub`, email).
    - ADMIN cấp và thu hồi `HR`, `ADMIN` trong ứng dụng; mỗi lần ghi audit `ROLE_GRANT`, `ROLE_REVOKE` trong cùng giao dịch
-     (ADR-09) và event `role.granted`, `role.revoked` vào outbox.
-   - Consumer `identity-sync` (ADR-17 mục 4) đồng bộ sang nhóm trên IdP (`AdminAddUserToGroup`, `AdminRemoveUserFromGroup`;
+     ([ADR-09](ADR-09-append-only-audit.md)) và event `role.granted`, `role.revoked` vào outbox.
+   - Consumer `identity-sync` ([ADR-17](ADR-17-authentication.md) mục 4) đồng bộ sang nhóm trên IdP (`AdminAddUserToGroup`, `AdminRemoveUserFromGroup`;
      Keycloak gán realm role). Nhóm trên IdP chỉ để IdP bắt MFA theo vai trò, không quyết định quyền.
    - Realm role và nhóm `manager` trên Keycloak, Cognito được bỏ.
    - Ràng buộc: không tự cấp, tự thu hồi vai trò của chính mình; luôn còn ít nhất một ADMIN đang hoạt động; ADMIN đầu tiên được tạo bằng
@@ -95,8 +95,8 @@ cho mỗi request.
 
 - Chính sách nằm rải trong code của từng module, không có một file chính sách duy nhất để đọc. Giảm thiểu: quy ước tên
   `<module>-access.ts`, ma trận phân quyền là bản tổng hợp, và mỗi dòng ma trận có test.
-- Mỗi request tra database để lấy vai trò và quan hệ quản lý (2 truy vấn nhỏ có chỉ mục). Chi phí này chấp nhận được ở 50 RPS (ADR-06); nếu cần thì
-  cache theo `userId` 30 giây (ADR-07 không dùng Redis, cache trong bộ nhớ là đủ).
+- Mỗi request tra database để lấy vai trò và quan hệ quản lý (2 truy vấn nhỏ có chỉ mục). Chi phí này chấp nhận được ở 50 RPS ([ADR-06](ADR-06-availability-50-rps.md)); nếu cần thì
+  cache theo `userId` 30 giây ([ADR-07](ADR-07-no-redis.md) không dùng Redis, cache trong bộ nhớ là đủ).
 - Thu hồi vai trò có hiệu lực ngay ở API (đọc database mỗi request); nhóm trên IdP chậm vài giây, chỉ ảnh hưởng việc IdP có hỏi
   MFA hay không.
 
@@ -110,6 +110,6 @@ cho mỗi request.
 
 **Khi nào xem lại:**
 
-- Khi cần HR theo phạm vi đơn vị, hoặc vai trò mới (kế toán, trưởng đơn vị có quyền riêng theo ADR-14).
+- Khi cần HR theo phạm vi đơn vị, hoặc vai trò mới (kế toán, trưởng đơn vị có quyền riêng theo [ADR-14](ADR-14-org-unit-types.md)).
 - Có thêm ứng dụng khác dùng chung chính sách: cân nhắc phương án C.
 - Khi việc kiểm quyền chiếm hơn 10% thời gian xử lý request.
