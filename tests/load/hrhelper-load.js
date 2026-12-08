@@ -121,10 +121,14 @@ export function setup() {
   const mgrUser = __ENV.TEST_USER_MANAGER || 'manager';
   const hrUser = __ENV.TEST_USER_HR || 'hr';
 
+  const hrBundle = fetchInitialBundle('HR', hrUser);
+  const apiHolidays = fetchHolidayDates(hrBundle.accessToken);
+
   return {
     employee: fetchInitialBundle('EMPLOYEE', empUser),
     manager: fetchInitialBundle('MANAGER', mgrUser),
-    hr: fetchInitialBundle('HR', hrUser),
+    hr: hrBundle,
+    validWorkdays: buildValidWorkdays(apiHolidays),
     fetchedAt: Date.now(),
   };
 }
@@ -188,7 +192,8 @@ function authHeaders(token, extra = {}) {
   };
 }
 
-const HOLIDAYS = new Set([
+// Danh sách ngày lễ dự phòng (cần cập nhật hằng năm nếu API /holidays không trả dữ liệu)
+const FALLBACK_HOLIDAYS = [
   '2026-01-01', '2026-01-02',
   '2026-02-14', '2026-02-15', '2026-02-16', '2026-02-17', '2026-02-18', '2026-02-19', '2026-02-20', '2026-02-21', '2026-02-22',
   '2026-04-26', '2026-04-27', '2026-04-30', '2026-05-01',
@@ -196,29 +201,51 @@ const HOLIDAYS = new Set([
   '2027-01-01',
   '2027-02-04', '2027-02-05', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09', '2027-02-10', '2027-02-11',
   '2027-04-16', '2027-04-30', '2027-05-01', '2027-05-03', '2027-09-02',
-]);
+];
 
-const VALID_WORKDAYS = (() => {
+function buildValidWorkdays(extraHolidays = []) {
+  const holidays = new Set([...FALLBACK_HOLIDAYS, ...extraHolidays]);
   const days = [];
-  const start = Date.UTC(2027, 0, 11);
-  for (let i = 0; i < 354; i++) {
+  const now = new Date();
+  const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 30);
+  for (let i = 0; i < 365; i++) {
     const d = new Date(start + i * 86400000);
     const dow = d.getUTCDay();
     if (dow === 0 || dow === 6) continue;
-    if (d.getUTCFullYear() === 2026 && d.getUTCMonth() === 11) continue;
     const iso = d.toISOString().slice(0, 10);
-    if (HOLIDAYS.has(iso)) continue;
+    if (holidays.has(iso)) continue;
     days.push(iso);
   }
   return days;
-})();
+}
 
-function pickWorkday(vuId, iter, roleIdx) {
-  const third = Math.floor(VALID_WORKDAYS.length / 3);
+const DEFAULT_WORKDAYS = buildValidWorkdays();
+
+function fetchHolidayDates(token) {
+  try {
+    const res = http.get(`${BASE_URL}/holidays`, {
+      ...authHeaders(token),
+      tags: { name: 'GET /holidays' },
+    });
+    if (res.status !== 200) return [];
+    const body = res.json();
+    const list = Array.isArray(body) ? body : (body && (body.items || body.data)) || [];
+    return list
+      .map((item) => (typeof item === 'string' ? item : item && (item.date || item.holidayDate)))
+      .filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d))
+      .map((d) => d.slice(0, 10));
+  } catch (_) {
+    return [];
+  }
+}
+
+function pickWorkday(workdays, vuId, iter, roleIdx) {
+  const list = workdays && workdays.length >= 3 ? workdays : DEFAULT_WORKDAYS;
+  const third = Math.floor(list.length / 3);
   let stride = 47;
   while (third % stride === 0) stride += 2;
   const offset = ((vuId - 1) * stride + iter) % third;
-  return VALID_WORKDAYS[roleIdx * third + offset];
+  return list[roleIdx * third + offset];
 }
 
 export default function (initialData) {
@@ -268,7 +295,7 @@ export default function (initialData) {
     });
   } else {
     group('NFR-1.2 Leave Create & Cancel', () => {
-      const day = pickWorkday(__VU, __ITER, roleIdx);
+      const day = pickWorkday(initialData.validWorkdays, __VU, __ITER, roleIdx);
       const idemKey = `k6-${__VU}-${__ITER}-${Date.now()}`;
       const createRes = http.post(
         `${BASE_URL}/leave-requests`,
