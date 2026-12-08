@@ -54,7 +54,7 @@
 - **AC-4.5.1** Khi HR hoàn tất đơn `APPROVED`. Thì đơn chuyển `COMPLETED`, số ngày chuyển từ `pending` sang `used` (BR-10), và hệ thống ghi audit
   `LEAVE_COMPLETE`.
 - **AC-4.5.2** Khi HR hoàn tất đơn chưa duyệt. Thì API trả 409 và đơn giữ nguyên. Khi quản lý hoặc nhân viên hoàn tất. Thì API trả 403.
-- **AC-4.5.3** *(chưa đạt)* Khi HR hoàn tất đơn `APPROVED`. Chỉ cho phép nếu ngày hiện tại theo múi giờ Việt Nam đã sau `endDate` (sớm nhất là ngày kế tiếp); hoàn tất trong ngày kết thúc hoặc trước đó trả 409. Thiếu giấy tờ bắt buộc thì giữ `APPROVED` (BR-10).
+- **AC-4.5.3** *(đạt: `app.e2e-spec.ts`)* Khi HR hoàn tất đơn `APPROVED`. Chỉ cho phép nếu ngày hiện tại theo múi giờ Việt Nam đã sau `endDate` (sớm nhất là ngày kế tiếp); hoàn tất trong ngày kết thúc hoặc trước đó trả 409. Thiếu giấy tờ bắt buộc thì giữ `APPROVED` (BR-10).
 - **AC-4.5.4** Khi chủ đơn đề nghị hủy đơn `APPROVED` trước ngày bắt đầu nghỉ. Thì quản lý trực tiếp hiện tại, người duyệt thay hoặc HR (đơn đã qua HR duyệt thêm, đơn của CEO: chỉ HR, AC-4.5.6) xác nhận kèm lý do; đơn chuyển `CANCELLED`, số ngày trả khỏi `pending` theo từng năm, `used` không đổi; lịch sử lưu người đề nghị/người xác nhận/lý do, audit không chứa lý do tự do, gửi email chung (BR-08, BR-15). Từ ngày bắt đầu trở đi trả 409 cho luồng hủy này.
 - **AC-4.5.5** *(mới, thiết kế 18/11)* Giả sử đơn `APPROVED` có đề nghị hủy, trước `startDate`. Khi quản lý trực tiếp bác kèm
   ghi chú. Thì đơn giữ `APPROVED`, đề nghị bị xóa, hệ thống ghi lịch sử `CANCEL_REQUEST_REJECT` và chủ đơn nhận email chung. Nếu bác mà không có ghi
@@ -68,10 +68,10 @@
 
 - **AC-4.6.1** Khi có đơn mới hoặc đơn bị hủy, email được gửi tới quản lý trực tiếp; khi đơn được duyệt, bị từ chối hoặc hoàn tất, email được gửi tới nhân viên.
 - **AC-4.6.2** Khi worker nhận lại cùng một event. Thì worker không gửi email lần hai.
-- **AC-4.6.3** *(chưa đạt)* Mọi email chỉ có câu báo chung và link tới hộp đơn chung (URL không chứa mã đơn); không có tên,
+- **AC-4.6.3** *(đạt: `leave-events.spec.ts`, `services/notification/src/templates.spec.ts`)* Mọi email chỉ có câu báo chung và link tới hộp đơn chung (URL không chứa mã đơn); không có tên,
   loại phép, ngày, số ngày, lý do, ghi chú. Payload outbox và log worker chỉ mang dữ liệu để định tuyến (BR-15, NFR-5.18).
 - **AC-4.6.4** Khi queue hoặc dịch vụ email lỗi. Thì quyết định vẫn được lưu; event chờ trong outbox, được thử lại rồi vào DLQ.
-- **AC-4.6.5** *(chưa đạt)* Khi CEO tạo đơn. Thì HR nhận email "có đơn cần xử lý". Hiện worker không gửi vì CEO không có
+- **AC-4.6.5** *(đạt: `leave-events.spec.ts`)* Khi CEO tạo đơn. Thì HR nhận email "có đơn cần xử lý". Hiện worker không gửi vì CEO không có
   quản lý trực tiếp.
 - **AC-4.6.6** *(mới, TV1 triển khai)* Khi đơn vẫn `SUBMITTED` sau một ngày làm việc đầy đủ. Thì gửi đúng một email nhắc chung cho người duyệt hiện có quyền (quản lý trực tiếp/người duyệt thay); nếu đơn vẫn `PENDING_HR` sau một ngày làm việc đầy đủ kể từ lúc vào trạng thái đó, gửi đúng một email nhắc chung tới nhóm HR. Không gửi sau khi đơn đã quyết định/hủy/hoàn tất; không lặp nhắc trong cùng giai đoạn; email tuân BR-15. Nhắc việc không tự quyết định đơn (BR-17).
 
@@ -80,30 +80,30 @@
 - **AC-4.7.1** Chủ đơn, quản lý trực tiếp, HR xem được chi tiết và lịch sử (người xử lý, trạng thái trước và sau, ghi chú,
   thời điểm).
 - **AC-4.7.2** Khi người khác xem chi tiết đơn. Thì API trả 403.
-- **AC-4.7.3** *(chưa đạt)* Giả sử đơn nghỉ ốm. Khi quản lý trực tiếp xem chi tiết, danh sách hoặc lịch sử. Thì quản lý không thấy
+- **AC-4.7.3** *(đạt: `leave-access.spec.ts`, `app.e2e-spec.ts`)* Giả sử đơn nghỉ ốm. Khi quản lý trực tiếp xem chi tiết, danh sách hoặc lịch sử. Thì quản lý không thấy
   lý do; chủ đơn và HR vẫn thấy (BR-14).
-- **AC-4.7.4** *(chưa đạt)* Khi HR xem lý do đơn nghỉ ốm. Thì hệ thống ghi audit ai đọc trường `reason` của đơn nào, không ghi nội
+- **AC-4.7.4** *(đạt: `app.e2e-spec.ts`)* Khi HR xem lý do đơn nghỉ ốm. Thì hệ thống ghi audit ai đọc trường `reason` của đơn nào, không ghi nội
   dung. Audit duyệt, từ chối không chứa `comment` (hiện có).
 - **AC-4.7.5** *(mới, kiểm chéo 18/11)* Giả sử M là quản lý gián tiếp của A (UC1 AC-1.1.4), P là phó phòng của A nhưng không
   phải quản lý trực tiếp. Khi M hoặc P mở chi tiết đơn của A. Thì API trả 403; đơn của A không có trong danh sách chờ duyệt của M, P.
 
 ### FR-4.8 HR duyệt thêm theo loại phép (S, chưa có, BR-16)
 
-- **AC-4.8.1** *(chưa có)* Giả sử đơn nghỉ không lương 5 ngày làm việc. Khi quản lý trực tiếp duyệt. Thì đơn chuyển `PENDING_HR`, số
+- **AC-4.8.1** *(đạt: `app.e2e-spec.ts`)* Giả sử đơn nghỉ không lương 5 ngày làm việc. Khi quản lý trực tiếp duyệt. Thì đơn chuyển `PENDING_HR`, số
   dư không đổi, nhân viên và HR nhận email chung; đơn hiện ở tab Đơn nghỉ của HR.
-- **AC-4.8.2** *(chưa có)* Giả sử đơn nghỉ không lương 2 ngày, hoặc đơn phép năm. Khi quản lý duyệt. Thì đơn chuyển `APPROVED` ngay,
+- **AC-4.8.2** *(đạt: `app.e2e-spec.ts`)* Giả sử đơn nghỉ không lương 2 ngày, hoặc đơn phép năm. Khi quản lý duyệt. Thì đơn chuyển `APPROVED` ngay,
   không qua HR.
-- **AC-4.8.3** *(chưa có)* Giả sử đơn `PENDING_HR`. Khi HR duyệt kèm `version` đúng. Thì đơn chuyển `APPROVED` và hệ thống ghi audit
+- **AC-4.8.3** *(đạt: `app.e2e-spec.ts`)* Giả sử đơn `PENDING_HR`. Khi HR duyệt kèm `version` đúng. Thì đơn chuyển `APPROVED` và hệ thống ghi audit
   `LEAVE_HR_APPROVE`; sau ngày kết thúc, HR hoàn tất được.
-- **AC-4.8.4** *(chưa có)* Khi HR từ chối đơn `PENDING_HR` có lý do. Thì đơn chuyển `REJECTED`, `pending` giảm (BR-09), và audit không
+- **AC-4.8.4** *(đạt: `app.e2e-spec.ts`)* Khi HR từ chối đơn `PENDING_HR` có lý do. Thì đơn chuyển `REJECTED`, `pending` giảm (BR-09), và audit không
   chứa lý do. Nếu từ chối không có lý do thì API trả 400.
-- **AC-4.8.5** *(chưa có)* Giả sử chủ đơn là HR, đơn thai sản đã qua quản lý. Khi chính người đó gọi `hr-approve`. Thì API trả 403;
+- **AC-4.8.5** *(đạt: `leave-access.spec.ts`)* Giả sử chủ đơn là HR, đơn thai sản đã qua quản lý. Khi chính người đó gọi `hr-approve`. Thì API trả 403;
   HR khác duyệt được.
-- **AC-4.8.6** *(chưa có)* Giả sử đơn `PENDING_HR`. Khi nhân viên hủy. Thì đơn chuyển `CANCELLED` và `pending` được trả. Khi nhân viên gửi đơn
+- **AC-4.8.6** *(đạt: `leave-state-machine.spec.ts`)* Giả sử đơn `PENDING_HR`. Khi nhân viên hủy. Thì đơn chuyển `CANCELLED` và `pending` được trả. Khi nhân viên gửi đơn
   mới trùng ngày. Thì hệ thống từ chối (BR-02).
-- **AC-4.8.7** *(chưa có)* Giả sử đơn đã gửi khi `UNPAID` là `OVER_DAYS` 3. Khi HR đổi cấu hình `UNPAID` thành `NEVER` rồi quản
+- **AC-4.8.7** *(đạt: `leave-state-machine.spec.ts`)* Giả sử đơn đã gửi khi `UNPAID` là `OVER_DAYS` 3. Khi HR đổi cấu hình `UNPAID` thành `NEVER` rồi quản
   lý duyệt. Thì đơn vẫn sang `PENDING_HR` (cấu hình chụp lúc gửi).
-- **AC-4.8.8** *(chưa có)* Khi CEO gửi đơn thai sản và HR duyệt. Thì đơn chuyển `APPROVED`, không có bước HR thứ hai.
+- **AC-4.8.8** *(đạt: `leave-access.spec.ts`)* Khi CEO gửi đơn thai sản và HR duyệt. Thì đơn chuyển `APPROVED`, không có bước HR thứ hai.
 
 ### FR-4.9 HR cập nhật lịch lễ, tính lại đơn (S, chưa có, thiết kế 18/11, BR-19)
 
