@@ -878,7 +878,7 @@ nghỉ việc chuyển `TERMINATED`), nên không phát sinh tham chiếu treo.
 | Ràng buộc | Bảng | Bảo vệ điều gì |
 |---|---|---|
 | `used + pending <= entitled + carried_in`, các số `>= 0` (`ck_leave_balance_amounts`) | `leave.leave_balance` | Không xin/duyệt quá số dư, kể cả khi code lỗi hoặc request song song (BR-01, chuyển phép AC-3.1.8) |
-| `ux_leave_request_event (employee_id, leave_type_id, event_date)` có điều kiện | `leave.leave_request` | Mỗi sự kiện một đơn còn hiệu lực (AC-3.2.6) |
+| Tổng ngày các đơn còn hiệu lực cùng (nhân viên, loại phép, `event_date`) ≤ `max_days_per_event`, kiểm ở service dưới khóa advisory theo chủ đơn; index `ix_leave_request_event` (thay unique index `ux_leave_request_event` từ 8/12/2026) | `leave.leave_request` | Không xin quá hạn mức của một sự kiện khi chia nhiều đơn (AC-3.2.6) |
 | `end_date >= start_date`, `days > 0` | `leave.leave_request` | Đơn có khoảng ngày hợp lệ |
 | `half_day` chỉ khi một ngày | `leave.leave_request` | Nửa ngày không áp cho đơn nhiều ngày |
 | UQ `(employee_id, idempotency_key)` | `leave.leave_request` | Gửi trùng không tạo hai đơn |

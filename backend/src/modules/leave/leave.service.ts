@@ -123,13 +123,23 @@ export class LeaveService {
             const limit = type.maxDaysPerEvent != null ? `${type.maxDaysPerEvent} ngày` : `${type.maxMonthsPerEvent} tháng`;
             throw fieldError('endDate', `${type.name} tối đa ${limit} mỗi sự kiện (AC-3.1.4)`);
           }
-          const same = await m.findOneBy(LeaveRequest, {
-            employeeId: ownerId,
-            leaveTypeId: type.id,
-            eventDate: dto.eventDate!,
-            status: In([...ACTIVE_STATUSES, 'COMPLETED']),
+          // Hạn mức tính theo sự kiện, cộng dồn mọi đơn còn hiệu lực cùng loại và cùng `eventDate` (Điều 115 BLLĐ 2019 không bắt nghỉ
+          // liền một lần). Thai sản tính theo tháng nên vẫn một đơn mỗi lần sinh. Khóa advisory theo chủ đơn ở trên chặn hai đơn song song.
+          const same = await m.find(LeaveRequest, {
+            where: { employeeId: ownerId, leaveTypeId: type.id, eventDate: dto.eventDate!, status: In([...ACTIVE_STATUSES, 'COMPLETED']) },
           });
-          if (same) throw new ConflictException('Sự kiện này đã có đơn nghỉ (AC-3.2.6)');
+          if (type.maxDaysPerEvent == null) {
+            if (same.length) throw new ConflictException('Sự kiện này đã có đơn nghỉ (AC-3.2.6)');
+          } else {
+            const taken = same.reduce((sum, r) => sum + Number(r.days), 0);
+            if (taken + days > type.maxDaysPerEvent) {
+              const left = Math.max(0, type.maxDaysPerEvent - taken);
+              throw fieldError(
+                'endDate',
+                `${type.name} tối đa ${type.maxDaysPerEvent} ngày mỗi sự kiện, đã xin ${taken} ngày, còn ${left} ngày (AC-3.2.6)`,
+              );
+            }
+          }
         }
 
         const active = await m
@@ -185,10 +195,10 @@ export class LeaveService {
       return this.get(id, actor);
     } catch (e) {
       if (e instanceof QueryFailedError && (e as any).code === '23505') {
-        // Hai request cùng key đến gần như đồng thời, hoặc hai đơn cùng sự kiện (ux_leave_request_event).
+        // Hai request cùng Idempotency-Key đến gần như đồng thời.
         const again = await this.requests.findOneBy({ employeeId: ownerId, idempotencyKey });
         if (again) return this.replay(again, dto, actor);
-        throw new ConflictException('Sự kiện này đã có đơn nghỉ (AC-3.2.6)');
+        throw new ConflictException('Đơn nghỉ bị trùng, vui lòng tải lại và thử lại');
       }
       throw e;
     }

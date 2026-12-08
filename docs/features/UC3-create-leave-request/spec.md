@@ -35,7 +35,7 @@ qua email. Khi gửi lại do mạng lỗi, hệ thống không tạo đơn th�
       tháng làm việc thực tế và quy tắc tháng lẻ ở BR-01. Số dư được lưu 2 chữ số thập phân và không làm tròn giảm; hệ thống cấp
       số dư từ `hireDate` (UC1). Phép năm chưa dùng được chuyển sang năm sau, dùng tới hết 31/12 năm sau (BR-01, 13.2).
     - Nghỉ theo sự kiện (`MARRIAGE`, `CHILD_MARRIAGE`, `BEREAVEMENT`, `MATERNITY`, `PATERNITY`): số ngày được cấp theo từng sự kiện và
-      giới hạn trong danh mục loại phép, không trừ vào số dư phép năm.
+      giới hạn trong danh mục loại phép (tổng các đơn của cùng sự kiện), không trừ vào số dư phép năm.
     - `SICK`: hạn mức do HR nhập/cập nhật từ dữ liệu BHXH và nhóm điều kiện lao động đã xác minh, không suy từ `hireDate`.
       HR kiểm giấy chứng nhận khi hoàn tất (UC4, BR-18).
   - Hệ thống đã có danh sách ngày lễ của năm.
@@ -198,8 +198,8 @@ Ngoại lệ chung của mọi API không lặp lại ở đây ([error-codes.md
 | E9 | Tài khoản chưa gắn hồ sơ | 403 `FORBIDDEN` |
 | E10 | Dùng lại `Idempotency-Key` cũ cho đơn khác (loại phép, ngày hoặc buổi khác) | 409 `CONFLICT` |
 | E11 | Chủ đơn tự hủy `SUBMITTED`/`PENDING_HR` từ ngày bắt đầu nghỉ trở đi | 409 `CONFLICT`; HR xử lý sau khi xác minh thực tế nghỉ (BR-07) |
-| E12 | Loại phép theo sự kiện mà thiếu `eventDate`, loại khác mà có `eventDate`; số ngày vượt mức của sự kiện (AC-3.1.4) | 400 `BAD_REQUEST` kèm `fields` |
-| E13 | Đã có đơn cùng loại phép, cùng `eventDate` chưa bị từ chối, chưa bị hủy (AC-3.2.6) | 409 `CONFLICT` |
+| E12 | Loại phép theo sự kiện mà thiếu `eventDate`, loại khác mà có `eventDate`; số ngày của đơn, hoặc tổng với các đơn còn hiệu lực cùng loại và cùng `eventDate`, vượt mức của sự kiện (AC-3.1.4, AC-3.2.6) | 400 `BAD_REQUEST` kèm `fields` |
+| E13 | Thai sản: đã có đơn cùng `eventDate` chưa bị từ chối, chưa bị hủy (AC-3.2.6) | 409 `CONFLICT` |
 | E14 | Gửi đề nghị hủy khi đơn không `APPROVED`, đã có đề nghị hoặc đã tới `startDate` | 409 `CONFLICT` |
 
 ### 6.1 Ngoại lệ bổ sung (rà 24/11/2026)
@@ -435,7 +435,7 @@ trên: giữ CHECK bằng cách không giảm dưới `used + pending − entitl
 |---|---|---|---|
 | `ACCRUED` | `ANNUAL` | Có, tính theo 13.2 | Số ngày từng năm ≤ số dư khả dụng năm đó |
 | `YEARLY` | `SICK` (mặc định 30, HR sửa theo hồ sơ BHXH, BR-18), `UNPAID` (30, chính sách công ty) | Có, `entitled` do HR đặt hoặc mặc định | Như trên |
-| `PER_EVENT` | `MARRIAGE` 3, `CHILD_MARRIAGE` 1, `BEREAVEMENT` 3, `PATERNITY` 14, `MATERNITY` 6 tháng | Không | Có `eventDate`; số ngày ≤ `max_days_per_event` (thai sản: `endDate` ≤ `startDate` + 6 tháng − 1 ngày, sinh đôi HR kiểm giấy tờ ở bước HR duyệt); không trùng (nhân viên, loại phép, `eventDate`) với đơn chưa bị từ chối, chưa bị hủy |
+| `PER_EVENT` | `MARRIAGE` 3, `CHILD_MARRIAGE` 1, `BEREAVEMENT` 3, `PATERNITY` 14, `MATERNITY` 6 tháng | Không | Có `eventDate`; số ngày ≤ `max_days_per_event` (thai sản: `endDate` ≤ `startDate` + 6 tháng − 1 ngày, sinh đôi HR kiểm giấy tờ ở bước HR duyệt); tổng số ngày các đơn chưa bị từ chối, chưa bị hủy cùng (nhân viên, loại phép, `eventDate`) ≤ `max_days_per_event`, kiểm trong transaction dưới khóa advisory theo chủ đơn (sửa 8/12/2026); thai sản mỗi `eventDate` một đơn |
 
 Dòng `SICK` có mặc định 30 ngày (mức thấp nhất của điều kiện bình thường) có `source = DEFAULT`. Giao diện ghi "Mặc định, HR chưa
 xác minh hồ sơ BHXH"; Khi HR sửa, nguồn chuyển thành `MANUAL`. Giá trị mặc định không suy ra từ `hireDate` (BR-18). `PATERNITY` lấy mức cao nhất (14);
@@ -468,7 +468,7 @@ Mỗi nhánh code thêm migration của phần mình (không sửa migration cũ
 | `leave.leave_type` | `quota_kind varchar(10) NOT NULL` (CHECK `ACCRUED`, `YEARLY`, `PER_EVENT`); `max_days_per_event numeric(5,1) NULL`; `max_months_per_event smallint NULL`; `requires_event_date boolean`, `requires_document boolean`; `hr_approval`, `hr_approval_min_days` (UC4 13.3). Seed thêm `CHILD_MARRIAGE`, `BEREAVEMENT`, `MATERNITY`, `PATERNITY` | `feat/leave-balance-rules` (cột HR duyệt ở `feat/leave-hr-approval`) |
 | `leave.leave_balance` | `entitled`, `used`, `pending` đổi sang `numeric(5,2)`; thêm `base_days numeric(5,2) NULL`, `source varchar(8) NOT NULL DEFAULT 'AUTO'` (CHECK `AUTO`, `DEFAULT`, `MANUAL`), `note varchar(200)`, `carried_in numeric(5,2) NOT NULL DEFAULT 0` (CHECK `>= 0`; CHECK số dư thành `used + pending <= entitled + carried_in`), `version int NOT NULL DEFAULT 1`, `updated_by uuid`, `updated_at timestamptz`. Xóa các dòng của loại `PER_EVENT` mà `used = 0 AND pending = 0` | `feat/leave-balance-rules` |
 | `leave.leave_request_allocation` (mới) | `request_id uuid FK`, `year smallint`, `days numeric(5,1) CHECK > 0`, PK `(request_id, year)`. Migration điền một dòng cho mỗi đơn cũ của loại có số dư | `feat/leave-balance-rules` |
-| `leave.leave_request` | `event_date date NULL`, unique index có điều kiện `ux_leave_request_event (employee_id, leave_type_id, event_date) WHERE event_date IS NOT NULL AND status IN ('SUBMITTED','PENDING_HR','APPROVED','COMPLETED')` | `feat/leave-balance-rules` |
+| `leave.leave_request` | `event_date date NULL`, index `ix_leave_request_event (employee_id, leave_type_id, event_date) WHERE event_date IS NOT NULL` (migration `LeaveEventCumulative` 8/12/2026 thay unique index `ux_leave_request_event` cũ để cho nhiều đơn mỗi sự kiện) | `feat/leave-balance-rules` |
 | | `created_by uuid` (13.1) | `feat/leave-delegation` |
 | | `requires_hr_approval boolean NOT NULL DEFAULT false`, CHECK `status` thêm `PENDING_HR`, `stage_entered_at timestamptz NOT NULL DEFAULT now()` | `feat/leave-hr-approval` |
 | | `cancel_requested_at timestamptz NULL`, `cancel_requested_by uuid NULL` | `feat/leave-cancel-rules` |
