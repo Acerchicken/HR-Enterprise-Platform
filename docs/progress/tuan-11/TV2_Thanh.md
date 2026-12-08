@@ -28,10 +28,10 @@ cách sửa). Báo cáo tuần ghi "TV2 review ... trên #76", không ghi TV2 l�
 
 ### 2. `docs/org-integrity-rules` (UC1, UC2, UC7)
 
-TV1 đã code các quy tắc này ở #84, #86 và viết ADR-14 (#83). TV2 đọc code và tài liệu, rồi chốt bằng văn bản trong `docs/business/`:
+TV1 đã code các quy tắc này ở #84, #86 và viết [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md) (#83). TV2 đọc code và tài liệu, rồi chốt bằng văn bản trong `docs/business/`:
 
 1. Nhân viên còn cấp dưới thì có được chấm dứt không, ai nhận cấp dưới (code hiện chặn).
-2. `headEmployeeId` và trưởng, phó đơn vị theo loại đơn vị (ADR-14).
+2. `headEmployeeId` và trưởng, phó đơn vị theo loại đơn vị ([ADR-14](../../architecture/adr/ADR-14-org-unit-types.md)).
 3. Audit ghi tên nhóm trường hay giá trị trường cá nhân.
 4. Thời gian lưu audit: BR-13 (5 năm) hay NFR-6.3 (2 năm).
 5. Mục nhân viên được gửi yêu cầu sửa (FR-1.9), thời hạn HR xử lý (FR-1.14).

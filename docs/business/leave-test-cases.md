@@ -1,10 +1,10 @@
 # Ca kiểm thử workflow nghỉ phép
 
-> Tài liệu kiểm thử: kiểm chứng FR UC3–UC4 trong [SRS](../requirements/SRS.md). Bộ tài liệu: [`docs/README.md`](../README.md).
+> Đây là tài liệu kiểm thử, dùng để kiểm chứng FR của UC3–UC4 trong [SRS](../requirements/SRS.md). Mục lục bộ tài liệu nằm ở [`docs/README.md`](../README.md).
 
-Ca kiểm thử cho 5 bước của luồng nghỉ phép (tạo, duyệt, từ chối, hủy, HR hoàn tất), đối chiếu với business rule trong
+File gồm ca kiểm thử cho 5 bước của luồng nghỉ phép (tạo, duyệt, từ chối, hủy, HR hoàn tất), được đối chiếu với business rule trong
 [`leave-rules.md`](leave-rules.md) và danh sách ngày lễ trong [`leave-types-holidays.md`](leave-types-holidays.md).
-Bản nháp đầu do TV4 (Duy) viết ở PR #13; bản này sửa theo review của PR đó.
+Bản nháp đầu do TV4 (Duy) viết ở PR #13; bản này được sửa theo review của PR đó.
 
 **Tài khoản demo** (mật khẩu chung `Passw0rd!`): `employee` (Trần Thị Nhân), `manager` (Nguyễn Văn Quản, quản lý trực tiếp
 của `employee`), `hr`, `admin`. `hr` không phải quản lý trực tiếp của `employee`.
@@ -12,10 +12,10 @@ của `employee`), `hr`, `admin`. `hr` không phải quản lý trực tiếp c�
 **API** (tiền tố `/api/v1`): `POST /leave-requests` (header `Idempotency-Key`), `POST /leave-requests/{id}/approve | reject |
 cancel | complete` với body `{ version, comment? }`. Từ UC3/UC4 (#120) có thêm `hr-approve`, `hr-reject` (BR-16),
 `cancel-request`, `cancel-request/approve | reject` (BR-08), `recalculate` (BR-19), `GET /leave-requests/pending-hr` và
-`/leave-delegations` (BR-06); danh sách đầy đủ ở [`openapi.yaml`](../openapi.yaml). Lỗi trả về `{ code, message, traceId }`.
+`/leave-delegations` (BR-06); danh sách đầy đủ nằm ở [`openapi.yaml`](../openapi.yaml). Lỗi được trả về theo dạng `{ code, message, traceId }`.
 
-**Điều kiện đầu:** số dư phép năm (`ANNUAL`) năm 2026 của `employee` còn ít nhất 3 ngày, chưa có đơn nào trong các khoảng ngày
-dưới đây. Các ca dùng ngày năm 2026.
+**Điều kiện đầu:** số dư phép năm (`ANNUAL`) năm 2026 của `employee` còn ít nhất 3 ngày, và chưa có đơn nào trong các khoảng ngày
+dưới đây. Các ca đều dùng ngày năm 2026.
 
 ## 1. Tạo đơn
 
@@ -67,13 +67,13 @@ dưới đây. Các ca dùng ngày năm 2026.
 ## 6. Các quy tắc được chốt bổ sung (đã code ở UC3/UC4, PR #120)
 
 Các ca dưới đây là tiêu chí nghiệm thu cho các quy tắc TV2 chốt ngày 21/11/2026. Code đã có trên `dev` (#120); ca nào đã có
-e2e thì ghi ở `test.md` của [UC3](../features/UC3-create-leave-request/test.md) và [UC4](../features/UC4-approve-leave-request/test.md),
-bảng này không tự tính là đã chạy.
+e2e thì được ghi ở `test.md` của [UC3](../features/UC3-create-leave-request/test.md) và [UC4](../features/UC4-approve-leave-request/test.md),
+và bảng này không tự tính là đã chạy.
 
 | Mã | Tên ca | BR | Tài khoản | Đầu vào | Kết quả mong đợi |
 |---|---|---|---|---|---|
 | TC-23 | Phép năm theo tỉ lệ, thâm niên và thử việc | BR-01 | `employee`, HR | Nhân viên bắt đầu 01/07 trong thời gian thử việc rồi tiếp tục làm chính thức, điều kiện bình thường, không có ngày thâm niên; trường hợp hai đủ 10 năm cùng người sử dụng lao động | Thời gian thử việc được tính khi tiếp tục làm; trường hợp đầu được 6 ngày cho năm đó, trường hợp sau được 14 ngày/năm. Số dư giữ 2 chữ số thập phân, không làm tròn giảm |
-| TC-24 | Nghỉ theo sự kiện đúng hạn mức | BR-01 | `employee`, HR | Tạo đơn cưới 3 ngày; sau đó thử 4 ngày; tạo đơn cho sự kiện đủ điều kiện khác trong cùng năm | Đơn 3 ngày hợp lệ; 4 ngày trả 400, không tạo/giữ số dư; sự kiện hợp lệ khác vẫn được xét, không áp trần tổng số lần/năm; một sự kiện không được yêu cầu lần thứ hai |
+| TC-24 | Nghỉ theo sự kiện đúng hạn mức | BR-01 | `employee`, HR | Tạo đơn cưới 4 ngày; tạo đơn cưới 1 ngày, rồi 1 ngày nữa cùng ngày sự kiện; thử thêm 2 ngày; thêm 1 ngày; tạo đơn cho sự kiện đủ điều kiện khác trong cùng năm | 4 ngày trả 400, không tạo/giữ số dư; hai đơn 1 ngày hợp lệ; thêm 2 ngày trả 400 nêu "còn 1 ngày"; thêm 1 ngày hợp lệ (tổng 3); sự kiện hợp lệ khác vẫn được xét, không áp trần tổng số lần/năm |
 | TC-25 | Đơn phép năm qua hai năm | BR-01 | `employee` | Đơn 29/12/2026–04/01/2027; lặp lại với số dư năm 2027 không đủ | Đơn đầu được tạo và giữ chỗ đúng từng năm; trường hợp thiếu số dư một năm trả 400, không tạo đơn và không giữ chỗ một phần |
 | TC-26 | Chủ đơn hủy khi `PENDING_HR` trước ngày bắt đầu | BR-07, BR-16 | `employee` | Đơn đã được quản lý duyệt, đang `PENDING_HR`, `startDate` còn ở tương lai | Đơn `CANCELLED`; `pending` được trả đúng theo từng năm; không thay đổi `used`; chỉ gửi thông báo chung |
 | TC-27 | Chặn tự hủy đơn chờ từ ngày bắt đầu | BR-07 | `employee`, HR | Đơn `SUBMITTED` hoặc `PENDING_HR` có `startDate` là hôm nay hoặc trong quá khứ; sau đó HR xác minh thực tế và xử lý | Chủ đơn nhận 409, số dư không tự đổi. HR chỉ hủy/điều chỉnh sau khi xác minh, ghi lý do, lịch sử và audit |
@@ -86,7 +86,7 @@ bảng này không tự tính là đã chạy.
 ## Ghi chú
 
 - TC-01 → TC-22 đã có e2e test tương ứng trong `backend/test/app.e2e-spec.ts` (nhóm "workflow nghỉ phép"); TC-04, TC-21, TC-22
-  bổ sung ở nhánh `test/access-control-e2e` (tuần 9).
-- TC-23 → TC-32: code đã có (#120); kết quả chạy ghi ở biên bản kiểm thử, không ghi ở đây.
-- BR-06 (người duyệt thay) đã có từ #120 (`/leave-delegations`) nhưng bảng này chưa có ca riêng; TV4 bổ sung.
-- Khi có màn hình nghỉ phép (`feat/leave-ui`), chạy lại các ca trên qua giao diện và ghi kết quả vào `test-report-tuan-08.md`.
+  được bổ sung ở nhánh `test/access-control-e2e` (tuần 9).
+- TC-23 → TC-32: code đã có (#120); kết quả chạy được ghi ở biên bản kiểm thử, không ghi ở đây.
+- BR-06 (người duyệt thay) đã có từ #120 (`/leave-delegations`) nhưng bảng này chưa có ca riêng; TV4 sẽ bổ sung.
+- Khi có màn hình nghỉ phép (`feat/leave-ui`), TV4 chạy lại các ca trên qua giao diện và ghi kết quả vào `test-report-tuan-08.md`.

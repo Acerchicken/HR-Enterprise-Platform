@@ -7,8 +7,8 @@
 | Thời điểm | Tuần 10 (9/11 – 16/11/2026) |
 | Người viết | TV1 (Dương) |
 | Góc nhìn | Nghiệp vụ |
-| ADR liên quan | ADR-10 |
-| Yêu cầu liên quan | FR-2.2, FR-2.4, FR-2.5, FR-2.9, FR-2.10 (SRS); BR-05 |
+| ADR liên quan | [ADR-10](ADR-10-manager-role-derived.md) |
+| Yêu cầu liên quan | FR-2.2, FR-2.4, FR-2.5, FR-2.9, FR-2.10 ([SRS](../../requirements/SRS.md)); BR-05 |
 
 ## Lịch sử thay đổi
 
@@ -31,7 +31,7 @@ Ngoài thực tế (doanh nghiệp Việt Nam cỡ 2.000 người):
 - Có "Quyền trưởng phòng" (người phụ trách khi chưa bổ nhiệm chính thức) và kiêm nhiệm (Giám đốc trung tâm kiêm trưởng một
   phòng của trung tâm).
 - Giám đốc trung tâm có thể báo cáo Phó Tổng Giám đốc phụ trách, không phải lúc nào cũng báo cáo thẳng CEO.
-- Đơn vị bị giải thể, sáp nhập.
+- Đơn vị có thể bị giải thể, sáp nhập.
 
 **Các giải pháp:**
 
@@ -64,17 +64,17 @@ Quy tắc chi tiết:
    | `DEPARTMENT` | Phòng | `COMPANY` hoặc `CENTER` | Trưởng phòng | Phó phòng (3) |
    | `TEAM` | Nhóm | `DEPARTMENT` | Trưởng nhóm | Không có |
 
-   Đổi loại một đơn vị chỉ được khi luật cha con của chính nó và của các đơn vị con vẫn đúng.
+   Việc đổi loại một đơn vị chỉ được phép khi luật cha con của chính nó và của các đơn vị con vẫn đúng.
 2. **Trưởng đơn vị là vai trò của đơn vị, quản lý trực tiếp là quan hệ giữa hai người** (giữ quyết định 14/11 của FR-2.9).
    Quyền duyệt đơn nghỉ vẫn theo quản lý trực tiếp (BR-05). Phó không tự có quyền duyệt.
 3. **Ai được làm trưởng, phó:** nhân viên đang làm việc, thuộc chính đơn vị đó **hoặc một đơn vị cha của nó** (kiêm nhiệm:
    Giám đốc trung tâm kiêm trưởng phòng). Một người làm trưởng nhiều đơn vị được.
-4. **Quyền trưởng:** trưởng đơn vị có cờ `acting` ("Quyền Trưởng phòng", "Phụ trách"). Chỉ khác tên hiển thị, không khác quyền.
+4. **Quyền trưởng:** trưởng đơn vị có cờ `acting` ("Quyền Trưởng phòng", "Phụ trách"). Cờ này chỉ đổi tên hiển thị, không đổi quyền.
 5. **CEO** là trưởng của đơn vị `COMPANY` và thuộc đơn vị đó. FR-2.5 giữ nguyên: CEO là người duy nhất không có quản lý trực
    tiếp. Đơn nghỉ của CEO do HR xử lý (UC4 E8).
 6. **Gợi ý quản lý trực tiếp mặc định** khi tạo, điều chuyển nhân viên: trưởng của chính đơn vị; nếu người đó là trưởng đơn vị
    thì lấy trưởng của đơn vị cha gần nhất có trưởng. HR đổi được, ví dụ cho Giám đốc trung tâm báo cáo một Phó Tổng Giám đốc.
-7. **Ngừng hoạt động đơn vị** thay cho xóa: chỉ được khi không còn nhân viên đang làm việc và không còn đơn vị con đang hoạt
+7. **Ngừng hoạt động đơn vị** thay cho xóa: việc này chỉ được phép khi không còn nhân viên đang làm việc và không còn đơn vị con đang hoạt
    động. Đơn vị ngừng hoạt động ẩn khỏi cây và danh sách chọn, vẫn hiện trong quá trình công tác. Sáp nhập là điều chuyển hết
    người sang đơn vị mới rồi ngừng đơn vị cũ.
 8. **Dữ liệu:** giữ tên bảng `org.department` và API `/departments` (tránh đổi code đang chạy). Thêm cột `unit_type`, `status`,
@@ -82,9 +82,9 @@ Quy tắc chi tiết:
 
 **Trade-off:**
 
-- Thêm một migration và kiểm tra luật cha con ở service; seed phải đổi lại (gốc thành Công ty, Khối thành Trung tâm, thêm
+- Nhóm phải thêm một migration và kiểm tra luật cha con ở service; seed phải đổi lại (gốc thành Công ty, Khối thành Trung tâm, thêm
   Nhóm). Giảm thiểu: làm cùng nhánh `fix/employee-org-integrity` đã có kế hoạch, test e2e cây sửa cùng lúc.
-- Không làm tổ chức ma trận (một người thuộc nhiều đơn vị), trung tâm chi phí, định biên. Một người chỉ thuộc một đơn vị chính.
+- Hệ thống không làm tổ chức ma trận (một người thuộc nhiều đơn vị), trung tâm chi phí, định biên. Một người chỉ thuộc một đơn vị chính.
 - Lịch sử đổi tên, đổi cha của đơn vị chỉ có trong audit, không có bảng hiệu lực theo ngày cho đơn vị (chỉ nhân viên có, FR-2.8).
 
 **Tiêu chí nghiệm thu:**
@@ -94,5 +94,5 @@ Quy tắc chi tiết:
   (AC-2.10.1).
 - Sơ đồ tổ chức hiện đúng tên vai trò theo loại (Giám đốc trung tâm, Trưởng phòng, Trưởng nhóm) và nhãn "Quyền".
 
-**Khi nào xem lại:** cần một người thuộc nhiều đơn vị cùng lúc (ma trận, dự án), cần báo cáo chi phí theo đơn vị, hoặc công ty
+**Khi nào xem lại:** khi cần một người thuộc nhiều đơn vị cùng lúc (ma trận, dự án), cần báo cáo chi phí theo đơn vị, hoặc công ty
 có nhiều pháp nhân (công ty con).

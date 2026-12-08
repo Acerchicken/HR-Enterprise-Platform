@@ -1,14 +1,14 @@
 # Kế hoạch tổng – HRHelper (HR Enterprise Platform)
 
-> Tên cũ: `tuan-04-ke-hoach-tong.md` (đổi 14/11/2026). File lập ở tuần 4 (28/9 – 5/10) và cập nhật trong suốt dự án.
-> Mục 1 và 6 là báo cáo tuần 4, giữ làm lịch sử. Lịch đang áp dụng: [mục 7 – hoàn thành từng chức năng](#7-kế-hoạch-hoàn-thành-từng-chức-năng-tuần-10--13).
-> Đối chiếu với yêu cầu môn học (deliverable P1–P5, Project Scope) và việc còn thiếu tới buổi bảo vệ: [mục 8](#8-đối-chiếu-với-yêu-cầu-môn-học-2511).
+> Tên cũ của file là `tuan-04-ke-hoach-tong.md` (đổi ngày 14/11/2026). File được lập ở tuần 4 (28/9 – 5/10) và cập nhật trong suốt dự án.
+> Mục 1 và 6 là báo cáo tuần 4, được giữ làm lịch sử. Lịch đang áp dụng nằm ở [mục 7 – hoàn thành từng chức năng](#7-kế-hoạch-hoàn-thành-từng-chức-năng-tuần-10--13).
+> Phần đối chiếu với yêu cầu môn học (deliverable P1–P5, Project Scope) và việc còn thiếu tới buổi bảo vệ nằm ở [mục 8](#8-đối-chiếu-với-yêu-cầu-môn-học-2511).
 
 Nhóm chọn đề tài số 3 – **Enterprise HR Platform**. MVP tập trung vào một luồng nghiệp vụ end-to-end:
 nhân viên tạo đơn nghỉ phép → quản lý duyệt → HR xử lý → hoàn tất, có phân quyền theo vai trò, audit và kho tài liệu
 chính sách HR. AI assistant hỏi đáp chính sách là phần mở rộng ở tuần 12.
 
-Thread trên Discussions: **[Tên nhóm]_Enterprise HR Platform**. Mỗi báo cáo thứ 2 hàng tuần là một reply trong thread này.
+Thread của nhóm trên Discussions là **[Tên nhóm]_Enterprise HR Platform**. Mỗi báo cáo thứ 2 hàng tuần là một reply trong thread này.
 
 ## 1. Các công việc đã hoàn thành (tuần 4)
 
@@ -21,7 +21,7 @@ Thread trên Discussions: **[Tên nhóm]_Enterprise HR Platform**. Mỗi báo c�
 
 ## 2. Phân công vai trò (4 người)
 
-Phân vai có hai giai đoạn. Giai đoạn phân tích, thiết kế (tuần 4–6) theo phân vai ban đầu. Từ giai đoạn code (tuần 7),
+Phân vai có hai giai đoạn. Giai đoạn phân tích, thiết kế (tuần 4–6) làm theo phân vai ban đầu. Từ giai đoạn code (tuần 7),
 thực tế chỉ TV1 code nên nhóm điều chỉnh theo [ADR-11](../architecture/adr/ADR-11-role-adjustment.md).
 
 ### Từ tuần 7 (đang áp dụng)
@@ -54,8 +54,8 @@ thực tế chỉ TV1 code nên nhóm điều chỉnh theo [ADR-11](../architect
 | Tuần | Thời gian | Giai đoạn | Công việc chính | Output |
 |---|---|---|---|---|
 | 4 | 28/9 – 5/10 | Khởi động | Chọn đề tài, phạm vi MVP, kế hoạch 10 tuần, phân vai, tạo repo và board | Thread Discussions, kế hoạch 10 tuần, repo GitHub, bảng phân công |
-| 5 | 5/10 – 12/10 | P1 – Business & Cloud Architecture | Problem statement; users/stakeholders; functional requirements; user journey; NFR có số đo; workload analysis; kiến trúc cloud ban đầu; Architecture Canvas; ADR đầu tiên | Requirements + NFR + workload, sơ đồ kiến trúc v1, Architecture Canvas, ADR-00 |
-| 6 | 12/10 – 19/10 | P2 – Application, Data & Integration | Capability map; component diagram; API spec; data model + data ownership; storage/cache; integration; sync/async; event model; xử lý lỗi | Component diagram, API spec, ERD, bảng sync/async, danh sách event, ADR-01 → ADR-03 |
+| 5 | 5/10 – 12/10 | P1 – Business & Cloud Architecture | Problem statement; users/stakeholders; functional requirements; user journey; NFR có số đo; workload analysis; kiến trúc cloud ban đầu; Architecture Canvas; ADR đầu tiên | Requirements + NFR + workload, sơ đồ kiến trúc v1, Architecture Canvas, [ADR-00](../architecture/adr/ADR-00-managed-services.md) |
+| 6 | 12/10 – 19/10 | P2 – Application, Data & Integration | Capability map; component diagram; API spec; data model + data ownership; storage/cache; integration; sync/async; event model; xử lý lỗi | Component diagram, API spec, ERD, bảng sync/async, danh sách event, [ADR-01](../architecture/adr/ADR-01-modular-monolith.md) → [ADR-03](../architecture/adr/ADR-03-sync-workflow-async-notification.md) |
 | 7 | 19/10 – 26/10 | Implementation 1 – Nền tảng | Khung dự án modular monolith, DB + migration, đăng nhập OIDC/JWT, module Employee và Organization, dữ liệu mẫu, docker-compose | API Employee/Organization chạy local, migration, seed ~2,000 nhân viên, README |
 | 8 | 26/10 – 2/11 | Implementation 2 – Workflow | State machine đơn nghỉ phép, số dư phép, idempotency, audit log, thông báo qua queue + worker; frontend các màn hình chính | Demo luồng nghỉ phép end-to-end ở local, audit trail, test tự động cho workflow |
 | 9 | 2/11 – 9/11 | P3 – Security & DevOps (dự kiến) | Threat model; ma trận phân quyền RBAC/ABAC; mã hóa dữ liệu nhạy cảm; quản lý secret; container; CI/CD; IaC; deploy cloud lần đầu | Threat model, access-control matrix, Dockerfile, pipeline CI/CD, staging trên cloud |
@@ -66,15 +66,15 @@ thực tế chỉ TV1 code nên nhóm điều chỉnh theo [ADR-11](../architect
 
 Tuần 9–13 là kế hoạch tổng quan vì nhóm chưa học P3–P5; mỗi tuần sẽ được chi tiết hóa trong báo cáo thứ 2 của tuần liền trước.
 
-**Cập nhật 13/11:** tuần 11–13 được chia lại theo từng tính năng trong [`docs/features/`](../features/README.md), xem
-[mục 7](#7-kế-hoạch-hoàn-thành-từng-chức-năng-tuần-10--13). Phần P4, P5 vẫn giữ, nhưng tính năng nào chưa xong thì làm trước.
+**Cập nhật 13/11:** tuần 11–13 được chia lại theo từng tính năng trong [`docs/features/`](../features/README.md), chi tiết ở
+[mục 7](#7-kế-hoạch-hoàn-thành-từng-chức-năng-tuần-10--13). Phần P4, P5 vẫn được giữ, nhưng tính năng nào chưa xong thì được làm trước.
 
 **Cập nhật 14/11:** chưa chức năng nào xong, nên từ CN (15/11) nhóm làm **xong từng chức năng một** theo thứ tự UC1 → UC3, UC4 →
 UC7 → UC5 → UC6, chức năng nào cũng phải sẵn sàng lên cloud trước khi sang chức năng sau
 ([mục 7](#7-kế-hoạch-hoàn-thành-từng-chức-năng-tuần-10--13)).
 
-**Cập nhật 16/11:** UC1 code xong ngày 16/11. Tuần 11 làm 5 UC (UC1, UC3, UC4, UC7, UC5), tuần 12 làm UC6 theo ADR-15
-(search service, từ 23/11 là assistant service theo ADR-16) và dựng staging ([mục 7.2](#72-thứ-tự-và-mốc)).
+**Cập nhật 16/11:** UC1 đã code xong ngày 16/11. Tuần 11 nhóm làm 5 UC (UC1, UC3, UC4, UC7, UC5), tuần 12 nhóm làm UC6 theo [ADR-15](../architecture/adr/ADR-15-service-extraction.md)
+(search service, từ 23/11 là assistant service theo [ADR-16](../architecture/adr/ADR-16-policy-assistant.md)) và dựng staging ([mục 7.2](#72-thứ-tự-và-mốc)).
 
 **Cập nhật 25/11:** đối chiếu với slide yêu cầu môn học cho thấy P1, P2 đủ; P3 đủ tài liệu và code nhưng chưa deploy; các mục P4
 (load test trên cloud, thử lỗi, dashboard, SLI, chi phí thật) và P5 (bộ đánh giá, độ trễ và chi phí token) của tuần 11, 12 chưa làm
@@ -85,32 +85,32 @@ T3 (1/12).
 
 ### ADR-05 – Phạm vi MVP: một luồng nghiệp vụ nghỉ phép end-to-end
 
-> Đã chuyển sang file riêng: [ADR-05 – Phạm vi MVP: một luồng nghiệp vụ nghỉ phép end-to-end](../architecture/adr/ADR-05-mvp-scope.md). Danh sách toàn bộ ADR: [`architecture/adr/`](../architecture/adr/README.md).
+> Nội dung này đã chuyển sang file riêng [ADR-05 – Phạm vi MVP: một luồng nghiệp vụ nghỉ phép end-to-end](../architecture/adr/ADR-05-mvp-scope.md). Danh sách toàn bộ ADR nằm ở [`architecture/adr/`](../architecture/adr/README.md).
 
 ## 6. Kế hoạch tuần tiếp theo (tuần 5: 5/10 – 12/10)
 
 | Thành viên | Công việc | Output |
 |---|---|---|
-| TV1 (nhóm trưởng) | Business problem statement, users và stakeholders; Architecture Canvas; ADR đầu tiên | Problem statement, Architecture Canvas, ADR-00 |
+| TV1 (nhóm trưởng) | Business problem statement, users và stakeholders; Architecture Canvas; ADR đầu tiên | Problem statement, Architecture Canvas, [ADR-00](../architecture/adr/ADR-00-managed-services.md) |
 | TV2 (Thanh) | Functional requirements cho 7 use case theo actor–action–input–output–business rule | Bảng functional requirements |
 | TV3 (Bảo) | User journey đơn nghỉ phép; NFR có target cụ thể | User journey, bảng NFR |
 | TV4 (Duy) | Workload analysis, ước lượng average RPS và peak RPS; kiến trúc cloud ban đầu | Bảng workload, sơ đồ kiến trúc v1 |
 
 ## 7. Kế hoạch hoàn thành từng chức năng (tuần 10 – 13)
 
-> Lập 13/11/2026 từ mục "Việc còn lại" trong `requirements.md` của từng tính năng ([`docs/features/`](../features/README.md)).
+> Mục này được lập ngày 13/11/2026 từ mục "Việc còn lại" trong `requirements.md` của từng tính năng ([`docs/features/`](../features/README.md)).
 > **Sửa 14/11/2026:** bỏ cách chia theo tuần, chuyển sang **làm xong từng chức năng một**, bắt đầu với UC1 từ CN (15/11).
-> Mỗi dòng là một nhánh tách từ `dev`, một PR vào `dev`. Cột "Tiêu chí" là mã AC trong `requirements.md`: PR ghi các mã này
+> Mỗi dòng là một nhánh tách từ `dev` và một PR vào `dev`. Cột "Tiêu chí" là mã AC trong `requirements.md`, và PR ghi các mã này
 > trong mô tả. Báo cáo thứ 2 hằng tuần chép các dòng của tuần đó vào `tuan-NN/README.md` và chỉnh ngày nếu cần.
 
 ### 7.1 Vì sao đổi, và thế nào là "xong"
 
 **Hiện trạng 14/11:** chưa chức năng nào xong theo định nghĩa dưới đây. UC nào cũng đã có một phần (API, một số màn hình) nhưng
-còn tiêu chí chưa làm, chưa có biên bản kiểm thử đủ, và chưa chạy trên cloud. Làm nhiều UC cùng lúc như tuần 10 khiến cuối tuần
+vẫn còn tiêu chí chưa làm, chưa có đủ biên bản kiểm thử, và chưa chạy trên cloud. Làm nhiều UC cùng lúc như tuần 10 khiến cuối tuần
 UC nào cũng dở. Từ nay:
 
 - **TV1 chỉ code một chức năng tại một thời điểm**, theo thứ tự ở mục 7.2. Chỉ mở nhánh của chức năng sau khi mọi PR code của
-  chức năng trước đã mở. Việc chung (mục 7.3) chạy song song vì không gắn với một UC.
+  chức năng trước đã mở. Việc chung (mục 7.3) được chạy song song vì không gắn với một UC.
 - **Các thành viên khác đi trước hoặc sau một bước:** TV2 chốt quy tắc của chức năng kế tiếp, TV4 viết ca kiểm thử của chức năng
   kế tiếp và chạy kiểm thử chức năng vừa code xong, TV3 chuẩn bị hạ tầng cho chức năng kế tiếp.
 
@@ -120,27 +120,27 @@ UC nào cũng dở. Từ nay:
 2. `deploy.md` của nó ghi đủ migration, biến môi trường (có cả trong [`configuration.md`](../development/configuration.md)) và tài
    nguyên cloud; tài nguyên đó đã có trong Terraform, chạy `validate` và `plan` không lỗi. Không có URL, tên bucket, khóa cố định
    trong code.
-3. TV4 đã chạy ca kiểm thử của nó trên `dev` (local) và merge biên bản. Từ khi staging chạy (T3 24/11), chạy thêm phần kiểm tra
+3. TV4 đã chạy ca kiểm thử của nó trên `dev` (local) và merge biên bản. Từ khi staging chạy (T3 24/11), TV4 chạy thêm phần kiểm tra
    sau deploy (`deploy.md` mục 5) trên staging.
-4. `requirements.md` (bỏ dấu *chưa có*), mục 12 `spec.md`, cột trạng thái FR trong SRS đã cập nhật; TV2 đã review nghiệp vụ trên PR.
+4. `requirements.md` (bỏ dấu *chưa có*), mục 12 `spec.md`, cột trạng thái FR trong SRS đã được cập nhật; TV2 đã review nghiệp vụ trên PR.
 
 ### 7.2 Thứ tự và mốc
 
 > **Cập nhật 16/11:** UC1 đã code xong trong hai ngày 15–16/11 (#80, #84 → #87, #89, #90), sớm hơn kế hoạch 5 ngày. Mục tiêu
-> tuần 11 nâng lên **5 UC code xong (dev xong)**: UC1, UC3, UC4, UC7, UC5, cùng phần mức M của UC2. Tuần 12 làm UC6 theo
-> ADR-15 (assistant service, ADR-16), dựng staging và kiểm thử các UC trên staging. "Dev xong" là code đã merge vào `dev` có test tự động;
+> tuần 11 nâng lên **5 UC code xong (dev xong)**: UC1, UC3, UC4, UC7, UC5, cùng phần mức M của UC2. Tuần 12 nhóm làm UC6 theo
+> [ADR-15](../architecture/adr/ADR-15-service-extraction.md) (assistant service, [ADR-16](../architecture/adr/ADR-16-policy-assistant.md)), dựng staging và kiểm thử các UC trên staging. "Dev xong" là code đã merge vào `dev` có test tự động;
 > "xong" theo mục 7.1 cần thêm biên bản kiểm thử của TV4 và kiểm tra trên staging.
 
 | Bước | Chức năng | TV1 code | Dev xong | Xong (biên bản, staging) | Vì sao ở vị trí này |
 |---|---|---|---|---|---|
 | 1 | **UC1 – Hồ sơ nhân viên**, cùng phần M của UC2 (chặn gốc thứ hai, `headEmployeeId`) | CN (15/11) → T2 (16/11) | **Đã xong 16/11** | T2 (23/11) local, T4 (25/11) staging | Dữ liệu gốc mọi chức năng khác dùng |
-| 2 | **UC3, UC4 – Tạo và duyệt đơn nghỉ** | T3 (17/11) → T6 (20/11) | T6 (20/11) | T4 (25/11), staging | Luồng end-to-end của MVP (ADR-05) |
-| 3 | **UC7 – Lịch sử thao tác**; UC2 loại đơn vị (ADR-14) | T6 (20/11) → T7 (21/11) | T7 (21/11) | T6 (27/11), staging | Việc nhỏ; kiểm được audit của UC1, UC3, UC4 |
+| 2 | **UC3, UC4 – Tạo và duyệt đơn nghỉ** | T3 (17/11) → T6 (20/11) | T6 (20/11) | T4 (25/11), staging | Luồng end-to-end của MVP ([ADR-05](../architecture/adr/ADR-05-mvp-scope.md)) |
+| 3 | **UC7 – Lịch sử thao tác**; UC2 loại đơn vị ([ADR-14](../architecture/adr/ADR-14-org-unit-types.md)) | T6 (20/11) → T7 (21/11) | T7 (21/11) | T6 (27/11), staging | Việc nhỏ; kiểm được audit của UC1, UC3, UC4 |
 | 4 | **UC5 – Kho tài liệu** (giao diện) | T7 (21/11) → CN (22/11) | CN (22/11) | T6 (27/11), staging | API đã có (#64), còn giao diện |
-| 5 | **UC6 – Trợ lý chính sách** qua assistant service (ADR-15, ADR-16; thu gọn 22/11) | T3 (24/11) → T6 (27/11) | T6 (27/11) | T3 (1/12), staging | Cần UC5 và hạ tầng event của ADR-15 |
+| 5 | **UC6 – Trợ lý chính sách** qua assistant service ([ADR-15](../architecture/adr/ADR-15-service-extraction.md), [ADR-16](../architecture/adr/ADR-16-policy-assistant.md); thu gọn 22/11) | T3 (24/11) → T6 (27/11) | T6 (27/11) | T3 (1/12), staging | Cần UC5 và hạ tầng event của ADR-15 |
 | – | UC2 mở rộng, trang "Việc cần duyệt", các việc mức S còn lại | T7 (28/11) → T3 (1/12) | – | – | Cắt đầu tiên (mục 7.8) |
 
-**Đóng băng tính năng T4 (2/12).** Thiếu thời gian thì cắt từ dưới lên theo mục 7.8 và ghi vào báo cáo tuần.
+**Đóng băng tính năng vào T4 (2/12).** Nếu thiếu thời gian thì nhóm cắt từ dưới lên theo mục 7.8 và ghi vào báo cáo tuần.
 
 ### 7.3 Việc chung chạy song song
 
@@ -153,15 +153,15 @@ UC nào cũng dở. Từ nay:
 | `infra/idp-mfa` | TV3 Bảo | MFA TOTP cho HR, ADMIN (Keycloak và Cognito) | NFR-5.4 | T5 (19/11), 21:00 | T6 (20/11) | TV1 |
 | `docs/security-test-cases-week11` | TV4 Duy | Tự đăng ký, mật khẩu yếu, khóa 5 lần sai, hết phiên, MFA, 429, header | NFR-5.2 → 5.5, 5.9, 5.21, 5.22 | T6 (20/11), 21:00 | T7 (21/11) | TV1, TV3 |
 | `test/load-k6` | TV4 Duy, TV1 hỗ trợ | Load test local 50 request/giây 15 phút; đo NFR-1.1 → 1.3, NFR-2.1, NFR-2.4. Dùng nhiều tài khoản hoặc nâng ngưỡng rate limit | NFR-1, NFR-2 | T6 (20/11) | CN (22/11) | TV1, TV3 |
-| `infra/service-extraction` | TV3 Bảo | ADR-15 phần hạ tầng: SNS topic `hr-events` và filter policy cho các queue SQS, task Fargate cho notification và search (có thể chung một task hai container), DB user `notification_svc`, `search_svc`, X-Ray. Chỉ `validate`, `plan` | Tiêu chí nghiệm thu ADR-15 | T7 (21/11), 21:00 | CN (22/11) | TV1 |
-| `docs/slo-dashboard-cost` | TV3 Bảo | Dashboard CloudWatch theo SLI ở SRS 6.13; chi phí/tháng theo kết quả load test và thêm task của ADR-15 | SRS 6.13 | CN (22/11), 12:00 | T2 (23/11) | TV1 |
-| `feat/notification-service` | TV1 Duong | ADR-15 bước 1: tách worker thành `services/notification/`, payload outbox mang sẵn người nhận, driver `MAIL_DRIVER=smtp\|ses` (thay nhánh `feat/mail-driver-ses` đã lên kế hoạch 14/11) | Tiêu chí ADR-15, worker gửi được email trên staging | CN (22/11) | T2 (23/11) | TV3, TV4 (đã merge #148, #149 ngày 26/11) |
-| (không có nhánh) | TV3 Bảo | `terraform apply` staging theo `docs/aws-rollout-plan`, gồm bucket tài liệu, bucket hồ sơ, hạ tầng ADR-15; chạy Deploy Staging với seed | `deploy.md` mục 5 của các UC đã dev xong | T3 (24/11) xong | – | TV1 |
-| `feat/tracing-otel` | TV1 Duong | ADR-15 bước 4: OpenTelemetry cho API và hai service, `traceparent` qua outbox và queue; Jaeger local, X-Ray staging | Tiêu chí ADR-15 | T6 (27/11) | T7 (28/11) | TV3 (đã merge #152 ngày 26/11; X-Ray staging chưa nối) |
-| `infra/llm-secrets-cost` | TV3 Bảo | Khóa mã hóa cấu hình trợ lý `ASSISTANT_CONFIG_KEY` trong Secrets Manager; cho phép gọi HTTPS ra API của Claude, Gemini, DeepSeek; RDS bật extension `vector`; task Fargate assistant khoảng 2 GB RAM cho EmbeddingGemma (ADR-16, sửa 23/11) | NFR-7.1 | T4 (25/11), 21:00 | T5 (26/11) | TV1 |
+| `infra/service-extraction` | TV3 Bảo | [ADR-15](../architecture/adr/ADR-15-service-extraction.md) phần hạ tầng: SNS topic `hr-events` và filter policy cho các queue SQS, task Fargate cho notification và search (có thể chung một task hai container), DB user `notification_svc`, `search_svc`, X-Ray. Chỉ `validate`, `plan` | Tiêu chí nghiệm thu ADR-15 | T7 (21/11), 21:00 | CN (22/11) | TV1 |
+| `docs/slo-dashboard-cost` | TV3 Bảo | Dashboard CloudWatch theo SLI ở SRS 6.13; chi phí/tháng theo kết quả load test và thêm task của [ADR-15](../architecture/adr/ADR-15-service-extraction.md) | SRS 6.13 | CN (22/11), 12:00 | T2 (23/11) | TV1 |
+| `feat/notification-service` | TV1 Duong | [ADR-15](../architecture/adr/ADR-15-service-extraction.md) bước 1: tách worker thành `services/notification/`, payload outbox mang sẵn người nhận, driver `MAIL_DRIVER=smtp\|ses` (thay nhánh `feat/mail-driver-ses` đã lên kế hoạch 14/11) | Tiêu chí ADR-15, worker gửi được email trên staging | CN (22/11) | T2 (23/11) | TV3, TV4 (đã merge #148, #149 ngày 26/11) |
+| (không có nhánh) | TV3 Bảo | `terraform apply` staging theo `docs/aws-rollout-plan`, gồm bucket tài liệu, bucket hồ sơ, hạ tầng [ADR-15](../architecture/adr/ADR-15-service-extraction.md); chạy Deploy Staging với seed | `deploy.md` mục 5 của các UC đã dev xong | T3 (24/11) xong | – | TV1 |
+| `feat/tracing-otel` | TV1 Duong | [ADR-15](../architecture/adr/ADR-15-service-extraction.md) bước 4: OpenTelemetry cho API và hai service, `traceparent` qua outbox và queue; Jaeger local, X-Ray staging | Tiêu chí ADR-15 | T6 (27/11) | T7 (28/11) | TV3 (đã merge #152 ngày 26/11; X-Ray staging chưa nối) |
+| `infra/llm-secrets-cost` | TV3 Bảo | Khóa mã hóa cấu hình trợ lý `ASSISTANT_CONFIG_KEY` trong Secrets Manager; cho phép gọi HTTPS ra API của Claude, Gemini, DeepSeek; RDS bật extension `vector`; task Fargate assistant khoảng 2 GB RAM cho EmbeddingGemma ([ADR-16](../architecture/adr/ADR-16-policy-assistant.md), sửa 23/11) | NFR-7.1 | T4 (25/11), 21:00 | T5 (26/11) | TV1 |
 
-PR đang mở của TV3: #68 (MinIO local) đang conflict và Request changes; #70 (Terraform tài liệu, email SES API) đã sửa 15/11, chờ
-TV1 review lại; #69 đã merge 16/11. TV3 sửa #68 trước T3 (17/11), 21:00 (đổi image S3 cả nhóm pull được, rebase `dev`). `apply`
+Các PR đang mở của TV3 gồm: #68 (MinIO local) đang conflict và bị Request changes; #70 (Terraform tài liệu, email SES API) đã sửa 15/11, chờ
+TV1 review lại; #69 đã merge 16/11. TV3 sửa #68 trước 21:00 T3 (17/11) (đổi image S3 cả nhóm pull được, rebase `dev`). Lần `apply`
 staging T3 (24/11) cần #70, `infra/profile-files`, `infra/service-extraction` và `feat/notification-service` đã merge.
 
 ### 7.4 Bước 1 – UC1 (đã dev xong 16/11)
@@ -173,7 +173,7 @@ staging T3 (24/11) cần #70, `infra/profile-files`, `infra/service-extraction` 
 | `feat/profile-change-requests` | TV1 Duong | Yêu cầu cập nhật hồ sơ, HR duyệt, nhật ký thay đổi | AC-1.2.1, AC-1.9.x, AC-1.6.4, AC-1.11.x | Merge 16/11 (#86) | TV2 rà sau |
 | `feat/profile-files` | TV1 Duong | File hồ sơ, ảnh đại diện | AC-1.10.x | Merge 16/11 (#87) | TV4 rà sau |
 | `feat/profile-hr-sections`, `feat/profile-computed` | TV1 Duong | Mục HR quản lý, thuế TNCN; thông tin tự tính (trước đây để sau MVP) | FR-1.12, FR-1.13 | Merge 16/11 (#89, #90) | TV2 rà sau |
-| `docs/org-integrity-rules` | TV2 Thanh | Rà lại quy tắc TV1 đã code ở #84, #86 và ADR-14 (#83): nghỉ việc khi còn cấp dưới, `headEmployeeId`, audit theo nhóm trường, thời gian lưu audit, mục được gửi yêu cầu sửa, thời hạn HR xử lý. Góp ý bằng comment trên PR; điểm nào khác thì ghi vào file quy tắc | AC-1.7.1, AC-1.4.3, FR-1.9, FR-1.14 | Mở PR T3 (17/11), 21:00; merge T4 (18/11) | TV1, TV4 |
+| `docs/org-integrity-rules` | TV2 Thanh | Rà lại quy tắc TV1 đã code ở #84, #86 và [ADR-14](../architecture/adr/ADR-14-org-unit-types.md) (#83): nghỉ việc khi còn cấp dưới, `headEmployeeId`, audit theo nhóm trường, thời gian lưu audit, mục được gửi yêu cầu sửa, thời hạn HR xử lý. Góp ý bằng comment trên PR; điểm nào khác thì ghi vào file quy tắc | AC-1.7.1, AC-1.4.3, FR-1.9, FR-1.14 | Mở PR T3 (17/11), 21:00; merge T4 (18/11) | TV1, TV4 |
 | `docs/test-cases-uc1` | TV4 Duy | Ca còn thiếu ở mục 7 `test.md` UC1 | Mọi AC-1.x | Mở PR T3 (17/11), 21:00; merge T4 (18/11) | TV2, TV1 |
 | `docs/test-report-uc1` | TV4 Duy | Chạy mọi ca UC1 trên `dev` (local), ghi ngày, commit | `test.md` UC1 | Mở PR CN (22/11), 12:00; merge T2 (23/11) | TV1 |
 
@@ -194,36 +194,36 @@ staging T3 (24/11) cần #70, `infra/profile-files`, `infra/service-extraction` 
 | Nhánh | Người | Việc | Tiêu chí | Mở PR | Merge | Review |
 |---|---|---|---|---|---|---|
 | `feat/audit-ui` | TV1 Duong | UC7: màn hình tra cứu audit cho HR, ADMIN; `to` tính cả ngày kết thúc | AC-7.3.4, AC-7.3.5 | T6 (20/11) | T7 (21/11) | TV2, TV4 |
-| `feat/org-unit-types` | TV1 Duong | UC2 theo ADR-14: cột loại đơn vị, luật loại cha, loại con, đổi seed (Công ty, Trung tâm, Phòng, Nhóm) | AC-2.4.8, AC-2.4.9, AC-2.2.3 | T6 (20/11) | T7 (21/11) | TV2, TV4 |
+| `feat/org-unit-types` | TV1 Duong | UC2 theo [ADR-14](../architecture/adr/ADR-14-org-unit-types.md): cột loại đơn vị, luật loại cha, loại con, đổi seed (Công ty, Trung tâm, Phòng, Nhóm) | AC-2.4.8, AC-2.4.9, AC-2.2.3 | T6 (20/11) | T7 (21/11) | TV2, TV4 |
 | `feat/document-ui` | TV1 Duong | UC5: giao diện kho tài liệu cho HR (tải lên, phạm vi, phiên bản) và nhân viên (xem, tải), trang "Tra cứu tài liệu" `/documents`; `fields` cho lỗi 400, chặn đơn vị `INACTIVE` trong phạm vi (UC5 D3, thêm 22/11) | AC-5.1.4, AC-5.1.8, AC-5.1.9, AC-5.2.7 | T7 (21/11) | CN (22/11) | TV2, TV4 |
 | `docs/test-cases-uc2-uc5-uc7` | TV4 Duy | Ca còn thiếu: loại đơn vị (UC2), giao diện kho tài liệu (UC5), lọc audit theo `actor`, thời gian; audit không chứa giá trị nhạy cảm (UC7) | AC-2.4.8, AC-2.4.9, AC-5.x, AC-7.1.2, AC-7.1.3, AC-7.3.1 | T7 (21/11), 21:00 | CN (22/11) | TV2, TV1 |
 | `docs/test-report-uc2-uc5-uc7` | TV4 Duy | Chạy ca UC2 (phần M), UC5, UC7 trên staging, nhất là UC5 (S3, CORS, bucket không public) | `test.md` UC2, UC5, UC7 | T6 (27/11), 21:00 | T7 (28/11) | TV1 |
 
 ### 7.7 Bước 5 – UC6 trợ lý chính sách (T2 23/11 → T6 27/11)
 
-**Cập nhật 23/11:** UC6 chỉ còn trợ lý hỏi đáp (Duong, 22/11). Bỏ FR-6.1, FR-6.2. Search service của ADR-15 đổi thành assistant service; cách làm theo ADR-16 (Duong chọn 23/11).
+**Cập nhật 23/11:** UC6 chỉ còn trợ lý hỏi đáp (Duong, 22/11). FR-6.1, FR-6.2 được bỏ. Search service của [ADR-15](../architecture/adr/ADR-15-service-extraction.md) đổi thành assistant service, làm theo [ADR-16](../architecture/adr/ADR-16-policy-assistant.md) (Duong chọn ngày 23/11).
 
 | Nhánh | Người | Việc | Tiêu chí | Mở PR | Merge | Review |
 |---|---|---|---|---|---|---|
-| `docs/adr-16-policy-assistant` | TV1 Duong | ADR-16: truy hồi lai full-text và pgvector, adapter nhiều nhà cung cấp LLM do ADMIN chọn, ngưỡng đánh giá; sửa UC6, SRS, ADR-15 sau khi thu gọn UC6 | AC-6.3.5 | T2 (23/11) | T3 (24/11) | TV2, TV3 |
+| `docs/adr-16-policy-assistant` | TV1 Duong | [ADR-16](../architecture/adr/ADR-16-policy-assistant.md): truy hồi lai full-text và pgvector, adapter nhiều nhà cung cấp LLM do ADMIN chọn, ngưỡng đánh giá; sửa UC6, SRS, [ADR-15](../architecture/adr/ADR-15-service-extraction.md) sau khi thu gọn UC6 | AC-6.3.5 | T2 (23/11) | T3 (24/11) | TV2, TV3 |
 | `docs/assistant-eval-set` | TV2 Thanh | Bộ ≥ 30 câu hỏi có đáp án, tài liệu nguồn; có câu ngoài tài liệu, câu prompt injection | AC-6.3.1 → 6.3.3 | T3 (24/11), 21:00 | T4 (25/11) | TV1, TV4 |
-| `docs/test-cases-uc6` | TV4 Duy | Ca trợ lý (trong và ngoài phạm vi, đổi đơn vị, tài liệu ẩn, fallback, giới hạn tần suất); ca ADR-15 (tắt notification service vẫn duyệt được đơn) | AC-6.3.x | T3 (24/11), 21:00 | T4 (25/11) | TV2, TV1 |
-| `feat/idp-account-lifecycle` | TV1 Duong | UC8 (ADR-17): event `employee.created`/`terminated`/`reinstated`, consumer `identity-sync`, driver Keycloak/Cognito, `idp_status`, gửi lại lời mời, tự đăng xuất sau 30 phút không thao tác (thêm 17/11) | AC-8.1.6, AC-8.3.x, AC-8.4.2, 8.4.3, AC-8.6.x | T4 (25/11) | T5 (26/11) | TV3, TV4 |
+| `docs/test-cases-uc6` | TV4 Duy | Ca trợ lý (trong và ngoài phạm vi, đổi đơn vị, tài liệu ẩn, fallback, giới hạn tần suất); ca [ADR-15](../architecture/adr/ADR-15-service-extraction.md) (tắt notification service vẫn duyệt được đơn) | AC-6.3.x | T3 (24/11), 21:00 | T4 (25/11) | TV2, TV1 |
+| `feat/idp-account-lifecycle` | TV1 Duong | UC8 ([ADR-17](../architecture/adr/ADR-17-authentication.md)): event `employee.created`/`terminated`/`reinstated`, consumer `identity-sync`, driver Keycloak/Cognito, `idp_status`, gửi lại lời mời, tự đăng xuất sau 30 phút không thao tác (thêm 17/11) | AC-8.1.6, AC-8.3.x, AC-8.4.2, 8.4.3, AC-8.6.x | T4 (25/11) | T5 (26/11) | TV3, TV4 |
 | `infra/idp-account-lifecycle` | TV3 Bảo | UC8: SQS `identity-sync` + DLQ, subscription SNS có filter, quyền IAM `cognito-idp:Admin*` theo ARN pool (thêm 17/11) | AC-8.3.3, 8.4.2 | T3 (24/11), 21:00 | T4 (25/11) | TV1 |
 | `docs/test-cases-uc8` | TV4 Duy | Ca kiểm thử UC8 theo `test.md` (thêm 17/11) | AC-8.x.y | T5 (26/11), 21:00 | T6 (27/11) | TV1, TV3 |
-| `feat/assistant-service` (trước là `feat/search-service`) | TV1 Duong | ADR-15 bước 2, ADR-16: trước hết module document phát event qua outbox chung `leave.outbox` và lệnh đồng bộ lần đầu (UC5 13.2, D1, AC-5.4.1 → 5.4.4); `services/assistant/` nhận event tài liệu, trích văn bản PDF/DOCX, chia đoạn, index full-text và pgvector (EmbeddingGemma qua adapter `Embedder`, lệnh `reindex-embeddings`) trong schema `assistant` | AC-5.4.x, AC-6.3.7 | T3 (24/11) | T4 (25/11) | TV2, TV4 |
-| `feat/policy-assistant` | TV1 Duong | API `POST /assistant/questions` (BFF tính phạm vi), adapter `openai-compatible` gọi DeepSeek (nhà cung cấp demo), trích dẫn, fallback 10 s, giới hạn 10 câu/phút; khung trợ lý trên `/documents`. Nếu phần vector chưa xong T6 (27/11) thì giao bản chỉ full-text (ADR-16) | AC-6.3.1 → 6.3.4, AC-6.3.6 | T5 (26/11) | T6 (27/11) | TV2, TV4 |
+| `feat/assistant-service` (trước là `feat/search-service`) | TV1 Duong | [ADR-15](../architecture/adr/ADR-15-service-extraction.md) bước 2, [ADR-16](../architecture/adr/ADR-16-policy-assistant.md): trước hết module document phát event qua outbox chung `leave.outbox` và lệnh đồng bộ lần đầu (UC5 13.2, D1, AC-5.4.1 → 5.4.4); `services/assistant/` nhận event tài liệu, trích văn bản PDF/DOCX, chia đoạn, index full-text và pgvector (EmbeddingGemma qua adapter `Embedder`, lệnh `reindex-embeddings`) trong schema `assistant` | AC-5.4.x, AC-6.3.7 | T3 (24/11) | T4 (25/11) | TV2, TV4 |
+| `feat/policy-assistant` | TV1 Duong | API `POST /assistant/questions` (BFF tính phạm vi), adapter `openai-compatible` gọi DeepSeek (nhà cung cấp demo), trích dẫn, fallback 10 s, giới hạn 10 câu/phút; khung trợ lý trên `/documents`. Nếu phần vector chưa xong T6 (27/11) thì giao bản chỉ full-text ([ADR-16](../architecture/adr/ADR-16-policy-assistant.md)) | AC-6.3.1 → 6.3.4, AC-6.3.6 | T5 (26/11) | T6 (27/11) | TV2, TV4 |
 | `feat/assistant-config` | TV1 Duong | Trang "Cấu hình trợ lý" cho ADMIN, lưu khóa mã hóa, audit; adapter `anthropic`, `google`; thêm 23/11 theo yêu cầu của Duong. Trễ thì hai adapter này sang tuần 13 (DeepSeek đã có từ `feat/policy-assistant`) | AC-6.4.1 → 6.4.7 | T6 (27/11) | T7 (28/11) | TV3, TV4 |
 | `docs/test-report-uc6` | TV4 Duy | Chạy ca UC6 trên staging | `test.md` UC6 | T2 (30/11), 21:00 | T3 (1/12) | TV1 |
 | `docs/assistant-eval-report` | TV4 Duy | Chạy bộ đánh giá: tỉ lệ đúng, có trích dẫn, độ trễ, chi phí mỗi câu (chỉ khi trợ lý đã merge) | AC-6.3.5 | T2 (30/11), 21:00 | T3 (1/12) | TV1, TV2 |
 
 ### 7.8 Danh sách cắt và tuần 13
 
-Các việc dưới đây TV1 làm từ T7 (28/11) tới T3 (1/12), chỉ khi bước 1 → 5 đã dev xong. Hết thời gian thì cắt theo thứ tự từ trên xuống:
+Các việc dưới đây TV1 làm từ T7 (28/11) tới T3 (1/12), chỉ khi bước 1 → 5 đã dev xong. Nếu hết thời gian thì nhóm cắt theo thứ tự từ trên xuống:
 
 | Thứ tự cắt | Nhánh | Người | Việc |
 |---|---|---|---|
-| 1 | `feat/department-admin-ui` | TV1 Duong | UC2 AC-2.4.5, trưởng/phó đơn vị mọi cấp AC-2.9.x (ADR-14), chức danh AC-2.6.x, ngừng hoạt động đơn vị AC-2.10.x |
+| 1 | `feat/department-admin-ui` | TV1 Duong | UC2 AC-2.4.5, trưởng/phó đơn vị mọi cấp AC-2.9.x ([ADR-14](../architecture/adr/ADR-14-org-unit-types.md)), chức danh AC-2.6.x, ngừng hoạt động đơn vị AC-2.10.x |
 | 2 | `feat/employee-transfer` | TV1 Duong | UC2 quá trình công tác AC-2.8.x, điều chuyển có ngày hiệu lực AC-2.7.x |
 | 3 | `infra/idp-auth-events` | TV3 Bảo | UC7 AC-7.4.1: ghi đăng nhập, cấp và thu hồi vai trò từ Keycloak, Cognito |
 | 4 | `feat/approvals-inbox` | TV1 Duong | Trang "Việc cần duyệt" `/approvals` có tab, chuyển tiếp `/leave/approvals`, `/leave/hr` (AC-0.6.1 → 0.6.4). Đã xong: trang ở #120, số việc chờ trên tab, chuông, trang chủ ở `feat/approvals-todo-counts` (26/11) |
@@ -239,7 +239,7 @@ Các việc dưới đây TV1 làm từ T7 (28/11) tới T3 (1/12), chỉ khi b�
 
 Từ tuần 9 một số tài liệu thuộc vai trò của thành viên khác do TV1 viết để kịp tiến độ. **Người viết vẫn là TV1**; báo cáo tuần
 không ghi các tài liệu này là của thành viên. Việc của thành viên là đọc, đối chiếu và góp ý bằng **review trên PR** (Comment hoặc
-Request changes, chỉ rõ dòng sai và cách sửa). PR đã merge thì góp ý bằng comment trên PR đó hoặc mở issue; TV1 sửa ở PR mới.
+Request changes, chỉ rõ dòng sai và cách sửa). Nếu PR đã merge thì thành viên góp ý bằng comment trên PR đó hoặc mở issue, và TV1 sửa ở PR mới.
 Báo cáo tuần ghi đúng việc đã làm, ví dụ "TV2 review `requirements.md` UC1 trên #76", không ghi "TV2 viết".
 
 | Tài liệu do TV1 viết | PR | Thuộc vai trò | Người review | Việc khi review | Hạn |
@@ -260,7 +260,7 @@ TV1 xử lý mọi góp ý "cần sửa" trước khi merge #76, hoặc ở PR s
 
 ## 8. Đối chiếu với yêu cầu môn học (25/11)
 
-> Lập 25/11/2026. Chi tiết từng slide, bằng chứng và câu trả lời chuẩn bị cho Architecture Defense:
+> Mục này được lập ngày 25/11/2026. Chi tiết từng slide, bằng chứng và câu trả lời chuẩn bị cho Architecture Defense nằm ở
 > [`defense/doi-chieu-yeu-cau-mon-hoc.md`](../defense/doi-chieu-yeu-cau-mon-hoc.md). Mã N1 → N13 trùng với mục 6 của file đó.
 > Báo cáo thứ 2 hằng tuần cập nhật cột "Trạng thái" của bảng 8.1 và chép các dòng 8.2 của tuần đó vào `tuan-NN/README.md`.
 
@@ -274,7 +274,7 @@ Slide "Common Project Deliverables" của môn là **danh sách sản phẩm ph�
 | Giai đoạn | Deliverable | Trạng thái 25/11 | Còn thiếu | Việc |
 |---|---|---|---|---|
 | P1 | Problem statement, users/stakeholders, FR, NFR có ngưỡng, workload, kiến trúc cloud ban đầu | ✅ | Cột trạng thái FR trong SRS lệch code | N10 |
-| P2 | Component architecture, API, data model, sync/async, integration | ✅ | SNS fan-out (ADR-15) chưa làm; notification service tách 26/11 (#148, #149, chờ merge) | `feat/notification-service`, `infra/service-extraction` |
+| P2 | Component architecture, API, data model, sync/async, integration | ✅ | SNS fan-out ([ADR-15](../architecture/adr/ADR-15-service-extraction.md)) chưa làm; notification service tách 26/11 (#148, #149, chờ merge) | `feat/notification-service`, `infra/service-extraction` |
 | P3 | Threat model | 🟡 | Chưa phủ kho tài liệu, trợ lý, Cognito, AWS | N11 |
 | P3 | IAM / access control | ✅ | Quyền Cognito cho worker (F2) | N1 |
 | P3 | CI/CD | 🟡 | e2e chưa chạy trong CI; Deploy Staging chưa chạy lần nào | N1, N9 |
@@ -296,7 +296,7 @@ Ngoài P1 → P5, slide "Business Problem & Functional Scope" từng thiếu m�
 
 ### 8.2 Việc bổ sung tới buổi bảo vệ
 
-Phân việc, hạn và tiêu chí "xong" của từng người: [`tuan-12-bo-sung/`](tuan-12-bo-sung/README.md) (lập 25/11). Các việc này không
+Phân việc, hạn và tiêu chí "xong" của từng người nằm ở [`tuan-12-bo-sung/`](tuan-12-bo-sung/README.md) (lập ngày 25/11). Các việc này không
 thuộc danh sách cắt ở mục 7.8: chúng đứng **trước** `feat/approvals-inbox` vì giảng viên chấm trực tiếp.
 
 | Người | Việc | Hạn |

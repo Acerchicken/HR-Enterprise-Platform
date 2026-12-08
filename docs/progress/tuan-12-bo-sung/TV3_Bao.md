@@ -38,7 +38,7 @@ biến `PROFILE_STORAGE_BUCKET`. Task worker thêm `IDP_ADMIN_DRIVER=cognito`, `
 `AdminUpdateUserAttributes`, `AdminAddUserToGroup`, `AdminRemoveUserFromGroup`, `AdminDisableUser`, `AdminEnableUser`,
 `AdminUserGlobalSignOut`, `AdminGetUser` trên ARN user pool.
 
-**App Runner tối thiểu 2 instance khi đo và demo** (ADR-06, NFR-3.2): thêm `aws_apprunner_auto_scaling_configuration_version` với
+**App Runner tối thiểu 2 instance khi đo và demo** ([ADR-06](../../architecture/adr/ADR-06-availability-50-rps.md), NFR-3.2): thêm `aws_apprunner_auto_scaling_configuration_version` với
 `min_size` là biến (mặc định 1 cho đỡ tiền, đặt 2 trong lúc load test và buổi bảo vệ).
 
 **Apply:** theo [`infra/README.md` mục 7.1](../../../infra/README.md): bootstrap → ECR → push image → `plan` (gửi TV1 dòng `Plan: …`)
@@ -50,7 +50,7 @@ biến `PROFILE_STORAGE_BUCKET`. Task worker thêm `IDP_ADMIN_DRIVER=cognito`, `
 <a id="n8"></a>
 ## N8 – MFA TOTP cho HR, ADMIN
 
-Keycloak: Conditional OTP cho role `hr`, `admin`. Cognito: đã `ON` cho mọi tài khoản từ N1 (ADR-17). Kiểm bằng tài khoản `hr`: đăng
+Keycloak: Conditional OTP cho role `hr`, `admin`. Cognito: đã `ON` cho mọi tài khoản từ N1 ([ADR-17](../../architecture/adr/ADR-17-authentication.md)). Kiểm bằng tài khoản `hr`: đăng
 nhập bị hỏi mã ở cả local và staging; ghi kết quả vào PR (NFR-5.4, FR-8.5).
 
 <a id="n5b"></a>
@@ -89,7 +89,7 @@ TV3 thao tác, TV4 bấm giờ và ghi biên bản `docs/test-report-failure`. M
   - Hoàn thành nhánh và mở PR `infra/profile-files` (F3 + F2 + App Runner Scaling):
     - Profile files bucket `hr-platform-staging-profile-files`: chặn public 100%, SSE-KMS (`aws_kms_key.main`), CORS chỉ cho phép method `PUT` từ domain CloudFront, lifecycle xóa object tag `deleted=true` sau 30 ngày.
     - App Runner IAM: cấp quyền `s3:GetObject`, `PutObject`, `DeleteObject`, `PutObjectTagging` trên bucket profile files; bổ sung biến môi trường `PROFILE_STORAGE_BUCKET`.
-    - App Runner Auto Scaling: bổ sung `aws_apprunner_auto_scaling_configuration_version` kết nối với API service, biến `apprunner_min_instances` (mặc định 1 cho staging, cấu hình 2 khi load test/demo theo ADR-06, NFR-3.2).
+    - App Runner Auto Scaling: bổ sung `aws_apprunner_auto_scaling_configuration_version` kết nối với API service, biến `apprunner_min_instances` (mặc định 1 cho staging, cấu hình 2 khi load test/demo theo [ADR-06](../../architecture/adr/ADR-06-availability-50-rps.md), NFR-3.2).
     - Task worker & IAM: bổ sung biến môi trường `IDP_ADMIN_DRIVER=cognito`, `COGNITO_USER_POOL_ID`; policy `cognito-idp:AdminCreateUser`, `AdminUpdateUserAttributes`, `AdminAddUserToGroup`, `AdminRemoveUserFromGroup`, `AdminDisableUser`, `AdminEnableUser`, `AdminUserGlobalSignOut`, `AdminGetUser`, `ListUsers` trên ARN user pool.
 - **26/11/2026**:
   - Nhận góp ý review từ TV1 (Dương) trên PR #151 (`infra/profile-files`):
@@ -112,7 +112,7 @@ TV3 thao tác, TV4 bấm giờ và ghi biên bản `docs/test-report-failure`. M
 - **30/11/2026**:
   - **N1 – Triển khai AWS Staging (ECS Fargate + ALB per L7, PR #165)**:
     - Phát hiện tài khoản AWS mới bị hạn chế App Runner ("App Runner is no longer available to new customers"). Kích hoạt phương án dự phòng L7: chuyển API sang Amazon ECS Fargate (0,5 vCPU / 1 GB, 1–5 task qua autoscaling) sau Application Load Balancer (ALB).
-    - Thêm **ADR-19** ("API chạy trên ECS Fargate sau ALB") thay thế phần App Runner trong ADR-06 & ADR-12.
+    - Thêm **[ADR-19](../../architecture/adr/ADR-19-api-compute-ecs-alb.md)** ("API chạy trên ECS Fargate sau ALB") thay thế phần App Runner trong [ADR-06](../../architecture/adr/ADR-06-availability-50-rps.md) & [ADR-12](../../architecture/adr/ADR-12-cloud-provider.md).
     - Cấu hình CloudFront multi-origin: thêm ALB origin (`alb-api`, HTTP-only) và behavior `/api/*` với policy `Managed-CachingDisabled` và `Managed-AllViewerExceptHostHeader`. Giải quyết hoàn toàn lỗi Mixed Content và bảo đảm access token luôn truyền qua HTTPS.
     - Giới hạn Security Group của ALB chỉ nhận ingress cổng 80 từ CloudFront managed prefix list `com.amazonaws.global.cloudfront.origin-facing` (`pl-31a34658`).
     - Cấu hình `TRUST_PROXY=2` (CloudFront + ALB) để Express trích xuất chính xác IP gốc của client từ `X-Forwarded-For` phục vụ rate limiting (NFR-5) và audit logs.

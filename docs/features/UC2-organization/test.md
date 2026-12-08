@@ -1,11 +1,11 @@
 # UC2 – Thông tin tổ chức: kiểm thử
 
-> Tiêu chí: [requirements.md](requirements.md). Cách chạy chung, tài khoản mẫu: [README](../README.md#kiểm-thử).
+> Tiêu chí chấp nhận nằm ở [requirements.md](requirements.md). Cách chạy chung và tài khoản mẫu nằm ở [README](../README.md#kiểm-thử).
 
 ## 1. Chiến lược
 
-Rủi ro chính: cây tổ chức sai (vòng, nhiều gốc) làm sai người duyệt đơn ở UC4, và danh bạ lộ người đã nghỉ việc. Unit test kiểm
-thuật toán chặn vòng; e2e kiểm cây, quy tắc một quản lý; ca SEC kiểm quyền tạo, sửa phòng ban.
+Rủi ro chính là cây tổ chức sai (vòng, nhiều gốc) làm sai người duyệt đơn ở UC4, và danh bạ lộ người đã nghỉ việc. Unit test kiểm
+thuật toán chặn vòng; e2e test kiểm cây và quy tắc một quản lý; ca SEC kiểm quyền tạo, sửa phòng ban.
 
 ## 2. Test tự động đã có
 
@@ -55,7 +55,7 @@ thuật toán chặn vòng; e2e kiểm cây, quy tắc một quản lý; ca SEC 
 
 ## 4. Dữ liệu và tài khoản
 
-Seed tạo 28 đơn vị (gốc Công ty mã `HQ`, 6 Trung tâm, các Phòng, 3 Nhóm), một CEO, mỗi nhân viên một dòng "Tuyển mới" trong quá trình công tác. Test tạo phòng ban, nhân viên dùng mã riêng để không trùng seed.
+Seed tạo 28 đơn vị (gốc Công ty mã `HQ`, 6 Trung tâm, các Phòng, 3 Nhóm), một CEO, mỗi nhân viên một dòng "Tuyển mới" trong quá trình công tác. Test tạo phòng ban và nhân viên dùng mã riêng để không trùng seed.
 
 ## 5. Cách chạy
 
@@ -68,13 +68,13 @@ npm run test:e2e
 ## 6. Kiểm thử phi chức năng
 
 - NFR-1.3: tìm đồng nghiệp p95 < 1 s với 2.000 nhân viên, trong load test tuần 11.
-- NFR-1.6: mọi danh sách tối đa 100 dòng (AC-2.1.4).
-- NFR-5.21: giới hạn 20 request tìm kiếm danh bạ (`GET /employees`) mỗi phút cho mỗi người dùng, vượt ngưỡng trả 429 (chống quét danh bạ T-11).
+- NFR-1.6: mọi danh sách có tối đa 100 dòng (AC-2.1.4).
+- NFR-5.21: giới hạn 20 request tìm kiếm danh bạ (`GET /employees`) mỗi phút cho mỗi người dùng; nếu vượt ngưỡng thì API trả 429 (chống quét danh bạ T-11).
 
 ## 7. Ca còn thiếu (TV4)
 
 - Cơ bản & phân quyền: AC-2.1.1 (theo mã, email), AC-2.1.2, AC-2.1.3, AC-2.1.4, AC-2.4.3; AC-2.4.6, AC-2.4.7 (đối chiếu sau PR #84).
-- Dữ liệu test đã theo seed mới (gốc `HQ`, loại đơn vị ADR-14). Job điều chuyển chạy 5 phút một lần, nên điều chuyển hiệu lực ngày D được áp dụng trong khoảng 00:00–00:05 ngày D (giờ Việt Nam), trước mốc 00:15 của AC-2.7.2.
+- Dữ liệu test đã theo seed mới (gốc `HQ`, loại đơn vị [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md)). Job điều chuyển chạy 5 phút một lần, nên điều chuyển hiệu lực ngày D được áp dụng trong khoảng 00:00–00:05 ngày D (giờ Việt Nam), trước mốc 00:15 của AC-2.7.2.
 - Các ca biên nghiệp vụ trước đây còn thiếu (nghỉ việc gỡ vai trò, ngừng đơn vị có trưởng kiêm nhiệm, bảo vệ chức danh `CEO`)
   đã có test e2e ở `feat/department-admin-ui`.
 - Ngoại lệ bổ sung [spec mục 6.1](spec.md#61-ngoại-lệ-bổ-sung-rà-24112026) (E14 → E22): bổ sung ca E18 cho ngày hiệu lực đúng mốc một năm (được nhận) và ngày sau mốc (400); bổ sung ca E22 cho người có điều chuyển tương lai sang đơn vị khác (gán trưởng trả 409), rồi hủy/đổi điều chuyển và thử lại. **E18, E22 đã có e2e** (chạy xanh 25/11); unit test `transferHorizon` có ca 29/2.

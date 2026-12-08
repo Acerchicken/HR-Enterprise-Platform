@@ -7,7 +7,7 @@
 | Thời điểm | Tuần 5 (5/10 – 12/10/2026) |
 | Người viết | Nhóm |
 | Góc nhìn | Hệ thống |
-| ADR liên quan | ADR-00, ADR-01 |
+| ADR liên quan | [ADR-00](ADR-00-managed-services.md), [ADR-01](ADR-01-modular-monolith.md) |
 | Nguồn gốc | Mục quyết định trong [tuần 5](../../progress/tuan-05/README.md) |
 
 ## Lịch sử thay đổi
@@ -37,9 +37,9 @@
 
 **Giải pháp được chọn:** B. Hai instance là để đạt availability và deploy cuốn chiếu, không phải để scale.
 
-**Trade-off:** chấp nhận ≈ 3.6 giờ downtime/tháng; database single-AZ là điểm lỗi đơn (bù bằng backup + PITR, RTO ≤ 4 giờ).
+**Trade-off:** nhóm chấp nhận ≈ 3.6 giờ downtime/tháng; database single-AZ là điểm lỗi đơn (bù bằng backup + PITR, RTO ≤ 4 giờ).
 
-**Tiêu chí nghiệm thu:** load test tuần 11 ở 50 RPS đạt p95 < 300 ms (đọc) và < 500 ms (ghi); tắt 1 instance trong lúc
+**Tiêu chí nghiệm thu:** load test tuần 11 ở 50 RPS đạt p95 < 300 ms (đọc) và < 500 ms (ghi); khi tắt 1 instance trong lúc
 test thì tỷ lệ lỗi < 1%.
 
 **Khi nào xem lại:** nếu số nhân viên vượt 10,000 hoặc yêu cầu availability lên 99.9%.

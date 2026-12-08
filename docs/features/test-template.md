@@ -1,10 +1,10 @@
 # UCn – Tên tính năng: kiểm thử
 
-> Tiêu chí: `requirements.md`. Cách chạy chung: [README](../README.md#kiểm-thử).
+> Tiêu chí chấp nhận nằm ở `requirements.md`. Cách chạy chung nằm ở [README](../../README.md#test).
 
 ## 1. Chiến lược
 
-Mức nào kiểm điều gì (unit, e2e, tay, bảo mật, hiệu năng), rủi ro chính cần tập trung.
+Ghi mức nào kiểm điều gì (unit, e2e, tay, bảo mật, hiệu năng) và những rủi ro chính cần tập trung.
 
 ## 2. Test tự động đã có
 

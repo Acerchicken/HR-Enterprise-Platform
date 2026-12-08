@@ -7,7 +7,7 @@
 | Thời điểm | Tuần 5 (5/10 – 12/10/2026) |
 | Người viết | TV1 (Dương) |
 | Góc nhìn | Hệ thống |
-| ADR liên quan | ADR-06, ADR-12 |
+| ADR liên quan | [ADR-06](ADR-06-availability-50-rps.md), [ADR-12](ADR-12-cloud-provider.md) |
 | Nguồn gốc | Mục quyết định trong [tuần 5](../../progress/tuan-05/README.md) |
 
 ## Lịch sử thay đổi
@@ -39,7 +39,7 @@ RTO ≤ 4 giờ; ngân sách < 100 USD/tháng.
 
 **Giải pháp được chọn:** B. Nhóm dồn effort vào business logic (workflow, phân quyền, audit), là phần tạo ra giá trị và được chấm điểm.
 
-**Trade-off:** phụ thuộc vendor, ít quyền tùy biến, chi phí cố định cao hơn VM tự quản. Giảm lock-in bằng cách chỉ dùng
+**Trade-off:** phụ thuộc vendor, ít quyền tùy biến, chi phí cố định cao hơn VM tự quản. Nhóm giảm lock-in bằng cách chỉ dùng
 chuẩn mở: OIDC cho đăng nhập, PostgreSQL cho database, API kiểu S3 cho object storage.
 
 **Tiêu chí nghiệm thu:**
@@ -47,4 +47,4 @@ chuẩn mở: OIDC cho đăng nhập, PostgreSQL cho database, API kiểu S3 cho
 - Ứng dụng đổi từ môi trường local (PostgreSQL, Keycloak, MinIO chạy bằng Docker) sang dịch vụ managed chỉ bằng cách đổi biến môi trường, không sửa code.
 - Chi phí ước tính cho cả 3 dịch vụ ở tier nhỏ nhất < 60 USD/tháng, chừa phần còn lại cho compute.
 
-**Khi nào xem lại:** nếu credit sinh viên không đủ cho managed database, chuyển sang giải pháp C cho môi trường staging.
+**Khi nào xem lại:** nếu credit sinh viên không đủ cho managed database thì nhóm chuyển sang giải pháp C cho môi trường staging.

@@ -1,12 +1,12 @@
 # UC7 – Lịch sử thao tác: kiểm thử
 
-> Tiêu chí: [requirements.md](requirements.md). Cách chạy chung, tài khoản mẫu: [README](../README.md#kiểm-thử).
+> Tiêu chí chấp nhận nằm ở [requirements.md](requirements.md). Cách chạy chung và tài khoản mẫu nằm ở [README](../README.md#kiểm-thử).
 
 ## 1. Chiến lược
 
-Rủi ro chính: **thiếu audit** (thao tác thành công mà không có bản ghi), **audit chứa giá trị nhạy cảm**, và audit bị sửa xóa.
-e2e kiểm audit sau từng thao tác của UC1, UC2, UC3, UC4, UC5, UC8; một test chạy UPDATE thẳng vào database để chứng minh trigger chặn;
-hiệu năng tra cứu đo với dữ liệu lớn.
+Các rủi ro chính là **thiếu audit** (thao tác thành công mà không có bản ghi), **audit chứa giá trị nhạy cảm**, và audit bị sửa xóa.
+Test e2e kiểm audit sau từng thao tác của UC1, UC2, UC3, UC4, UC5, UC8; một test chạy UPDATE thẳng vào database để chứng minh trigger chặn;
+hiệu năng tra cứu được đo với dữ liệu lớn.
 
 ## 2. Test tự động đã có
 
@@ -37,9 +37,9 @@ hiệu năng tra cứu đo với dữ liệu lớn.
 
 ## 4. Dữ liệu và tài khoản
 
-- `hr@hr.local`, `admin@hr.local` tra cứu; `employee@hr.local`, `manager@hr.local` bị chặn.
-- Hiệu năng NFR-2.4: sinh ~3,75 triệu bản ghi audit giả bằng `INSERT … SELECT generate_series` trên database riêng cho load test
-  (không chạy trên staging đang demo). Script và kết quả: [audit-volume-report.md](../../testing/audit-volume-report.md).
+- `hr@hr.local`, `admin@hr.local` dùng để tra cứu; `employee@hr.local`, `manager@hr.local` phải bị chặn.
+- Với hiệu năng NFR-2.4, người kiểm thử sinh ~3,75 triệu bản ghi audit giả bằng `INSERT … SELECT generate_series` trên database riêng cho load test
+  (không chạy trên staging đang demo). Script và kết quả nằm ở [audit-volume-report.md](../../testing/audit-volume-report.md).
 
 ## 5. Cách chạy
 
@@ -50,14 +50,14 @@ npm run test:e2e
 
 ## 6. Kiểm thử phi chức năng
 
-- NFR-2.4: tra cứu theo đối tượng hoặc khoảng thời gian p95 < 1 s với ~3,75 triệu bản ghi (tuần 11).
-- NFR-6.4: `traceId` trong audit khớp header `X-Trace-Id` của response.
+- NFR-2.4: tra cứu theo đối tượng hoặc khoảng thời gian phải đạt p95 < 1 s với ~3,75 triệu bản ghi (tuần 11).
+- NFR-6.4: `traceId` trong audit phải khớp header `X-Trace-Id` của response.
 
 ## 7. Ca còn thiếu (TV4)
 
-- AC-7.1.2: thao tác lỗi (ví dụ duyệt với `version` cũ) không sinh audit.
-- AC-7.1.3: audit không chứa CCCD, số tài khoản, lý do nghỉ ốm.
-- AC-7.3.1: lọc theo `actor`.
-- NFR-2.4: `EXPLAIN` truy vấn chỉ theo `from`, `to` dùng `ix_audit_at` với 3,75 triệu bản ghi.
-- AC-7.1.1 cho thao tác kho tài liệu (`DOCUMENT_*`).
-- Ngoại lệ bổ sung [spec mục 6.1](spec.md#61-ngoại-lệ-bổ-sung-rà-24112026) (E5 → E10): với E6 kiểm 366 ngày bao gồm cả hai đầu được nhận, 367 ngày khi chỉ lọc thời gian trả 400, và khoảng dài hơn kèm actor hoặc entity/entityId được nhận; với E7 `page × size = 10.000` được nhận, `10.001` trả 400. **E5, E6, E7, E10 đã có e2e** (E10: `TRUNCATE` trong giao dịch bị trigger chặn; chạy xanh 25/11). E9 cần kiểm.
+- AC-7.1.2: thao tác lỗi (ví dụ duyệt với `version` cũ) không được sinh audit.
+- AC-7.1.3: audit không được chứa CCCD, số tài khoản, lý do nghỉ ốm.
+- AC-7.3.1: kiểm lọc theo `actor`.
+- NFR-2.4: `EXPLAIN` của truy vấn chỉ theo `from`, `to` phải cho thấy truy vấn dùng `ix_audit_at` với 3,75 triệu bản ghi.
+- AC-7.1.1: kiểm cho các thao tác kho tài liệu (`DOCUMENT_*`).
+- Ngoại lệ bổ sung [spec mục 6.1](spec.md#61-ngoại-lệ-bổ-sung-rà-24112026) (E5 → E10): với E6, test kiểm khoảng 366 ngày tính cả hai đầu được nhận, khoảng 367 ngày khi chỉ lọc thời gian thì API trả 400, và khoảng dài hơn kèm actor hoặc entity/entityId được nhận; với E7, `page × size = 10.000` được nhận, còn `10.001` thì API trả 400. **E5, E6, E7, E10 đã có e2e** (E10: `TRUNCATE` trong giao dịch bị trigger chặn; chạy xanh 25/11). E9 vẫn cần kiểm.

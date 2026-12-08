@@ -5,8 +5,8 @@
 | Mục tiêu kinh doanh | MT-2 (duyệt đơn nghỉ dưới 1 ngày làm việc), MT-3 (lượt duyệt có audit) |
 | Tác nhân chính | Quản lý trực tiếp (duyệt, từ chối); HR (duyệt thêm loại phép cần HR duyệt, BR-16; hoàn tất; duyệt đơn của CEO) |
 | Tác nhân phụ, hệ thống ngoài | Người duyệt thay (BR-06, chưa có); nhân viên (nhận email); queue và dịch vụ email |
-| Yêu cầu (SRS) | FR-4.1 → FR-4.9 |
-| Quy tắc | [BR-05 → BR-11, BR-14 → BR-19](../../business/leave-rules.md), ADR-03, ADR-09, ADR-10 |
+| Yêu cầu ([SRS mục 4.4](../../requirements/SRS.md#44-uc4--duyệt-đơn-fr-4x)) | FR-4.1 → FR-4.9 |
+| Quy tắc | [BR-05 → BR-11, BR-14 → BR-19](../../business/leave-rules.md), [ADR-03](../../architecture/adr/ADR-03-sync-workflow-async-notification.md), [ADR-09](../../architecture/adr/ADR-09-append-only-audit.md), [ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md) |
 | Mức ưu tiên | M (FR-4.3, FR-4.4 là S) |
 | Trạng thái | Đã có toàn bộ FR-4.1 → FR-4.9 (`feat/leave-uc3-uc4`, 21/11/2026) |
 | Phiên bản | 1.3 – 18/11/2026 (sơ đồ luồng `flows/`, hợp đồng API 9.3, thiết kế 13.4 → 13.7: xác nhận đề nghị hủy, nhắc đơn chờ, lịch lễ, quyền xử lý). 1.2 – 17/11/2026 (chốt hạn hoàn tất, hủy sau duyệt, nhắc đơn chờ; BR-08, BR-10, BR-17) |
@@ -14,9 +14,9 @@
 ## 1. Mô tả ngắn
 
 Quản lý trực tiếp xem các đơn đang chờ của cấp dưới và duyệt hoặc từ chối kèm ghi chú. Khi quản lý vắng, HR chỉ định người
-duyệt thay. HR duyệt đơn của CEO, người duy nhất không có quản lý. Với một số loại phép (thai sản, nghỉ không lương trên 3
-ngày, BR-16), quản lý duyệt xong thì HR duyệt thêm một lần rồi đơn mới được duyệt. Sau khi duyệt, HR hoàn tất đơn để số ngày giữ chỗ thành số
-ngày đã dùng. Mỗi bước gửi email cho người liên quan và ghi lịch sử, audit trong cùng giao dịch.
+duyệt thay. HR duyệt đơn của CEO, vì CEO là người duy nhất không có quản lý. Với một số loại phép (thai sản, nghỉ không lương trên 3
+ngày, BR-16), quản lý duyệt xong thì HR duyệt thêm một lần rồi đơn mới được duyệt. Sau khi đơn được duyệt, HR hoàn tất đơn để số ngày giữ chỗ trở thành số
+ngày đã dùng. Mỗi bước đều gửi email cho người liên quan và ghi lịch sử, audit trong cùng giao dịch.
 
 ## 2. Tác nhân và quyền
 
@@ -31,7 +31,7 @@ ngày đã dùng. Mỗi bước gửi email cho người liên quan và ghi lị
 
 ## 3. Điều kiện
 
-- **Điều kiện trước:** có đơn ở `SUBMITTED` (duyệt, từ chối) hoặc `APPROVED` (hoàn tất); người xử lý đã đăng nhập.
+- **Điều kiện trước:** hệ thống có đơn ở `SUBMITTED` (duyệt, từ chối) hoặc `APPROVED` (hoàn tất); người xử lý đã đăng nhập.
 - **Kích hoạt:** quản lý mở email "có đơn cần xử lý" hoặc mở trang "Đơn chờ duyệt"; HR mở trang "Đơn cần hoàn tất".
 - **Điều kiện sau khi thành công:**
 
@@ -42,8 +42,8 @@ ngày đã dùng. Mỗi bước gửi email cho người liên quan và ghi lị
   | Hủy đơn đã duyệt | `APPROVED` → `CANCELLED` trước `startDate`, do quản lý trực tiếp/HR xác nhận theo đề nghị của chủ đơn | `pending` giảm theo từng năm, `used` không đổi (BR-08) | `LEAVE_CANCEL_APPROVED` | `LeaveCancelled` → nhân viên, quản lý |
   | Hoàn tất | `APPROVED` → `COMPLETED` sau `endDate` theo giờ Việt Nam | `pending` giảm, `used` tăng (BR-10) | `LEAVE_COMPLETE` | `LeaveCompleted` → nhân viên |
 
-  Mọi thao tác thêm một dòng lịch sử (người xử lý, trạng thái trước và sau, ghi chú, thời điểm) và tăng `version`.
-- **Điều kiện sau khi thất bại:** đơn, số dư, `version` giữ nguyên; không có event.
+  Mọi thao tác đều thêm một dòng lịch sử (người xử lý, trạng thái trước và sau, ghi chú, thời điểm) và tăng `version`.
+- **Điều kiện sau khi thất bại:** đơn, số dư, `version` giữ nguyên và không có event.
 
 ## 4. Luồng chính: quản lý duyệt đơn
 
@@ -78,7 +78,7 @@ stateDiagram-v2
 
 **Giao diện và sơ đồ luồng**
 
-Chạy từng bước: [f1](flows/flows.html#f1), [g1](flows/flows.html#g1), [g2](flows/flows.html#g2) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f1](flows/flows.html#f1), [g1](flows/flows.html#g1), [g2](flows/flows.html#g2) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: quản lý duyệt đơn nghỉ*
 
@@ -102,43 +102,43 @@ Chạy từng bước: [f1](flows/flows.html#f1), [g1](flows/flows.html#g1), [g2
 
 ## 5. Luồng thay thế
 
-- **A1 (bước 3), từ chối:** gọi `POST /leave-requests/{id}/reject`. Đơn sang `REJECTED`, trả số ngày khỏi `pending` (BR-09).
+- **A1 (bước 3), từ chối:** web gọi `POST /leave-requests/{id}/reject`. Đơn chuyển sang `REJECTED`, và số ngày được trả khỏi `pending` (BR-09).
 - **A2, HR hoàn tất (FR-4.5):**
   1. HR mở "Đơn cần hoàn tất". Hệ thống gọi `GET /leave-requests` với mặc định `status=APPROVED`.
   2. HR bấm Hoàn tất. Web gửi `POST /leave-requests/{id}/complete` kèm `version`.
   3. Hệ thống chuyển số ngày từ `pending` sang `used` (BR-10).
   4. HR chỉ hoàn tất từ ngày kế tiếp `endDate` theo múi giờ Việt Nam, khi nhân viên đã thật sự nghỉ. Với loại phép cần giấy
      tờ (ốm, cưới, tang, thai sản), HR kiểm giấy tờ trước khi hoàn tất ([danh mục loại phép](../../business/leave-types-holidays.md));
-     thiếu giấy tờ thì giữ `APPROVED` (BR-10).
-- **A3, đơn của CEO (FR-4.4):** đơn hiện trong danh sách chờ của HR. HR duyệt hoặc từ chối như bước 3–7.
+     nếu thiếu giấy tờ thì đơn giữ `APPROVED` (BR-10).
+- **A3, đơn của CEO (FR-4.4):** đơn hiện trong danh sách chờ của HR, và HR duyệt hoặc từ chối như bước 3–7.
 - **A4, người duyệt thay (FR-4.3, BR-06, chưa có):**
   1. HR tạo phân công gồm quản lý vắng, người thay và khoảng ngày.
   2. Trong khoảng đó, người thay thấy đơn chờ của cấp dưới quản lý vắng và xử lý như bước 3–7. Lịch sử ghi người thay là người quyết định.
-  3. Hết hạn thì người thay mất quyền.
+  3. Khi hết hạn, người thay mất quyền.
 - **A6, HR duyệt thêm (FR-4.8, BR-16):**
   1. Lúc nhân viên gửi đơn (UC3), hệ thống chụp cấu hình của loại phép vào đơn: `requiresHrApproval = true` nếu loại phép là
      `Luôn`, hoặc `Khi trên N ngày` và số ngày làm việc của đơn lớn hơn N.
-  2. Quản lý duyệt (bước 3–6). Đơn có `requiresHrApproval` thì sang `PENDING_HR`, audit `LEAVE_APPROVE`, email chung báo nhân viên
+  2. Quản lý duyệt (bước 3–6). Nếu đơn có `requiresHrApproval` thì đơn chuyển sang `PENDING_HR`, hệ thống ghi audit `LEAVE_APPROVE` và gửi email chung báo nhân viên
      "đơn đã qua quản lý, chờ HR" và báo mọi tài khoản HR "có đơn cần xử lý" (BR-15).
-  3. HR mở "Việc cần duyệt", tab Đơn nghỉ (`GET /leave-requests/pending-hr`), mở đơn, thấy cả quyết định và ghi chú của quản lý.
+  3. HR mở "Việc cần duyệt", tab Đơn nghỉ (`GET /leave-requests/pending-hr`), mở đơn và thấy cả quyết định lẫn ghi chú của quản lý.
   4. HR duyệt: `POST /leave-requests/{id}/hr-approve` kèm `version` → `APPROVED`, audit `LEAVE_HR_APPROVE`, email cho nhân viên.
   5. HR từ chối: `POST /leave-requests/{id}/hr-reject` kèm `version` và `comment` bắt buộc → `REJECTED`, trả `pending` (BR-09),
      audit `LEAVE_HR_REJECT` (không chứa `comment`, BR-14), email cho nhân viên và quản lý.
   6. Trong lúc `PENDING_HR`, nhân viên vẫn tự hủy được (UC3 A1, BR-07); đơn vẫn giữ lịch (BR-02).
-- **A7, hủy đơn đã duyệt (BR-08):** Chủ đơn đề nghị hủy trước ngày bắt đầu. Quản lý trực tiếp hiện tại hoặc HR xác nhận
+- **A7, hủy đơn đã duyệt (BR-08):** Chủ đơn đề nghị hủy trước ngày bắt đầu. Quản lý trực tiếp hiện tại hoặc HR xác nhận đề nghị
   qua `POST /leave-requests/{id}/cancel-request/approve` (bác: `…/cancel-request/reject`, 13.4), gửi `version`; lý do là của
   đề nghị chủ đơn đã gửi. Hệ thống chuyển `APPROVED` → `CANCELLED`, trả
   `pending` theo từng năm, không cộng `used`, ghi người đề nghị/người xử lý/lý do vào lịch sử (không đưa lý do tự do vào
-  audit), gửi email chung. Nhân viên gọi `…/cancel` trên đơn `APPROVED` nhận 409 (UC3 AC-3.6.2).
-- **A8, nhắc đơn chờ (BR-17):** Sau một ngày làm việc đầy đủ, nếu `SUBMITTED` thì nhắc người duyệt đang có quyền; nếu
-  `PENDING_HR` thì nhắc nhóm HR. Chỉ nhắc một lần cho mỗi giai đoạn, dùng email chung; không tự duyệt/hủy.
-- **A9, HR sửa lịch lễ (FR-4.9, BR-19):** HR thêm hoặc xóa ngày lễ, ngày nghỉ bù; hệ thống báo số đơn bị ảnh hưởng, không tự
+  audit), gửi email chung. Nếu nhân viên gọi `…/cancel` trên đơn `APPROVED` thì nhận 409 (UC3 AC-3.6.2).
+- **A8, nhắc đơn chờ (BR-17):** Sau một ngày làm việc đầy đủ, nếu đơn còn `SUBMITTED` thì hệ thống nhắc người duyệt đang có quyền; nếu đơn còn
+  `PENDING_HR` thì hệ thống nhắc nhóm HR. Hệ thống chỉ nhắc một lần cho mỗi giai đoạn, dùng email chung, và không tự duyệt/hủy.
+- **A9, HR sửa lịch lễ (FR-4.9, BR-19):** HR thêm hoặc xóa ngày lễ, ngày nghỉ bù; hệ thống báo số đơn bị ảnh hưởng nhưng không tự
   sửa đơn. HR mở danh sách đơn bị ảnh hưởng và bấm "Tính lại" từng đơn, kèm lý do (13.6).
-- **A5 (bước 5), bấm duyệt hai lần:** lần hai trả lại đơn, không đổi số dư, không gửi email lần nữa (BR-11).
+- **A5 (bước 5), bấm duyệt hai lần:** ở lần hai, API trả lại đơn, không đổi số dư và không gửi email lần nữa (BR-11).
 
 **Minh họa luồng thay thế: A2**
 
-Chạy từng bước: [f4](flows/flows.html#f4) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f4](flows/flows.html#f4) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: HR, tab "Hoàn tất đơn nghỉ"*
 
@@ -150,7 +150,7 @@ Chạy từng bước: [f4](flows/flows.html#f4) (mở `flows.html` bằng trìn
 
 **Minh họa luồng thay thế: A3, A6**
 
-Chạy từng bước: [f2](flows/flows.html#f2) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f2](flows/flows.html#f2) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: HR, tab "Đơn nghỉ": đơn chờ HR duyệt*
 
@@ -162,7 +162,7 @@ Chạy từng bước: [f2](flows/flows.html#f2) (mở `flows.html` bằng trìn
 
 **Minh họa luồng thay thế: A4**
 
-Chạy từng bước: [f6](flows/flows.html#f6) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f6](flows/flows.html#f6) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: phân công duyệt thay /approvals/delegations*
 
@@ -174,7 +174,7 @@ Chạy từng bước: [f6](flows/flows.html#f6) (mở `flows.html` bằng trìn
 
 **Minh họa luồng thay thế: A7**
 
-Chạy từng bước: [f3](flows/flows.html#f3) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f3](flows/flows.html#f3) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: xác nhận hoặc bác đề nghị hủy*
 
@@ -186,7 +186,7 @@ Chạy từng bước: [f3](flows/flows.html#f3) (mở `flows.html` bằng trìn
 
 **Minh họa luồng thay thế: A8**
 
-Chạy từng bước: [f5](flows/flows.html#f5) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f5](flows/flows.html#f5) (mở `flows.html` bằng trình duyệt để xem).
 
 *Sơ đồ f5: nhắc đơn chờ (A8)*
 
@@ -194,7 +194,7 @@ Chạy từng bước: [f5](flows/flows.html#f5) (mở `flows.html` bằng trìn
 
 **Minh họa luồng thay thế: A9**
 
-Chạy từng bước: [f7](flows/flows.html#f7) (mở `flows.html` bằng trình duyệt).
+Người đọc có thể chạy từng bước ở [f7](flows/flows.html#f7) (mở `flows.html` bằng trình duyệt để xem).
 
 *Màn hình: lịch nghỉ lễ và đơn bị ảnh hưởng*
 
@@ -231,7 +231,7 @@ Ngoại lệ chung của mọi API không lặp lại ở đây ([error-codes.md
 
 ### 6.1 Ngoại lệ bổ sung (rà 24/11/2026)
 
-Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** chưa đối chiếu, test phải xác nhận; **Chưa đạt** code chưa làm đúng (mục 12); **Đề xuất** cần TV2 chốt nghiệp vụ.
+Phần này được rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" là hiện trạng: **Có** nghĩa là đã đối chiếu code hoặc thiết kế đã chốt; **Cần kiểm** nghĩa là chưa đối chiếu và test phải xác nhận; **Chưa đạt** nghĩa là code chưa làm đúng (mục 12); **Đề xuất** nghĩa là TV2 cần chốt nghiệp vụ.
 
 | Mã | Nhóm | Tình huống | Hệ thống phản hồi | Code |
 |---|---|---|---|---|
@@ -246,7 +246,7 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 
 ## 7. Quy tắc áp dụng
 
-- [BR-05](../../business/leave-rules.md) người duyệt hợp lệ, BR-06 người duyệt thay.
+- [BR-05](../../business/leave-rules.md) quy định người duyệt hợp lệ, BR-06 quy định người duyệt thay.
 - BR-09 từ chối trả số ngày, BR-10 HR hoàn tất, BR-11 lịch sử và thao tác lặp.
 - BR-07 hủy đơn chờ trước ngày bắt đầu, BR-08 hủy đơn đã duyệt theo đề nghị.
 - BR-14 chỉ chủ đơn và HR xem lý do nghỉ ốm, BR-15 email không chứa chi tiết đơn, BR-16 HR duyệt thêm theo loại phép,
@@ -276,14 +276,14 @@ Rà theo các nhóm ở [README](../README.md#rà-ngoại-lệ). Cột "Code" l�
 | A7 | Tab "Đơn nghỉ" của `/approvals`, dòng có nhãn "Đề nghị hủy" | `POST …/cancel-request/approve`, `POST …/cancel-request/reject` |
 | A9 | `/leave/holidays` (HR) | `POST /leave-holidays`, `DELETE /leave-holidays/{date}`, `GET /leave-requests/affected-by-holidays`, `POST …/recalculate` |
 
-Hiện code có `/leave/approvals`, `/leave/hr` là trang riêng; khi làm trang `/approvals` thì hai đường dẫn này chuyển tiếp sang
+Hiện code có `/leave/approvals`, `/leave/hr` là hai trang riêng; khi làm trang `/approvals`, hai đường dẫn này sẽ chuyển tiếp sang
 tab tương ứng.
 
 ### 9.1 Bản vẽ giao diện
 
-Bản vẽ để duyệt bố cục trước khi code (15/11/2026), cùng phong cách với bản vẽ UC1 ở
-[giao diện chung mục 10](../frontend.md#10-bản-vẽ-giao-diện). Nguồn ở [`mockups.html`](../mockups/mockups.html), dữ liệu là người
-mẫu. Ô vàng là ghi chú cho người đọc. Chỗ nào bản vẽ khác chữ trong spec thì chữ đúng.
+Bản vẽ dùng để duyệt bố cục trước khi code (15/11/2026), cùng phong cách với bản vẽ UC1 ở
+[giao diện chung mục 10](../frontend.md#10-bản-vẽ-giao-diện). Nguồn nằm ở [`mockups.html`](../mockups/mockups.html), và dữ liệu là người
+mẫu. Các ô vàng là ghi chú cho người đọc. Chỗ nào bản vẽ khác phần chữ trong spec thì phần chữ là đúng.
 
 **Quản lý duyệt đơn: chỉ một loại nên không có thanh tab (luồng chính, A1)**
 
@@ -315,8 +315,8 @@ mẫu. Ô vàng là ghi chú cho người đọc. Chỗ nào bản vẽ khác ch
 
 ### 9.2 Sơ đồ luồng
 
-Bấm "Chạy" để xem từng bước: [`flows/flows.html`](flows/flows.html). Ảnh PNG nằm cùng thư mục, xuất lại bằng `flows/render.js`
-hoặc `flows/render.ps1`. Luồng tạo, hủy đơn và cách tính số dư ở [UC3 mục 9.2](../UC3-create-leave-request/spec.md#92-sơ-đồ-luồng).
+Bấm "Chạy" để xem từng bước: [`flows/flows.html`](flows/flows.html). Ảnh PNG nằm cùng thư mục và được xuất lại bằng `flows/render.js`
+hoặc `flows/render.ps1`. Luồng tạo, hủy đơn và cách tính số dư nằm ở [UC3 mục 9.2](../UC3-create-leave-request/spec.md#92-sơ-đồ-luồng).
 
 | Luồng | Sơ đồ |
 |---|---|
@@ -328,11 +328,11 @@ hoặc `flows/render.ps1`. Luồng tạo, hủy đơn và cách tính số dư �
 | Người duyệt thay (A4, BR-06) | [uc4-f6.png](flows/uc4-f6.png) |
 | HR sửa lịch lễ, tính lại đơn bị ảnh hưởng (A9, BR-19) | [uc4-f7.png](flows/uc4-f7.png) |
 | Trạng thái đơn nghỉ (mục 4) | [uc4-g1.png](flows/uc4-g1.png) |
-| Ai được xử lý đơn (BR-05, BR-06, BR-16, ADR-18) | [uc4-g2.png](flows/uc4-g2.png) |
+| Ai được xử lý đơn (BR-05, BR-06, BR-16, [ADR-18](../../architecture/adr/ADR-18-authorization.md)) | [uc4-g2.png](flows/uc4-g2.png) |
 
 ### 9.3 Hợp đồng API
 
-Quy ước như [UC3 mục 9.3](../UC3-create-leave-request/spec.md#93-hợp-đồng-api). Mọi thao tác đổi đơn gửi `version` và trả lại
+Quy ước giống [UC3 mục 9.3](../UC3-create-leave-request/spec.md#93-hợp-đồng-api). Mọi thao tác đổi đơn gửi `version` và trả lại
 đơn sau khi đổi (có `version` mới).
 
 | API | Ai gọi | Vào | Ra | Lỗi |
@@ -353,7 +353,7 @@ Quy ước như [UC3 mục 9.3](../UC3-create-leave-request/spec.md#93-hợp-đ�
 
 **Audit** thêm `LEAVE_CANCEL_APPROVED`, `LEAVE_CANCEL_REQUEST_REJECT`, `LEAVE_RECALCULATE` (`entityType = leave_request`),
 `HOLIDAY_CREATE`, `HOLIDAY_DELETE` (`entityType = holiday`), `DELEGATION_CREATE`, `DELEGATION_END`. **Event**: `LeaveCancelled`
-(thêm lý do `CANCEL_REQUEST_APPROVED`, `SYSTEM`), `LeaveCancelRequestRejected`, `LeaveReminder`, `LeaveRecalculated`. Danh sách đủ
+(thêm lý do `CANCEL_REQUEST_APPROVED`, `SYSTEM`), `LeaveCancelRequestRejected`, `LeaveReminder`, `LeaveRecalculated`. Danh sách đầy đủ nằm
 ở [hợp đồng event](../../architecture/event-contract.md) mục 8.
 
 ## 10. Yêu cầu phi chức năng liên quan
@@ -361,11 +361,11 @@ Quy ước như [UC3 mục 9.3](../UC3-create-leave-request/spec.md#93-hợp-đ�
 - NFR-1.2: duyệt, từ chối, hoàn tất p95 < 500 ms. NFR-1.4: email p95 < 1 phút.
 - NFR-3.4, NFR-3.5: lỗi email không ảnh hưởng quyết định; thử lại có giãn cách rồi vào DLQ.
 - NFR-6.1: 100% thao tác duyệt có audit.
-- SLI "Đơn đã nhận bị mất = 0" (SRS mục 6.13).
+- SLI "Đơn đã nhận bị mất = 0" ([SRS mục 6.13](../../requirements/SRS.md#613-mục-tiêu-dịch-vụ-sli-slo-sla)).
 
 ## 11. Kiểm thử
 
-Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [test.md](test.md). Cách triển khai: [deploy.md](deploy.md).
+Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu nằm ở [test.md](test.md). Cách triển khai nằm ở [deploy.md](deploy.md).
 
 ## 12. Hiện trạng và việc còn lại
 
@@ -385,30 +385,30 @@ Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [te
 
 ## 13. Thiết kế
 
-> Đã code trong PR #120 (`feat/leave-uc3-uc4`, 21/11/2026). Đổi thiết kế thì sửa mục này cùng PR code.
+> Đã code trong PR #120 (`feat/leave-uc3-uc4`, 21/11/2026). Khi đổi thiết kế, người làm sửa mục này trong cùng PR code.
 
 ### 13.1 Người duyệt thay (FR-4.3, BR-06)
 
 - **Bảng** `leave.approval_delegation`: `id`, `manager_id` (quản lý vắng), `delegate_id` (người thay), `start_date`, `end_date`
   (tính cả hai ngày), `created_by`, `created_at`, `ended_at` (HR kết thúc sớm).
-- **Ràng buộc:** `delegate_id` ≠ `manager_id`; người thay đang làm việc và đang có cấp dưới (vai trò MANAGER, ADR-10); không
-  chồng lấn khoảng ngày của cùng một `manager_id` (exclusion constraint trên `daterange`). Không ủy quyền nối tiếp: chỉ xét
+- **Ràng buộc:** `delegate_id` ≠ `manager_id`; người thay đang làm việc và đang có cấp dưới (vai trò MANAGER, [ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md)); không
+  chồng lấn khoảng ngày của cùng một `manager_id` (exclusion constraint trên `daterange`). Hệ thống không cho ủy quyền nối tiếp: chỉ xét
   phân công của **quản lý trực tiếp** của chủ đơn, không xét phân công của người thay.
 - **API (chỉ HR):** `POST /leave-delegations`, `GET /leave-delegations?managerId=&activeOn=`, `POST /leave-delegations/{id}/end`.
-  Mỗi thao tác có audit `DELEGATION_CREATE`, `DELEGATION_END`.
+  Mỗi thao tác đều có audit `DELEGATION_CREATE`, `DELEGATION_END`.
 - **Quyền duyệt:** trong `relation()`, thêm quan hệ `DELEGATE` khi người gọi là `delegate_id` của phân công hiệu lực **hôm nay**
-  với `manager_id` = quản lý trực tiếp hiện tại của chủ đơn. State machine cho `DELEGATE` quyền như `DIRECT_MANAGER`.
+  với `manager_id` = quản lý trực tiếp hiện tại của chủ đơn. State machine cho `DELEGATE` cùng quyền như `DIRECT_MANAGER`.
 - **Danh sách chờ duyệt:** `GET /leave-requests/pending-approval` gộp thêm cấp dưới của các quản lý đang giao cho người gọi;
   mỗi đơn có cờ `viaDelegation` để giao diện ghi "duyệt thay cho …".
 - **Giao diện:** `/approvals/delegations` cho HR (mục 9): bảng phân công, nút tạo (chọn quản lý, người thay, khoảng ngày), nút kết thúc.
 
 ### 13.2 Riêng tư đơn nghỉ (BR-14, BR-15)
 
-- **Ẩn lý do:** với loại phép ốm, thai sản, `reason` chỉ trả cho chủ đơn và HR ở chi tiết, danh sách, lịch sử. HR mở chi tiết đơn thì
+- **Ẩn lý do:** với loại phép ốm, thai sản, `reason` chỉ trả cho chủ đơn và HR ở chi tiết, danh sách, lịch sử. Khi HR mở chi tiết đơn, hệ thống
   ghi audit `VIEW_LEAVE_REASON` (chỉ ID đơn, không giá trị); response sau một thao tác không ghi thêm.
 - **Audit:** bỏ `comment` khỏi `changedFields` của duyệt, từ chối, hủy, hoàn tất; ghi chú vẫn nằm trong lịch sử đơn.
-- **Outbox và email:** payload chỉ còn `eventId`, `eventType`, `requestId`, `employeeId`, `occurredAt`. Email: tiêu đề và nội dung
-  chung, link `/leave` hoặc `/approvals?type=leave` (không có mã đơn). Đổi [hợp đồng event](../../architecture/event-contract.md)
+- **Outbox và email:** payload chỉ còn `eventId`, `eventType`, `requestId`, `employeeId`, `occurredAt`. Email có tiêu đề và nội dung
+  chung, kèm link `/leave` hoặc `/approvals?type=leave` (không có mã đơn). Nhóm đổi [hợp đồng event](../../architecture/event-contract.md)
   theo mục 6 của file đó.
 - **Đơn của CEO:** worker gửi email "có đơn cần xử lý" tới mọi tài khoản HR khi chủ đơn là CEO.
 
@@ -416,7 +416,7 @@ Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [te
 
 - **Cấu hình loại phép:** thêm vào `leave.leave_type` cột `hr_approval` (`NEVER`, `ALWAYS`, `OVER_DAYS`) và `hr_approval_min_days`
   (số, chỉ dùng với `OVER_DAYS`). Seed theo [danh mục loại phép](../../business/leave-types-holidays.md): `MATERNITY` = `ALWAYS`,
-  `UNPAID` = `OVER_DAYS` 3, còn lại `NEVER`. Chỉ HR đổi được, có audit `LEAVE_TYPE_UPDATE`.
+  `UNPAID` = `OVER_DAYS` 3, còn lại `NEVER`. Chỉ HR đổi được cấu hình này, và thao tác có audit `LEAVE_TYPE_UPDATE`.
 - **Đơn:** thêm `leave.leave_request.requires_hr_approval` (boolean, đặt lúc gửi, không đổi sau đó) và trạng thái `PENDING_HR`
   trong enum và state machine. Truy vấn trùng lịch (BR-02) và hủy (BR-07) coi `PENDING_HR` như `SUBMITTED`.
 - **Quyền:** `hr-approve`, `hr-reject` chỉ cho vai trò HR và `actor.employeeId ≠ request.employeeId`. Đơn của CEO đặt
@@ -431,52 +431,52 @@ Chiến lược, test đã có, bảng phủ tiêu chí và ca còn thiếu: [te
 
 - **Ai xác nhận:** quản lý trực tiếp **hiện tại** của chủ đơn hoặc người duyệt thay đang hiệu lực (BR-05, BR-06), hoặc HR. Đơn
   có `requires_hr_approval` (thai sản, nghỉ không lương dài, BR-16) thì **chỉ HR**, vì HR đã lập hồ sơ BHXH, lương theo đơn.
-  Đơn của CEO: HR. Người xác nhận không được là chủ đơn.
-- **Điều kiện:** đơn `APPROVED`, có `cancel_requested_at`, hôm nay (Asia/Ho_Chi_Minh) < `startDate`. Tới `startDate` mà chưa xử
+  Với đơn của CEO, HR xác nhận. Người xác nhận không được là chủ đơn.
+- **Điều kiện:** đơn `APPROVED`, có `cancel_requested_at`, hôm nay (Asia/Ho_Chi_Minh) < `startDate`. Nếu tới `startDate` mà chưa được xử
   lý thì đề nghị hết hiệu lực: API trả 409 (E17), danh sách hiện nhãn "Hết hạn", đơn đi tiếp tới hoàn tất như thường.
-- **Xác nhận:** một giao dịch: `APPROVED` → `CANCELLED`; trả `pending` theo từng dòng phân bổ (UC3 13.4); lịch sử
+- **Xác nhận:** trong một giao dịch, hệ thống chuyển `APPROVED` → `CANCELLED`; trả `pending` theo từng dòng phân bổ (UC3 13.4); lịch sử
   `CANCEL_APPROVE` (người xác nhận, ghi chú); audit `LEAVE_CANCEL_APPROVED` (không có lý do); outbox `LeaveCancelled`
   (`reason = CANCEL_REQUEST_APPROVED`) gửi chủ đơn, quản lý trực tiếp; nếu đơn đã qua HR thì gửi thêm nhóm HR.
-- **Bác:** ghi chú bắt buộc; xóa `cancel_requested_at`, `cancel_requested_by`; lịch sử `CANCEL_REQUEST_REJECT`; audit
+- **Bác:** ghi chú là bắt buộc; hệ thống xóa `cancel_requested_at`, `cancel_requested_by`; lịch sử `CANCEL_REQUEST_REJECT`; audit
   `LEAVE_CANCEL_REQUEST_REJECT`; outbox `LeaveCancelRequestRejected` gửi chủ đơn.
-- **Giao diện:** đề nghị hủy hiện trong tab "Đơn nghỉ" của trang "Việc cần duyệt", có nhãn tím "Đề nghị hủy". Chi tiết hiện lý
+- **Giao diện:** đề nghị hủy hiện trong tab "Đơn nghỉ" của trang "Việc cần duyệt", có nhãn tím "Đề nghị hủy". Phần chi tiết hiện lý
   do của chủ đơn (lấy từ lịch sử), hai nút "Đồng ý hủy" và "Giữ đơn" ([bản vẽ](mockups/uc4-cancel-request.png)).
 
 ### 13.5 Nhắc đơn chờ (BR-17, AC-4.6.6)
 
 - **Mốc "một ngày làm việc đầy đủ":** đơn vào giai đoạn chờ (`stage_entered_at`) ở ngày N. Ngày làm việc kế tiếp sau N là ngày
-  đầy đủ đầu tiên. Nhắc lúc **08:00 của ngày làm việc tiếp theo nữa** (giờ Việt Nam, bỏ T7, CN, ngày lễ theo dịch vụ lịch chung).
+  đầy đủ đầu tiên. Hệ thống nhắc lúc **08:00 của ngày làm việc tiếp theo nữa** (giờ Việt Nam, bỏ T7, CN, ngày lễ theo dịch vụ lịch chung).
   Ví dụ: gửi thứ Sáu 16:00 thì thứ Hai là ngày đầy đủ, nhắc 08:00 thứ Ba. Gửi thứ Tư 28/4/2026 thì 29/4 là ngày đầy đủ, 30/4,
   1/5 là lễ, 2–3/5 là cuối tuần, nhắc 08:00 thứ Hai 4/5.
-- **Job** trong worker mỗi 15 phút: lấy đơn `SUBMITTED`, `PENDING_HR` có `reminded_at IS NULL` và đã tới mốc, bằng `FOR UPDATE
-  SKIP LOCKED`; mỗi đơn một giao dịch: ghi `reminded_at = now()` và outbox `LeaveReminder {requestId, stage}`. Không ghi lịch sử
-  đơn, không audit (không phải thao tác nghiệp vụ).
-- **Người nhận:** `SUBMITTED` gửi quản lý trực tiếp hiện tại, kèm người duyệt thay nếu đang hiệu lực; chủ đơn là CEO thì gửi nhóm
-  HR. `PENDING_HR` gửi nhóm HR. Không có người duyệt hợp lệ thì gửi nhóm HR với câu "có đơn chưa có người duyệt, kiểm tra sơ đồ
+- **Job** chạy trong worker mỗi 15 phút: job lấy đơn `SUBMITTED`, `PENDING_HR` có `reminded_at IS NULL` và đã tới mốc, bằng `FOR UPDATE
+  SKIP LOCKED`; mỗi đơn một giao dịch: ghi `reminded_at = now()` và outbox `LeaveReminder {requestId, stage}`. Job không ghi lịch sử
+  đơn và không ghi audit (vì đây không phải thao tác nghiệp vụ).
+- **Người nhận:** `SUBMITTED` gửi quản lý trực tiếp hiện tại, kèm người duyệt thay nếu đang hiệu lực; nếu chủ đơn là CEO thì gửi nhóm
+  HR. Đơn `PENDING_HR` gửi nhóm HR. Nếu không có người duyệt hợp lệ thì gửi nhóm HR với câu "có đơn chưa có người duyệt, kiểm tra sơ đồ
   tổ chức" (UC4 E8).
 - **Nội dung:** theo BR-15: "Bạn có đơn nghỉ đang chờ xử lý quá một ngày làm việc", link `/approvals?type=leave`, không có tên,
   ngày, loại phép, mã đơn.
-- Đổi giai đoạn (`SUBMITTED` → `PENDING_HR`) thì đặt lại `stage_entered_at`, `reminded_at = NULL`. Đơn đã có quyết định không
+- Khi đơn đổi giai đoạn (`SUBMITTED` → `PENDING_HR`), hệ thống đặt lại `stage_entered_at`, `reminded_at = NULL`. Đơn đã có quyết định không
   còn ở hai trạng thái trên nên job tự bỏ qua.
 - Danh sách chờ duyệt có cờ `overdue` cùng mốc này để hiện nhãn "Quá hạn".
 
 ### 13.6 Lịch lễ thay đổi sau khi gửi đơn (BR-19, A9, FR-4.9)
 
-- **HR quản lý lịch** ở `/leave/holidays`: thêm ngày lễ hoặc ngày nghỉ bù, xóa ngày đã nhập. Mỗi thao tác có audit. Lịch năm
-  sau nên nhập trước 1/12 (đầu việc của HR, không chặn trong hệ thống).
-- **Không tự sửa đơn** (BR-19). Thêm hoặc xóa ngày thì API trả số đơn bị ảnh hưởng; trang hiện danh sách từ
+- **HR quản lý lịch** ở `/leave/holidays`: thêm ngày lễ hoặc ngày nghỉ bù, xóa ngày đã nhập. Mỗi thao tác đều có audit. Lịch năm
+  sau nên được nhập trước 1/12 (đầu việc của HR, không chặn trong hệ thống).
+- **Không tự sửa đơn** (BR-19). Khi thêm hoặc xóa ngày, API trả số đơn bị ảnh hưởng; trang hiện danh sách từ
   `GET /leave-requests/affected-by-holidays`, so số ngày đã lưu với số ngày tính lại.
-- **Tính lại từng đơn:** HR bấm "Tính lại", nhập lý do. Một giao dịch: tính lại số ngày, phân bổ theo năm; chênh lệch cộng hoặc
+- **Tính lại từng đơn:** HR bấm "Tính lại" và nhập lý do. Trong một giao dịch, hệ thống tính lại số ngày và phân bổ theo năm; chênh lệch cộng hoặc
   trừ vào `pending` từng năm; lịch sử `RECALCULATE` (số ngày cũ, mới, lý do); audit `LEAVE_RECALCULATE` (số ngày cũ, mới);
   outbox `LeaveRecalculated` gửi chủ đơn (email chung). Trạng thái và quyết định duyệt giữ nguyên.
-- **Từ chối tính lại (E18):** đơn `COMPLETED`, `CANCELLED`, `REJECTED`; số ngày mới bằng 0 (cả khoảng thành ngày nghỉ, HR hủy
+- **Từ chối tính lại (E18):** hệ thống từ chối với đơn `COMPLETED`, `CANCELLED`, `REJECTED`; số ngày mới bằng 0 (cả khoảng thành ngày nghỉ, HR hủy
   theo luồng khác); số ngày tăng mà năm đó không đủ số dư (HR liên hệ nhân viên, không tự vượt số dư).
 - **Lịch dùng chung:** gom việc đếm ngày làm việc về `common/calendar` (đọc `leave.holiday`, cache theo năm, xóa cache khi HR sửa
   lịch). UC1 (hạn 2 ngày làm việc), UC3 (BR-03, tháng lẻ ở 13.2), UC4 (hoàn tất, nhắc đơn) cùng gọi.
 
 ### 13.7 Quyền xử lý đơn (ADR-18)
 
-Gom vào `leave-access.ts` (đã có, [authorization.md](../../security/authorization.md)), một hàm `relation(actor, request)`
+Quyền được gom vào `leave-access.ts` (đã có, [authorization.md](../../security/authorization.md)), một hàm `relation(actor, request)`
 trả về tập quan hệ: `OWNER`, `DIRECT_MANAGER`, `DELEGATE`, `HR`. Mỗi endpoint kiểm theo bảng:
 
 | Thao tác | Được khi |

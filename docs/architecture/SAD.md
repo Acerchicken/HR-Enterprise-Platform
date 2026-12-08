@@ -19,12 +19,12 @@ flowchart LR
   adr --> sw
 ```
 
-Liên quan: [BRD](../business/BRD.md) · [SRS](../requirements/SRS.md) · [ma trận phân quyền](../security/access-control-matrix.md) ·
+Tài liệu liên quan: [BRD](../business/BRD.md) · [SRS](../requirements/SRS.md) · [ma trận phân quyền](../security/access-control-matrix.md) ·
 [quy ước code](../CONVENTIONS.md) · [API](../openapi.yaml) · [danh sách ADR](adr/README.md).
 
 ## Quyết định kiến trúc (ADR)
 
-Mỗi ADR là một file trong [`adr/`](adr/README.md) (mẫu, trạng thái, quy tắc viết ở đó).
+Mỗi ADR là một file trong [`adr/`](adr/README.md); mẫu, trạng thái và quy tắc viết ADR được mô tả ở đó.
 
 | ADR | Quyết định | Góc nhìn | Trạng thái | File |
 |---|---|---|---|---|
@@ -40,7 +40,7 @@ Mỗi ADR là một file trong [`adr/`](adr/README.md) (mẫu, trạng thái, qu
 | ADR-09 | Audit log append-only khóa ở database | Phần mềm | Đã chấp nhận | [ADR-09-append-only-audit.md](adr/ADR-09-append-only-audit.md) |
 | ADR-10 | Role MANAGER suy ra từ sơ đồ tổ chức | Phần mềm | Đã chấp nhận | [ADR-10-manager-role-derived.md](adr/ADR-10-manager-role-derived.md) |
 | ADR-11 | Điều chỉnh phân vai | Dự án | Đã chấp nhận | [ADR-11-role-adjustment.md](adr/ADR-11-role-adjustment.md) |
-| ADR-12 | Cloud provider: AWS (phần App Runner thay bằng ADR-19) | Hệ thống | Đã chấp nhận | [ADR-12-cloud-provider.md](adr/ADR-12-cloud-provider.md) |
+| ADR-12 | Cloud provider: AWS (phần App Runner thay bằng [ADR-19](adr/ADR-19-api-compute-ecs-alb.md)) | Hệ thống | Đã chấp nhận | [ADR-12-cloud-provider.md](adr/ADR-12-cloud-provider.md) |
 | ADR-13 | Kho tài liệu: tải lên trực tiếp, tải xuống qua API, lọc phạm vi trong truy vấn | Phần mềm | Đã chấp nhận | [ADR-13-document-storage.md](adr/ADR-13-document-storage.md) |
 | ADR-14 | Cây đơn vị tổ chức có loại đơn vị, số cấp linh hoạt | Nghiệp vụ | Đã chấp nhận | [ADR-14-org-unit-types.md](adr/ADR-14-org-unit-types.md) |
 | ADR-15 | Tách Notification và Search (nay là Assistant) thành service riêng qua event | Cả hai | Đã chấp nhận | [ADR-15-service-extraction.md](adr/ADR-15-service-extraction.md) |

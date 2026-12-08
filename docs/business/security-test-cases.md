@@ -1,9 +1,9 @@
 # Ma trận ca kiểm thử phân quyền và bảo mật (Security Test Cases)
 
-> Tài liệu kiểm thử: kiểm chứng NFR-5 và ma trận phân quyền trong [SRS](../requirements/SRS.md). Bộ tài liệu: [`docs/README.md`](../README.md).
+> Đây là tài liệu kiểm thử, dùng để kiểm chứng NFR-5 và ma trận phân quyền trong [SRS](../requirements/SRS.md). Mục lục bộ tài liệu nằm ở [`docs/README.md`](../README.md).
 
-- **Phạm vi (rà 3/12/2026):** bảng này viết ở tuần 9, chỉ phủ các API có tới lúc đó (UC1 bản đầu, UC2 cơ bản, luồng nghỉ phép
-  5 bước). Các API thêm sau được bổ sung ở mục 5 → 10 (SEC-59 → SEC-146, 3/12/2026, chưa chạy). Danh sách API hiện tại: [ma trận phân quyền](../security/access-control-matrix.md) và [`openapi.yaml`](../openapi.yaml).
+- **Phạm vi (rà 3/12/2026):** bảng này được viết ở tuần 9 và chỉ phủ các API có tới lúc đó (UC1 bản đầu, UC2 cơ bản, luồng nghỉ phép
+  5 bước). Các API thêm sau được bổ sung ở mục 5 → 10 (SEC-59 → SEC-146, 3/12/2026, chưa chạy). Danh sách API hiện tại nằm ở [ma trận phân quyền](../security/access-control-matrix.md) và [`openapi.yaml`](../openapi.yaml).
 - **Nguyên tắc:** Các API (trừ Health) đều yêu cầu token. Ca bị chặn đối với các API cho phép mọi Role sẽ được kiểm thử bằng thao tác không gửi token (401) hoặc thao tác ngoài phạm vi dữ liệu (403).
 
 ## 1. Hệ thống & Audit Log
@@ -23,7 +23,7 @@
 | **SEC-08** | Phòng ban - Xem cây | Không token | `GET /api/v1/departments/tree` | `401 Unauthorized`. |
 | **SEC-09** | Phòng ban - Xem chi tiết | `hr` | `GET /api/v1/departments/{id}` | `200 OK`, trả về chi tiết phòng ban. |
 | **SEC-10** | Phòng ban - Xem chi tiết | Không token | `GET /api/v1/departments/{id}` | `401 Unauthorized`. |
-| **SEC-11** | Phòng ban - Tạo | `admin` | `POST /api/v1/departments` (Body: `{"unitType": "DEPARTMENT", "parentId": "<UUID đơn vị cha>", "name": "IT", "code": "IT01", "office": "Hanoi"}`; từ UC2 bắt buộc loại đơn vị và đơn vị cha, ADR-14) | `201 Created`, tạo thành công. |
+| **SEC-11** | Phòng ban - Tạo | `admin` | `POST /api/v1/departments` (Body: `{"unitType": "DEPARTMENT", "parentId": "<UUID đơn vị cha>", "name": "IT", "code": "IT01", "office": "Hanoi"}`; từ UC2 bắt buộc loại đơn vị và đơn vị cha, [ADR-14](../architecture/adr/ADR-14-org-unit-types.md)) | `201 Created`, tạo thành công. |
 | **SEC-12** | Phòng ban - Tạo | `employee` | `POST /api/v1/departments` | `403 Forbidden`. |
 | **SEC-13** | Phòng ban - Cập nhật | `hr` | `PATCH /api/v1/departments/{id}` (Body: `{"name": "HR"}`) | `200 OK`, cập nhật thành công. |
 | **SEC-14** | Phòng ban - Cập nhật | `manager` | `PATCH /api/v1/departments/{id}` | `403 Forbidden`. |
@@ -80,7 +80,7 @@
 | **SEC-57** | Đơn - HR hoàn tất | `hr` | `POST /api/v1/leave-requests/{id}/complete` (Body: `{"version":2,"comment":"Da cap nhat he thong"}`) | `200 OK`. |
 | **SEC-58** | Đơn - HR hoàn tất | `manager` | `POST /api/v1/leave-requests/{id}/complete` | `403 Forbidden`. |
 
-> **Trạng thái các ca SEC-59 → SEC-146:** viết ngày 3/12/2026 từ [ma trận phân quyền](../security/access-control-matrix.md) và `@Roles(...)` ở controller; **chưa chạy**. Kết quả chạy thật ghi ở biên bản kiểm thử riêng (như [tuần 9](test-report-tuan-09.md)), không ghi vào bảng này. Ca nào ma trận chưa nêu mã lỗi chính xác thì ghi "bị từ chối"; TV4 chốt mã khi chạy.
+> **Trạng thái các ca SEC-59 → SEC-146:** các ca được viết ngày 3/12/2026 từ [ma trận phân quyền](../security/access-control-matrix.md) và `@Roles(...)` ở controller; **chưa chạy**. Kết quả chạy thật được ghi ở biên bản kiểm thử riêng (như [tuần 9](test-report-tuan-09.md)), không ghi vào bảng này. Ca nào ma trận chưa nêu mã lỗi chính xác thì ghi "bị từ chối"; TV4 chốt mã khi chạy.
 
 ## 5. Hồ sơ nhân viên mở rộng (UC1, thêm sau tuần 9)
 | Mã TC | Dòng ma trận | Tài khoản | Request (Method + Endpoint + Body) | Kết quả mong đợi |
@@ -192,4 +192,4 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **SEC-144** | Phiên - Token | Token hết hạn hoặc sai chữ ký | `GET /api/v1/me` | 401 Unauthorized. |
 | **SEC-145** | Phiên - Nghỉ việc | Tài khoản gắn hồ sơ `TERMINATED` | `GET /api/v1/me` và mọi API khác | 403 Forbidden (AC-1.7.2). |
-| **SEC-146** | Phiên - Claim vai trò | Token có claim nhóm `admin` nhưng database không cấp vai trò | `GET /api/v1/admin/role-assignments` | 403 Forbidden, claim vai trò trong token bị bỏ qua (ADR-18). |
+| **SEC-146** | Phiên - Claim vai trò | Token có claim nhóm `admin` nhưng database không cấp vai trò | `GET /api/v1/admin/role-assignments` | 403 Forbidden, claim vai trò trong token bị bỏ qua ([ADR-18](../architecture/adr/ADR-18-authorization.md)). |

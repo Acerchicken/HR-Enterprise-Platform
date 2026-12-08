@@ -1,6 +1,6 @@
 # UCn – Tên tính năng: triển khai
 
-> Cách chạy chung, staging, rollback chung: [README](../README.md#môi-trường). File này chỉ ghi phần riêng của tính năng.
+> Cách chạy chung, staging và rollback chung được mô tả ở [luồng deploy](../cloud/deploy-flow.md). File này chỉ ghi phần riêng của tính năng.
 
 ## 1. Thành phần
 
@@ -24,14 +24,14 @@
 
 ## 4. Các bước
 
-Local và staging: các bước riêng ngoài quy trình chung (bucket, dữ liệu mẫu, cấu hình IdP…).
+Ghi các bước riêng cho local và staging, ngoài quy trình chung (bucket, dữ liệu mẫu, cấu hình IdP…).
 
 ## 5. Kiểm tra sau deploy (smoke test)
 
-1. Request hoặc thao tác giao diện, kết quả mong đợi.
+1. Ghi request hoặc thao tác trên giao diện, kèm kết quả mong đợi.
 
 ## 6. Rollback và sự cố
 
-Migration có revert được không, dữ liệu nào không lùi được, tính năng lỗi thì phần khác có chạy tiếp không.
+Ghi rõ migration có revert được không, dữ liệu nào không lùi được, và khi tính năng lỗi thì phần khác có chạy tiếp được không.
 
 ## 7. Còn thiếu

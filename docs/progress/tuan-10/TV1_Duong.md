@@ -55,7 +55,7 @@ Làm theo `docs/business/document-rules.md` của TV2.
 - Danh sách và link tải lọc theo phạm vi ở service; tài liệu ngoài phạm vi trả 403/404.
 - Mặc định hiện phiên bản mới nhất, đăng bản mới không mất bản cũ.
 - Audit thao tác tải lên và sửa phạm vi.
-- Viết ADR-13 (presigned URL, lọc phạm vi, full-text PostgreSQL thay vì dịch vụ search riêng) trong mục 3 `README.md` tuần 10.
+- Viết [ADR-13](../../architecture/adr/ADR-13-document-storage.md) (presigned URL, lọc phạm vi, full-text PostgreSQL thay vì dịch vụ search riêng) trong mục 3 `README.md` tuần 10.
 
 ### 4. `feat/document-search` – tìm kiếm và giao diện (FR-6.2)
 
@@ -94,12 +94,12 @@ _Góp ý ghi trực tiếp trên PR._
 |---|---|---|
 | Một quản lý trừ CEO, HR duyệt đơn CEO (issue #22) | #60 | Merge 12/11 |
 | HR tạo và sửa hồ sơ trên giao diện | #63 | Merge 12/11 |
-| API kho tài liệu, ADR-13 | #64 | Merge 12/11 |
+| API kho tài liệu, [ADR-13](../../architecture/adr/ADR-13-document-storage.md) | #64 | Merge 12/11 |
 | Tách SRS khỏi BRD, đặt tên SAD; NFR bảo mật, SLI/SLO | #65, #66, #71 | |
 | Kế hoạch siết bảo mật; database schema; hợp đồng event, biến môi trường, mã lỗi; tách ADR | #72 → #75 | |
 | Tài liệu theo tính năng UC1 → UC7 (requirements, spec, deploy, test) | #76 | Phần thuộc vai trò TV2, TV3, TV4: thành viên review (kế hoạch tổng 7.9) |
 | Kế hoạch tổng, kế hoạch tuần 11, driver email SES | #77, #78, #82 | |
 | UC1 (15–16/11): trang hồ sơ, toàn vẹn hồ sơ, rate limit và header, yêu cầu cập nhật, file hồ sơ, mục HR, thông tin tự tính | #80, #84 → #87, #89, #90, #93 | UC1 code xong |
-| Bản vẽ UC2 → UC7; ADR-14 loại đơn vị; ADR-15 tách service | #81, #83, #92 | |
+| Bản vẽ UC2 → UC7; [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md) loại đơn vị; [ADR-15](../../architecture/adr/ADR-15-service-extraction.md) tách service | #81, #83, #92 | |
 | Review PR của thành viên | #61, #62, #68, #69, #70, #91 | |
 | Không làm | – | `feat/document-search`, `feat/audit-ui`, `fix/auth-email-verified`, `feat/leave-delegation` chuyển sang tuần 11–12 |

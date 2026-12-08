@@ -126,8 +126,8 @@ output "oidc_userinfo_url" {
 }
 
 output "oidc_logout_url" {
-  description = "Cognito Logout endpoint URL for Web SPA"
-  value       = "https://${aws_cognito_user_pool_domain.main.domain}.auth.${var.aws_region}.amazoncognito.com/logout?client_id=${aws_cognito_user_pool_client.web.id}&logout_uri=https://${aws_cloudfront_distribution.web.domain_name}"
+  description = "Cognito Logout endpoint URL for Web SPA (base /logout URL; client_id and logout_uri appended by frontend)"
+  value       = "https://${aws_cognito_user_pool_domain.main.domain}.auth.${var.aws_region}.amazoncognito.com/logout"
 }
 
 # SQS Worker Outputs

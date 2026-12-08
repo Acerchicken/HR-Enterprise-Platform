@@ -38,9 +38,9 @@ kiểm chứng được trên repo.
 | Không dồn rủi ro vào một người | 4 | 2 | 4 |
 | Bám kế hoạch tổng 10 tuần (output từng tuần) | 3 | 4 | 3 |
 
-**Giải pháp được chọn:** B. Output từng tuần của kế hoạch tổng giữ nguyên; chỉ đổi người làm.
+**Giải pháp được chọn:** B. Output từng tuần của kế hoạch tổng được giữ nguyên; chỉ người làm thay đổi.
 
-**Trade-off:** TV1 gánh toàn bộ code ứng dụng, là điểm nghẽn: TV1 vắng hoặc chậm thì cả nhóm chậm. Ba thành viên còn lại ít
+**Trade-off:** TV1 gánh toàn bộ code ứng dụng, nên là điểm nghẽn: nếu TV1 vắng hoặc chậm thì cả nhóm chậm. Ba thành viên còn lại ít
 trực tiếp với code ứng dụng, nên phải chủ động đọc code để trả lời được ở phần Architecture Defense.
 
 **Tiêu chí nghiệm thu:**
@@ -49,4 +49,4 @@ trực tiếp với code ứng dụng, nên phải chủ động đọc code đ�
 - TV3: CI chạy trên mọi PR từ tuần 8; IaC tạo lại được môi trường staging từ tuần 9.
 - TV4: mỗi business rule có ít nhất một ca kiểm thử; mỗi ca có test tự động tương ứng; có biên bản kiểm thử chức năng hàng tuần.
 
-**Khi nào xem lại:** TV1 trễ kế hoạch 2 tuần liên tiếp thì chuyển một phần code (ví dụ module Document hoặc màn hình frontend) cho thành viên khác.
+**Khi nào xem lại:** nếu TV1 trễ kế hoạch 2 tuần liên tiếp thì nhóm chuyển một phần code (ví dụ module Document hoặc màn hình frontend) cho thành viên khác.

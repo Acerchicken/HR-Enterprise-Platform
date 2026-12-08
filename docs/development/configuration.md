@@ -1,7 +1,7 @@
 # Biến môi trường – HRHelper (HR Enterprise Platform)
 
-Toàn bộ cấu hình đọc từ biến môi trường (12-factor). Backend đọc ở `backend/src/config/config.ts` (`loadConfig`), frontend
-đọc lúc **build** qua Vite (`import.meta.env`). File mẫu: `backend/.env.example`, `frontend/.env.example`.
+Toàn bộ cấu hình được đọc từ biến môi trường (12-factor). Backend đọc ở `backend/src/config/config.ts` (`loadConfig`), frontend
+đọc lúc **build** qua Vite (`import.meta.env`). File mẫu là `backend/.env.example` và `frontend/.env.example`.
 
 | Phiên bản | Ngày | Người viết | Nội dung |
 |---|---|---|---|
@@ -9,18 +9,18 @@ Toàn bộ cấu hình đọc từ biến môi trường (12-factor). Backend đ
 
 ## 1. Cách đọc bảng
 
-- **Mặc định**: giá trị code dùng khi biến không được đặt. Mặc định chỉ hợp cho máy dev.
-- **Staging**: giá trị trên AWS. API chạy ECS Fargate sau ALB và CloudFront (ADR-19), biến đặt trong `infra/staging/api.tf`; secret lấy từ AWS Secrets
-  Manager. Frontend build trong `.github/workflows/deploy-staging.yml`.
+- **Mặc định**: giá trị code dùng khi biến không được đặt. Giá trị mặc định chỉ phù hợp cho máy dev.
+- **Staging**: giá trị trên AWS. API chạy trên ECS Fargate sau ALB và CloudFront ([ADR-19](../architecture/adr/ADR-19-api-compute-ecs-alb.md)), biến được đặt trong `infra/staging/api.tf`, và secret được lấy từ AWS Secrets
+  Manager. Frontend được build trong `.github/workflows/deploy-staging.yml`.
 - **Bắt buộc**:
-  - **Có**: thiếu thì process không khởi động (`Cấu hình không hợp lệ: ...`, chỉ in tên biến, không in giá trị).
-  - **Staging**: phải đặt trên staging để chạy đúng, dù code có mặc định (mặc định trỏ về `localhost`).
-  - **Không**: tùy chọn.
+  - **Có**: nếu thiếu thì process không khởi động (`Cấu hình không hợp lệ: ...`, chỉ in tên biến, không in giá trị).
+  - **Staging**: biến phải được đặt trên staging để chạy đúng, dù code có mặc định (mặc định trỏ về `localhost`).
+  - **Không**: biến là tùy chọn.
 - **Dùng bởi**: `API` (`npm run start`), `Worker` (`start:worker`), `CLI` (migration và seed). Worker, migration và seed
   không xác thực token nên không cần nhóm `OIDC_*`.
 
 Kiểm tra khi khởi động (`assertValid`): với `NODE_ENV=production`, thiếu `FIELD_ENCRYPTION_KEY`, `DB_PASSWORD`, `OIDC_ISSUER`
-(chỉ API, khi `AUTH_MODE=oidc`) hoặc `FIELD_ENCRYPTION_KEY` vẫn là khóa dev thì process dừng. Chỉ docker-compose local được bỏ
+(chỉ API, khi `AUTH_MODE=oidc`) hoặc `FIELD_ENCRYPTION_KEY` vẫn là khóa dev thì process dừng. Chỉ docker-compose local được phép bỏ
 qua bằng `ALLOW_DEV_SECRETS=true`.
 
 ## 2. Backend
@@ -32,9 +32,9 @@ qua bằng `ALLOW_DEV_SECRETS=true`.
 | `NODE_ENV` | `development` | `production` | Staging | Tất cả | `production` bật kiểm tra secret và cấm `AUTH_MODE=dev` |
 | `PORT` | `3000` | `var.api_container_port` | Không | API | Cổng HTTP |
 | `CORS_ORIGIN` | `http://localhost:5173` | `https://<domain CloudFront>` | Staging | API | Origin web được gọi API; nhiều origin cách nhau dấu phẩy |
-| `TRUST_PROXY` | `0` | `2` (CloudFront → ALB, ADR-19) | Không | API | Số lớp proxy trước API (Express `trust proxy`), để `req.ip` trong audit và rate limit là IP người dùng. Số nguyên 0–5; không đặt cao hơn số proxy thật, nếu không người dùng giả được IP bằng `X-Forwarded-For` (F5) |
+| `TRUST_PROXY` | `0` | `2` (CloudFront → ALB, [ADR-19](../architecture/adr/ADR-19-api-compute-ecs-alb.md)) | Không | API | Số lớp proxy trước API (Express `trust proxy`), để `req.ip` trong audit và rate limit là IP người dùng. Số nguyên 0–5; không đặt cao hơn số proxy thật, nếu không người dùng giả được IP bằng `X-Forwarded-For` (F5) |
 | `LOG_FORMAT` | `text` (dev), `json` (khi `NODE_ENV=production`) | `json` (mặc định) | Không | API, Worker | `json`: một dòng JSON mỗi log có `traceId`, `level`, `context`, `version`, kèm access log mỗi request (method, đường dẫn không query, status, `durationMs`) và metric dạng CloudWatch EMF (NFR-8.1, NFR-8.2) |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | (không có: tắt truy vết) | mọi task ECS (kể cả API): `http://127.0.0.1:4318` (container phụ ADOT). Gửi sang X-Ray, xem `infra/staging/tracing.tf` | Không | API, Worker, Notification, Assistant | Bật OpenTelemetry (ADR-15 bước 4), gửi trace qua OTLP/HTTP, ví dụ `http://jaeger:4318`; API đặt thêm `OTEL_EXPORTER_OTLP_PROTOCOL=grpc` để gửi qua gRPC (docker-compose profile `observability`). Một trace đi từ request qua outbox (`leave.outbox.trace_context`), queue (`traceparent`) tới service nhận event. Biến chuẩn khác của OpenTelemetry dùng được: `OTEL_SERVICE_NAME` (mặc định `hr-api`, `hr-worker`, `hr-notification`, `hr-assistant`), `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG`, `OTEL_SDK_DISABLED=true`. Log JSON có thêm `otelTraceId` khi bật |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | (không có: tắt truy vết) | mọi task ECS (kể cả API): `http://127.0.0.1:4318` (container phụ ADOT). Gửi sang X-Ray, xem `infra/staging/tracing.tf` | Không | API, Worker, Notification, Assistant | Bật OpenTelemetry ([ADR-15](../architecture/adr/ADR-15-service-extraction.md) bước 4), gửi trace qua OTLP/HTTP, ví dụ `http://jaeger:4318`; API đặt thêm `OTEL_EXPORTER_OTLP_PROTOCOL=grpc` để gửi qua gRPC (docker-compose profile `observability`). Một trace đi từ request qua outbox (`leave.outbox.trace_context`), queue (`traceparent`) tới service nhận event. Biến chuẩn khác của OpenTelemetry dùng được: `OTEL_SERVICE_NAME` (mặc định `hr-api`, `hr-worker`, `hr-notification`, `hr-assistant`), `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG`, `OTEL_SDK_DISABLED=true`. Log JSON có thêm `otelTraceId` khi bật |
 | `APP_VERSION` | `dev` | Commit SHA (build-arg trong `deploy-staging.yml`) | Không | API, Worker | Trả ở `GET /health` (`version`) và có trong mọi dòng log JSON (NFR-8.5) |
 | `ALLOW_DEV_SECRETS` | (không đặt) | **không đặt** | Không | Tất cả | `true` cho phép chạy `production` với khóa dev. **Chỉ** docker-compose local |
 
@@ -50,12 +50,12 @@ qua bằng `ALLOW_DEV_SECRETS=true`.
 | `DB_SSL` | `off` | `require` | Không | Tất cả | `off` không TLS · `require` mã hóa, không kiểm tra chứng chỉ · `verify` mã hóa và kiểm tra theo CA |
 | `DB_SSL_CA_FILE` | (không có) | (chưa dùng) | **Có** khi `DB_SSL=verify` | Tất cả | Đường dẫn CA bundle của RDS, ví dụ `/app/certs/rds-global-bundle.pem` |
 | `DB_POOL_MAX` | `10` | `10` | Không | API, Worker | Số kết nối tối đa mỗi instance (1–100). Tổng của mọi instance phải nhỏ hơn `max_connections` của RDS |
-| `DB_CONNECT_TIMEOUT_MS` | `5000` | | Không | API, Worker | Chờ lấy kết nối từ pool tối đa bao lâu; quá thì API trả 503 `SERVICE_UNAVAILABLE` kèm `Retry-After: 5` (SRS 6.14) |
+| `DB_CONNECT_TIMEOUT_MS` | `5000` | | Không | API, Worker | Chờ lấy kết nối từ pool tối đa bao lâu; quá thì API trả 503 `SERVICE_UNAVAILABLE` kèm `Retry-After: 5` ([SRS mục 6.14](../requirements/SRS.md#614-kịch-bản-lỗi-và-cách-chịu-lỗi)) |
 | `DB_STATEMENT_TIMEOUT_MS` | `5000` | API 5000, worker 60000 (job nền) | Không | API, Worker | `statement_timeout` của Postgres cho mỗi câu lệnh; quá thì hủy câu lệnh và trả 503. `0` = không giới hạn. CLI migration, seed không áp dụng |
 
 ### Xác thực (OIDC)
 
-Local dùng Keycloak (realm `hr`), staging dùng Amazon Cognito.
+Local dùng Keycloak (realm `hr`), còn staging dùng Amazon Cognito.
 
 | Biến | Mặc định | Staging (Cognito) | Bắt buộc | Dùng bởi | Ý nghĩa |
 |---|---|---|---|---|---|
@@ -70,12 +70,12 @@ Local dùng Keycloak (realm `hr`), staging dùng Amazon Cognito.
 
 | Biến | Mặc định | Staging | Bắt buộc | Dùng bởi | Ý nghĩa |
 |---|---|---|---|---|---|
-| `FIELD_ENCRYPTION_KEY` | Khóa dev cố định trong code | Secrets Manager (`app_secrets:FIELD_ENCRYPTION_KEY`, Terraform sinh ngẫu nhiên) | **Có** khi production, và không được là khóa dev | Tất cả | Khóa AES-256-GCM, **32 byte mã hóa base64**, mã hóa CCCD, số tài khoản, lương (ADR-08). Tạo khóa: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. **Đổi khóa thì dữ liệu cũ không giải mã được** |
+| `FIELD_ENCRYPTION_KEY` | Khóa dev cố định trong code | Secrets Manager (`app_secrets:FIELD_ENCRYPTION_KEY`, Terraform sinh ngẫu nhiên) | **Có** khi production, và không được là khóa dev | Tất cả | Khóa AES-256-GCM, **32 byte mã hóa base64**, mã hóa CCCD, số tài khoản, lương ([ADR-08](../architecture/adr/ADR-08-field-encryption.md)). Tạo khóa: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. **Đổi khóa thì dữ liệu cũ không giải mã được** |
 
 ### Queue
 
-Dùng cho outbox publisher (trong API) và worker của backend (chỉ nghe event tài khoản, queue `identity.sync`). Email do
-[notification service](#2b-notification-service-servicesnotification-adr-15-bước-1) nhận từ queue riêng. Chi tiết:
+Nhóm biến này dùng cho outbox publisher (trong API) và worker của backend (chỉ nghe event tài khoản, queue `identity.sync`). Email do
+[notification service](#2b-notification-service-servicesnotification-adr-15-bước-1) nhận từ queue riêng. Chi tiết nằm ở
 [hợp đồng event](../architecture/event-contract.md).
 
 | Biến | Mặc định | Staging | Bắt buộc | Dùng bởi | Ý nghĩa |
@@ -89,9 +89,9 @@ Dùng cho outbox publisher (trong API) và worker của backend (chỉ nghe even
 
 ### Email
 
-Backend không gửi email từ 26/11 (ADR-15 bước 1): API tính danh sách người nhận lúc đẩy event (`NotificationRecipients`), gắn vào
-`payload.mail`; [notification service](#2b-notification-service-servicesnotification-adr-15-bước-1) gửi. Các biến `MAIL_DRIVER`,
-`SMTP_*`, `SES_REGION` chuyển sang service đó.
+Backend không gửi email từ 26/11 ([ADR-15](../architecture/adr/ADR-15-service-extraction.md) bước 1): API tính danh sách người nhận lúc đẩy event (`NotificationRecipients`) và gắn vào
+`payload.mail`, rồi [notification service](#2b-notification-service-servicesnotification-adr-15-bước-1) gửi email. Các biến `MAIL_DRIVER`,
+`SMTP_*`, `SES_REGION` được chuyển sang service đó.
 
 ### Đồng bộ tài khoản sang IdP (UC8 FR-8.3, 8.4, 8.6, 8.7)
 
@@ -108,7 +108,7 @@ Backend không gửi email từ 26/11 (ADR-15 bước 1): API tính danh sách n
 | `IDP_SYNC_ATTEMPTS` | `5` | `5` | Không | Worker | Số lần thử khi IdP lỗi tạm thời (mạng, 5xx, 429). Hết lượt thì tài khoản `FAILED`, message vào DLQ |
 | `IDP_SYNC_RETRY_DELAY_MS` | `1000` | `1000` | Không | Worker | Thời gian chờ lần đầu, nhân đôi mỗi lần |
 
-Web: `VITE_IDLE_TIMEOUT_MINUTES` (mặc định `30`) là số phút không thao tác thì tự đăng xuất, cảnh báo trước 1 phút (AC-8.1.6).
+Web: `VITE_IDLE_TIMEOUT_MINUTES` (mặc định `30`) là số phút không thao tác trước khi web tự đăng xuất; web cảnh báo trước 1 phút (AC-8.1.6).
 
 ### Giới hạn tần suất (NFR-5.21, UC1 FR-1.14)
 
@@ -145,26 +145,26 @@ Web: `VITE_IDLE_TIMEOUT_MINUTES` (mặc định `30`) là số phút không thao
 
 ## 2a. Assistant service (`services/assistant/`, UC6)
 
-Service riêng, đọc cấu hình bằng code của nó (không import `backend/`). Thiếu biến bắt buộc thì không khởi động.
+Đây là service riêng, đọc cấu hình bằng code của nó (không import `backend/`). Nếu thiếu biến bắt buộc thì service không khởi động.
 
 | Biến | Mặc định | Staging | Bắt buộc | Ý nghĩa |
 |---|---|---|---|---|
 | `PORT` | `3100` | `3100` | Không | HTTP nội bộ (`/health`) |
-| `ASSISTANT_DB_URL` | (không có) | `postgres://assistant_svc:<secret>@<rds>/hr` | **Có** | Chỉ có quyền trên schema `assistant` (ADR-16). Local dùng user `hr` |
+| `ASSISTANT_DB_URL` | (không có) | `postgres://assistant_svc:<secret>@<rds>/hr` | **Có** | Chỉ có quyền trên schema `assistant` ([ADR-16](../architecture/adr/ADR-16-policy-assistant.md)). Local dùng user `hr` |
 | `DB_SSL`, `DB_SSL_CA_FILE` | `off` | `verify` + CA của RDS | Không | Như backend |
 | `QUEUE_DRIVER` | Suy ra: có `SQS_ASSISTANT_QUEUE_URL` → `sqs`, không thì `rabbitmq` | `sqs` | Không | |
 | `RABBITMQ_URL` | (không có) | (không dùng) | **Có** khi `rabbitmq` | Nghe queue `assistant.document` |
 | `SQS_ASSISTANT_QUEUE_URL`, `AWS_REGION` | (không có), `ap-southeast-1` | URL queue, region | **Có** khi `sqs` | |
 | `STORAGE_BUCKET`, `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | Như backend | Bucket tài liệu, IAM chỉ đọc | `STORAGE_BUCKET` **có** | Đọc file để trích văn bản, tối đa 20 MiB |
-| `ASSISTANT_EMBEDDING_MODEL` | `embeddinggemma-300m` | `embeddinggemma-300m` | Không | `id` trong registry embedder (ADR-16 mục 4); `hash-256` chỉ để test. `id` lạ thì không khởi động |
+| `ASSISTANT_EMBEDDING_MODEL` | `embeddinggemma-300m` | `embeddinggemma-300m` | Không | `id` trong registry embedder ([ADR-16](../architecture/adr/ADR-16-policy-assistant.md) mục 4); `hash-256` chỉ để test. `id` lạ thì không khởi động |
 | `ASSISTANT_INTERNAL_TOKEN` | (không có) | Secrets Manager | **Có** | Trùng giá trị ở API, ít nhất 16 ký tự |
 | `ASSISTANT_LLM_TIMEOUT_MS` | `10000` | `10000` | Không | Timeout gọi nhà cung cấp LLM, không thử lại (NFR-3.5); 1000–60000 |
-| `ASSISTANT_CONFIG_KEY` | (không có; docker-compose có khóa chỉ dùng local) | Secrets Manager | **Có** | 32 byte base64 (`openssl rand -base64 32`), mã hóa AES-256-GCM API key nhà cung cấp AI trong `assistant.llm_config` (FR-6.4, ADR-16 mục 7). Đổi hoặc mất khóa: ADMIN dán lại API key trên `/admin/assistant`. Nhà cung cấp, model, API key **không** đặt bằng biến môi trường |
+| `ASSISTANT_CONFIG_KEY` | (không có; docker-compose có khóa chỉ dùng local) | Secrets Manager | **Có** | 32 byte base64 (`openssl rand -base64 32`), mã hóa AES-256-GCM API key nhà cung cấp AI trong `assistant.llm_config` (FR-6.4, [ADR-16](../architecture/adr/ADR-16-policy-assistant.md) mục 7). Đổi hoặc mất khóa: ADMIN dán lại API key trên `/admin/assistant`. Nhà cung cấp, model, API key **không** đặt bằng biến môi trường |
 | `ASSISTANT_MODEL_DIR` | `./.model-cache` (Docker: `/app/.model-cache`) | Như Docker | Không | Thư mục model đã tải sẵn lúc build image; service không tải model khi chạy |
 
 ## 2b. Notification service (`services/notification/`, ADR-15 bước 1)
 
-Service riêng gửi email, đọc cấu hình bằng code của nó (không import `backend/`). Thiếu biến bắt buộc thì không khởi động.
+Đây là service riêng gửi email, đọc cấu hình bằng code của nó (không import `backend/`). Nếu thiếu biến bắt buộc thì service không khởi động.
 
 | Biến | Mặc định | Staging | Bắt buộc | Ý nghĩa |
 |---|---|---|---|---|
@@ -185,8 +185,8 @@ Service riêng gửi email, đọc cấu hình bằng code của nó (không imp
 
 ## 3. Frontend (Vite, đọc lúc build)
 
-Giá trị được **nhúng vào bundle khi build**: đổi biến thì phải build lại, và không đặt secret ở đây (ai cũng đọc được).
-Staging đặt trong bước build của `deploy-staging.yml`.
+Giá trị được **nhúng vào bundle khi build**: nếu đổi biến thì phải build lại, và không đặt secret ở đây (ai cũng đọc được).
+Trên staging, biến được đặt trong bước build của `deploy-staging.yml`.
 
 | Biến | Mặc định | Staging | Ý nghĩa |
 |---|---|---|---|
@@ -207,13 +207,13 @@ Staging đặt trong bước build của `deploy-staging.yml`.
 
 ## 5. Điểm còn thiếu trên staging
 
-Rà lại ngày 25/11/2026 trước khi `apply`: [staging-readiness.md](../cloud/staging-readiness.md), mục 8 là bảng biến theo từng
-thành phần (API, worker, assistant), có biến nào chưa có trong Terraform. Chính:
+Nhóm đã rà lại ngày 25/11/2026 trước khi `apply`, kết quả nằm ở [staging-readiness.md](../cloud/staging-readiness.md), mục 8 là bảng biến theo từng
+thành phần (API, worker, assistant), có biến nào chưa có trong Terraform. Các điểm chính:
 
 - ~~Worker gửi mail bằng SMTP; `MAIL_DRIVER=ses` chưa được code đọc (F1)~~: đã sửa 25/11 (`feat/mail-ses-trust-proxy`), cùng `TRUST_PROXY=1` cho API (F5).
-  Từ 26/11 email do notification service gửi: staging cần task ECS, queue `identity-sync`, secret `notification_svc` (F6, PR Terraform riêng).
+  Từ 26/11, email do notification service gửi, nên staging cần task ECS, queue `identity-sync`, secret `notification_svc` (F6, PR Terraform riêng).
 - Worker thiếu `IDP_ADMIN_DRIVER`, `COGNITO_USER_POOL_ID` (F2); API thiếu `PROFILE_STORAGE_BUCKET` (F3). `ASSISTANT_URL`,
   `ASSISTANT_INTERNAL_TOKEN`, `SQS_ASSISTANT_QUEUE_URL` (F4) đã có trong Terraform từ 25/11 (`infra/assistant-staging`).
 
-**Khi thêm biến mới:** đọc trong `config.ts` (có mặc định cho dev hoặc kiểm tra trong `assertValid`), thêm vào `.env.example`,
+**Khi thêm biến mới:** người làm đọc biến trong `config.ts` (có mặc định cho dev hoặc kiểm tra trong `assertValid`), thêm vào `.env.example`,
 `docker-compose.yml` nếu cần, Terraform hoặc workflow cho staging, và một dòng vào file này, trong cùng PR.

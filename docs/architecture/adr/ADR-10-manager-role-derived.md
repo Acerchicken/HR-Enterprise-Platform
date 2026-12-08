@@ -7,7 +7,7 @@
 | Thời điểm | Tuần 7 (19/10 – 26/10/2026) |
 | Người viết | TV1 (Dương) |
 | Góc nhìn | Phần mềm |
-| ADR liên quan | ADR-04 |
+| ADR liên quan | [ADR-04](ADR-04-tech-stack.md) |
 | Nguồn gốc | Mục quyết định trong [tuần 7](../../progress/tuan-07/README.md) |
 
 ## Lịch sử thay đổi
@@ -37,10 +37,10 @@
 
 **Giải pháp được chọn:** C. Role HR và ADMIN vẫn gán rõ ràng (Keycloak hoặc `role_assignment`), không suy ra.
 
-**Trade-off:** mỗi request thêm một truy vấn kiểm tra nhân viên trực thuộc (có index `manager_id`, dưới 1 ms ở 2,000 nhân viên).
+**Trade-off:** mỗi request tốn thêm một truy vấn kiểm tra nhân viên trực thuộc (có index `manager_id`, dưới 1 ms ở 2,000 nhân viên).
 Role MANAGER chỉ cho biết "là quản lý"; quyền duyệt từng đơn vẫn kiểm tra "là quản lý trực tiếp của người tạo đơn".
 
-**Tiêu chí nghiệm thu:** tài khoản `manager` có role MANAGER, `employee` thì không; HR đổi quản lý của một nhân viên
-thì lần đăng nhập sau role được cập nhật mà không phải sửa gì trong Keycloak.
+**Tiêu chí nghiệm thu:** tài khoản `manager` có role MANAGER, `employee` thì không; khi HR đổi quản lý của một nhân viên
+thì ở lần đăng nhập sau, role được cập nhật mà không phải sửa gì trong Keycloak.
 
-**Khi nào xem lại:** cần quản lý ủy quyền (duyệt thay khi quản lý nghỉ) thì thêm bảng ủy quyền.
+**Khi nào xem lại:** nếu cần quản lý ủy quyền (duyệt thay khi quản lý nghỉ) thì nhóm thêm bảng ủy quyền.

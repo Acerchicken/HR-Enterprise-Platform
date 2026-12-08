@@ -1,8 +1,8 @@
 # Quyết định kiến trúc (ADR)
 
-> Thuộc [SAD](../SAD.md). Bộ tài liệu: [`docs/README.md`](../../README.md).
+> Thư mục này thuộc [SAD](../SAD.md). Mục lục bộ tài liệu nằm ở [`docs/README.md`](../../README.md).
 
-ADR (Architecture Decision Record) là bản ghi một quyết định kiến trúc quan trọng. Mỗi bản ghi gồm:
+ADR (Architecture Decision Record) là bản ghi của một quyết định kiến trúc quan trọng. Mỗi bản ghi gồm:
 - bối cảnh;
 - các phương án đã cân nhắc;
 - tiêu chí so sánh;
@@ -32,13 +32,13 @@ Thư mục này giữ **mỗi ADR một file**, theo cách làm của Michael Ny
 | [ADR-12](ADR-12-cloud-provider.md) | Chọn cloud provider | Hệ thống | Đã chấp nhận | 8/11/2026 (PR #52) | TV3 (Bảo) |
 | [ADR-13](ADR-13-document-storage.md) | Kho tài liệu: tải lên trực tiếp, tải xuống qua API, lọc phạm vi trong truy vấn | Phần mềm | Đã chấp nhận | 12/11/2026 | TV1 (Dương) |
 | [ADR-14](ADR-14-org-unit-types.md) | Cây đơn vị tổ chức có loại đơn vị (Công ty, Trung tâm, Phòng, Nhóm), số cấp linh hoạt | Nghiệp vụ | Đã chấp nhận | 15/11/2026 (PR #83) | TV1 (Dương) |
-| [ADR-15](ADR-15-service-extraction.md) | Tách Notification và Search (nay là Assistant, ADR-16) thành service riêng qua event, lõi vẫn là modular monolith | Cả hai | Đã chấp nhận | 16/11/2026 (PR #92) | TV1 (Dương) |
+| [ADR-15](ADR-15-service-extraction.md) | Tách Notification và Search (nay là Assistant, [ADR-16](ADR-16-policy-assistant.md)) thành service riêng qua event, lõi vẫn là modular monolith | Cả hai | Đã chấp nhận | 16/11/2026 (PR #92) | TV1 (Dương) |
 | [ADR-16](ADR-16-policy-assistant.md) | Trợ lý chính sách: truy hồi lai full-text và pgvector trong PostgreSQL; ADMIN chọn nhà cung cấp LLM (Claude, Gemini, DeepSeek) trong ứng dụng qua adapter | Cả hai | Đã chấp nhận | 23/11/2026 (PR #128) | TV1 (Dương) |
 | [ADR-17](ADR-17-authentication.md) | Đăng nhập, MFA, quên mật khẩu, vòng đời tài khoản qua identity provider managed (Keycloak local, Cognito staging) | Cả hai | Đã chấp nhận | 18/11/2026 (PR #99) | TV1 (Dương) |
 | [ADR-18](ADR-18-authorization.md) | Phân quyền: RBAC ở controller, kiểm theo dữ liệu ở service, vai trò HR/ADMIN lấy từ database và đồng bộ sang IdP | Phần mềm | Đã chấp nhận | 18/11/2026 (PR #100) | TV1 (Dương) |
 | [ADR-19](ADR-19-api-compute-ecs-alb.md) | Tầng tính toán API: chuyển từ AWS App Runner sang Amazon ECS Fargate + ALB sau CloudFront | Hệ thống | Đã chấp nhận | 30/11/2026 (PR #165) | TV3 (Bảo) |
 
-Số thứ tự không trùng với thứ tự thời gian. ADR-00 → ADR-04 được đánh số ngay khi ra quyết định; ADR-05 → ADR-11 được ghi lại
+Số thứ tự không trùng với thứ tự thời gian. [ADR-00](ADR-00-managed-services.md) → [ADR-04](ADR-04-tech-stack.md) được đánh số ngay khi ra quyết định; [ADR-05](ADR-05-mvp-scope.md) → [ADR-11](ADR-11-role-adjustment.md) được ghi lại
 sau theo cùng khung. ADR tiếp theo là **ADR-20**.
 
 ## Trạng thái
@@ -52,7 +52,7 @@ sau theo cùng khung. ADR tiếp theo là **ADR-20**.
 
 ## Quy tắc
 
-1. **Mỗi quyết định một file** `ADR-nn-ten-ngan.md`. Tên ngắn viết không dấu, nối bằng gạch ngang. Viết theo [mẫu](template.md).
+1. **Mỗi quyết định một file** `ADR-nn-ten-ngan.md`. Tên ngắn viết không dấu, nối bằng gạch ngang. Nội dung viết theo [mẫu](template.md).
 2. **Mở PR riêng** cho mỗi ADR mới, trạng thái "Đề xuất". Khi PR được merge, đổi trạng thái thành "Đã chấp nhận" ngay trong PR đó,
    rồi thêm một dòng vào bảng ở trên.
 3. **Không sửa nội dung một ADR đã chấp nhận.** Muốn đổi quyết định thì viết ADR mới. Ở ADR cũ, đổi trạng thái thành "Bị thay thế
