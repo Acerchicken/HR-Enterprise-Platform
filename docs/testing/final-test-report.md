@@ -1,6 +1,6 @@
 # Báo cáo kiểm thử tổng hợp cuối kỳ (M8)
 
-> **Mốc:** M8 – Tuần 13 | **Người lập:** TV4 (Duy Vũ Khánh) | **Ngày cập nhật:** 07/12/2026 | **Nhánh nền:** `dev`
+> **Mốc:** M8 – Tuần 13 | **Người lập:** TV4 (Duy Vũ Khánh) | **Ngày cập nhật:** 08/12/2026 | **Nhánh nền:** `dev`
 
 ## 1. Phạm vi và kết luận tổng quan
 
@@ -9,16 +9,16 @@ Tài liệu này tổng hợp kết quả kiểm thử tự động (unit, integ
 | Hạng mục kiểm thử | Tổng số | Đạt | Ghi chú trạng thái & truy vết chi tiết |
 |---|---:|---:|---|
 | Bộ kiểm thử tự động (`backend`, `assistant`, `notification`) | 57 file | 57 file | 51 unit test suites, 4 integration suites, 2 E2E suites trên `dev` |
-| Tiêu chí chấp nhận (`AC-1.1.1` → `AC-8.7.9`) | 310 AC | 288 AC đạt đầy đủ | **13 AC** đạt ở Local / chờ hạ tầng & cấu hình Staging; **3 AC** chưa có/chưa đạt ở chi tiết nhỏ; **6 AC** cắt giảm phạm vi cuối kỳ (liệt kê đích danh ở bảng dưới) |
-| Hiệu năng & tải ở môi trường local | 2 hạng mục | 1 đạt / 1 chờ duyệt | Đo tải audit 3 năm (`3,75 triệu` bản ghi, [`audit-volume-report.md`](audit-volume-report.md)) đã hợp nhất trên `dev`; kịch bản tải local `50 req/s × 15m` (`52.502` req, lỗi `0,02%`) **chờ PR `#121` duyệt merge** |
-| Kiểm thử tải & diễn tập sự cố trên Staging (`M5`, `M4`) | 2 biên bản | Đã đo ngày `07/12/2026` | Chi tiết tại Mục 5 và 2 PR đang chờ duyệt: PR `#181` (`load-test-staging-report.md`), PR `#182` (`failure-drill-report.md`) |
+| Tiêu chí chấp nhận (`AC-1.1.1` → `AC-8.7.9`) | 310 AC | 286 AC đạt đầy đủ | **12 AC** đạt ở Local / chờ hạ tầng & cấu hình Staging; **6 AC** chưa có / chưa đạt chi tiết nhỏ / chưa có bằng chứng kiểm thử; **6 AC** cắt giảm phạm vi cuối kỳ (liệt kê đích danh ở bảng dưới) |
+| Hiệu năng & tải ở môi trường local | 2 hạng mục | 2 đạt | **Đạt:** đo tải audit 3 năm (`3,75 triệu` bản ghi, [`audit-volume-report.md`](audit-volume-report.md)) và kịch bản tải local `50 req/s × 15m` (`52.502` req, lỗi `0,02%`, PR `#121` đã merge ngày `06/12/2026`, xem [`tests/load/README.md`](../../tests/load/README.md)) |
+| Kiểm thử tải & diễn tập sự cố trên Staging (`M5`, `M4`) | 2 biên bản | Đã đo ngày `07/12/2026` | Chi tiết tại Mục 5 và 2 biên bản chuyên đề: [`load-test-staging-report.md`](load-test-staging-report.md) (PR `#181`), [`failure-drill-report.md`](failure-drill-report.md) (PR `#182`) |
 
-### Bảng truy vết đích danh 22 AC chưa đạt đầy đủ / cắt giảm (`288 + 13 + 3 + 6 = 310 AC`)
+### Bảng truy vết đích danh 24 AC chưa đạt đầy đủ / cắt giảm (`286 + 12 + 6 + 6 = 310 AC`)
 
 | Nhóm phân loại | Số lượng | Danh sách mã AC cụ thể | Lý do & trạng thái hiện tại trong `requirements.md` |
 |---|---:|---|---|
-| **1. Đạt ở Local, chờ đồng bộ hạ tầng/cấu hình AWS Staging** | **13 AC** | `AC-8.3.1`, `AC-8.3.2`, `AC-8.3.3`, `AC-8.3.4`, `AC-8.3.6`, `AC-8.4.2`, `AC-8.4.3`, `AC-8.6.2` *(8 AC)*;<br>`AC-8.1.2`, `AC-8.1.7`, `AC-8.1.8`, `AC-8.1.9` *(4 AC)*;<br>`AC-8.5.5` *(1 AC)* | 8 AC đồng bộ vòng đời tài khoản IdP đã đạt trên Keycloak Local (`worker.e2e-spec.ts`), trên Staging chờ `infra/idp-account-lifecycle`.<br>4 AC luồng đăng nhập/token/Hosted UI Cognito *(chưa đạt ở S)* chờ hoàn thiện cấu hình & kiểm chứng trên Staging.<br>`AC-8.5.5` *(chưa chốt cách làm đặt lại MFA ở S)*. |
-| **2. Chưa triển khai / chưa đạt ở một số chi tiết nhỏ** | **3 AC** | `AC-1.14.5`, `AC-2.9.3`, `AC-8.1.4` | `AC-1.14.5` *(chưa có)*: cảnh báo vượt ngưỡng 429 trên dashboard vận hành.<br>`AC-2.9.3` *(chưa có)*: đồng bộ danh sách chọn người duyệt thay theo trưởng đơn vị giữa UC2 và UC4.<br>`AC-8.1.4` *(chưa đạt ở L)*: khóa tạm sau 5 lần nhập sai mật khẩu trong 15 phút trên Keycloak Local. |
+| **1. Đạt ở Local, chờ đồng bộ hạ tầng/cấu hình AWS Staging** | **12 AC** | `AC-8.3.1`, `AC-8.3.2`, `AC-8.3.3`, `AC-8.3.4`, `AC-8.3.6`, `AC-8.4.2`, `AC-8.4.3`, `AC-8.6.2` *(8 AC)*;<br>`AC-8.1.2`, `AC-8.1.7`, `AC-8.1.8`, `AC-8.1.9` *(4 AC)* | 8 AC đồng bộ vòng đời tài khoản IdP đã đạt trên Keycloak Local (`worker.e2e-spec.ts`), trên Staging chờ `infra/idp-account-lifecycle`.<br>4 AC luồng đăng nhập/token/Hosted UI Cognito *(chưa đạt ở S)* chờ hoàn thiện cấu hình & kiểm chứng trên Staging. |
+| **2. Chưa triển khai / chưa đạt chi tiết nhỏ / chưa có bằng chứng kiểm thử** | **6 AC** | `AC-1.14.5`, `AC-2.9.3`, `AC-8.1.4`, `AC-8.5.5`, `AC-3.5.3`, `AC-4.2.6` | `AC-1.14.5` *(chưa có)*: cảnh báo vượt ngưỡng 429 trên dashboard vận hành.<br>`AC-2.9.3` *(chưa có)*: đồng bộ danh sách chọn người duyệt thay theo trưởng đơn vị giữa UC2 và UC4.<br>`AC-8.1.4` *(chưa đạt ở L)*: khóa tạm sau 5 lần nhập sai mật khẩu trong 15 phút trên Keycloak Local.<br>`AC-8.5.5` *(chưa chốt cách làm ở S)*: quy trình ADMIN đặt lại MFA trên Staging.<br>`AC-3.5.3` *(chưa có bằng chứng)*: trả `409` khi tái sử dụng `Idempotency-Key` với payload khác.<br>`AC-4.2.6` *(chưa có bằng chứng)*: đổi quản lý trực tiếp khi đơn nghỉ đang chờ duyệt. |
 | **3. Cắt giảm phạm vi cuối kỳ theo `requirements.md`** | **6 AC** | `AC-7.4.1` *(1 AC)*;<br>`AC-8.2.1` → `AC-8.2.5` *(5 AC)* | `AC-7.4.1` *(chưa có)*: ghi audit log sự kiện đăng nhập IdP.<br>`FR-8.2` (`AC-8.2.1` → `AC-8.2.5`, *chưa có*): luồng quên mật khẩu tự phục vụ ngoài phạm vi triển khai cuối kỳ. |
 
 ---
@@ -105,7 +105,7 @@ Toàn bộ logic nghiệp vụ cốt lõi, phân quyền, mã hóa trường nh�
 | **FR-2.9** Trưởng, phó đơn vị & quyền (`acting`) | `AC-2.9.1` → `AC-2.9.8` | `organization.service.spec.ts` (`AC-2.9.3` đồng bộ danh sách chọn người duyệt thay UC4 chưa triển khai) | `7/8` **Đạt**; `AC-2.9.3` *chưa có* |
 | **FR-2.10** Ngừng hoạt động & sáp nhập đơn vị | `AC-2.10.1` → `AC-2.10.3` | `organization.service.spec.ts`, `app.e2e-spec.ts` | **Đạt** |
 
-### 4.3. UC3 – Tạo và quản lý đơn nghỉ phép (`38 AC` – `38 Đạt`)
+### 4.3. UC3 – Tạo và quản lý đơn nghỉ phép (`38 AC` – `37 Đạt`, `1 chưa có bằng chứng`)
 
 | Yêu cầu | Danh sách AC | Cách kiểm chứng | Trạng thái |
 |---|---|---|---|
@@ -113,17 +113,17 @@ Toàn bộ logic nghiệp vụ cốt lõi, phân quyền, mã hóa trường nh�
 | **FR-3.2** Tạo đơn nghỉ, tách đơn qua năm lịch, sự kiện | `AC-3.2.1` → `AC-3.2.6` | `leave-rules.spec.ts`, `leave-state-machine.spec.ts`, `app.e2e-spec.ts` (`AC-3.2.4`, `AC-3.2.5`, `AC-3.2.6`) | **Đạt** |
 | **FR-3.3** Chống trùng khoảng ngày & nửa ngày khác buổi | `AC-3.3.1` → `AC-3.3.3` | `leave-rules.spec.ts`, `leave-test-cases.md` | **Đạt** |
 | **FR-3.4** Trừ cuối tuần, ngày lễ, nghỉ bù | `AC-3.4.1` → `AC-3.4.3` | `leave-rules.spec.ts`, `TC-03`, `TC-04` | **Đạt** |
-| **FR-3.5** Chống gửi trùng (`Idempotency-Key`) | `AC-3.5.1` → `AC-3.5.3` | `app.e2e-spec.ts` (`AC-3.5.1`, `AC-3.5.2`); `AC-3.5.3` (trả `409` khi tái sử dụng key khác payload) kiểm thử API thủ công theo `leave-test-cases.md` | **Đạt** |
+| **FR-3.5** Chống gửi trùng (`Idempotency-Key`) | `AC-3.5.1` → `AC-3.5.3` | `app.e2e-spec.ts` (`AC-3.5.1`, `AC-3.5.2`); `AC-3.5.3` (trả `409` khi tái sử dụng key với payload khác) chưa có ca test tự động hoặc biên bản chạy tay | `2/3` **Đạt**; `AC-3.5.3` *chưa có bằng chứng* |
 | **FR-3.6** Hủy đơn chờ & đề nghị hủy đơn đã duyệt | `AC-3.6.1` → `AC-3.6.7` | `leave-state-machine.spec.ts`, `leave-access.spec.ts`, `app.e2e-spec.ts`, `TC-09`, `TC-10` | **Đạt** |
 | **FR-3.7** Tạo đơn hộ bởi HR hoặc quản lý trực tiếp | `AC-3.7.1` → `AC-3.7.4` | `leave-access.spec.ts`, `app.e2e-spec.ts` | **Đạt** |
 | **FR-3.8** HR điều chỉnh mức nền phép năm & hạn mức nghỉ ốm | `AC-3.8.1` → `AC-3.8.4` | `leave-rules.spec.ts`, `leave-access.spec.ts` | **Đạt** |
 
-### 4.4. UC4 – Duyệt, hoàn tất đơn & lịch nghỉ lễ (`44 AC` – `44 Đạt`)
+### 4.4. UC4 – Duyệt, hoàn tất đơn & lịch nghỉ lễ (`44 AC` – `43 Đạt`, `1 chưa có bằng chứng`)
 
 | Yêu cầu | Danh sách AC | Cách kiểm chứng | Trạng thái |
 |---|---|---|---|
 | **FR-4.1** Danh sách đơn chờ duyệt theo cấp quản lý | `AC-4.1.1` → `AC-4.1.2` | `leave-access.spec.ts`, `todo-counts.spec.ts` | **Đạt** |
-| **FR-4.2** Duyệt, từ chối đơn & đổi quản lý giữa chừng | `AC-4.2.1` → `AC-4.2.6` | `leave-state-machine.spec.ts`, `TC-05` → `TC-08`; `AC-4.2.6` (đổi quản lý khi đơn đang chờ) kiểm thử theo kịch bản `TC-07` trong `leave-test-cases.md` | **Đạt** |
+| **FR-4.2** Duyệt, từ chối đơn & đổi quản lý giữa chừng | `AC-4.2.1` → `AC-4.2.6` | `leave-state-machine.spec.ts`, `TC-05` → `TC-08` (`AC-4.2.1` → `AC-4.2.5`); `AC-4.2.6` (đổi quản lý trực tiếp khi đơn đang chờ duyệt) chưa có ca test tự động hoặc biên bản chạy tay | `5/6` **Đạt**; `AC-4.2.6` *chưa có bằng chứng* |
 | **FR-4.3** Phân công người duyệt thay có thời hạn | `AC-4.3.1` → `AC-4.3.4` | `leave-access.spec.ts`, `app.e2e-spec.ts` | **Đạt** |
 | **FR-4.4** HR duyệt đơn nghỉ của CEO | `AC-4.4.1` → `AC-4.4.2` | `leave-access.spec.ts`, `app.e2e-spec.ts` | **Đạt** |
 | **FR-4.5** Hoàn tất đơn (`COMPLETED`) & xác nhận/bác hủy | `AC-4.5.1` → `AC-4.5.7` | `leave-state-machine.spec.ts`, `app.e2e-spec.ts` (`AC-4.5.3`), `TC-11`, `TC-12` | **Đạt** |
@@ -157,7 +157,7 @@ Toàn bộ logic nghiệp vụ cốt lõi, phân quyền, mã hóa trường nh�
 | **FR-7.3** Tra cứu, lọc theo giờ VN, ẩn nghỉ phép với `ADMIN` | `AC-7.3.1` → `AC-7.3.8` | `audit-catalog.spec.ts`, `audit-period.spec.ts`, `measure-audit-volume.mjs` | **Đạt** |
 | **FR-7.4** Audit sự kiện đăng nhập & cấp/thu hồi vai trò | `AC-7.4.1` → `AC-7.4.2` | `AC-7.4.2` đạt qua `role-access.spec.ts`; `AC-7.4.1` (audit đăng nhập IdP) cắt giảm cuối kỳ theo `requirements.md` | `AC-7.4.2` **Đạt**; `AC-7.4.1` *cắt giảm* |
 
-### 4.8. UC8 – Đăng nhập, MFA và quản lý tài khoản (`45 AC` – `26 Đạt đầy đủ`, `13 đạt ở Local/chờ Staging`, `1 chưa đạt ở L`, `5 cắt giảm`)
+### 4.8. UC8 – Đăng nhập, MFA và quản lý tài khoản (`45 AC` – `26 Đạt đầy đủ`, `12 đạt ở Local/chờ Staging`, `2 chưa đạt/chưa chốt`, `5 cắt giảm`)
 
 | Yêu cầu | Danh sách AC | Cách kiểm chứng | Trạng thái |
 |---|---|---|---|
@@ -165,7 +165,7 @@ Toàn bộ logic nghiệp vụ cốt lõi, phân quyền, mã hóa trường nh�
 | **FR-8.2** Luồng quên mật khẩu tự phục vụ | `AC-8.2.1` → `AC-8.2.5` | Ngoài phạm vi triển khai cuối kỳ (`requirements.md`) | `5/5` *cắt giảm cuối kỳ* |
 | **FR-8.3** Tự động tạo/cập nhật tài khoản IdP khi tuyển mới/đổi email | `AC-8.3.1` → `AC-8.3.6` | `AC-8.3.5` đạt đầy đủ; `AC-8.3.1..8.3.4, 8.3.6` đạt ở Keycloak Local (`keycloak-admin.spec.ts`, `identity-sync.spec.ts`, `worker.e2e-spec.ts`), Staging chờ `infra/idp-account-lifecycle` | `1` **Đạt**; `5` **Đạt ở Local** (chờ S) |
 | **FR-8.4** Khóa tài khoản ngay khi nghỉ việc & mở lại khi khôi phục | `AC-8.4.1` → `AC-8.4.3` | `AC-8.4.1` đạt đầy đủ; `AC-8.4.2`, `AC-8.4.3` đạt ở Local (`worker.e2e-spec.ts`), Staging chờ `infra/idp-account-lifecycle` | `1` **Đạt**; `2` **Đạt ở Local** (chờ S) |
-| **FR-8.5** Xác thực hai lớp MFA TOTP | `AC-8.5.1` → `AC-8.5.5` | `AC-8.5.1` → `AC-8.5.3` đạt ở Keycloak Local (PR #163); `AC-8.5.4` đạt trên Cognito Staging (`tv4.duy@hr.local` xác thực TOTP thành công); `AC-8.5.5` *(chưa chốt cách làm đặt lại MFA ở S)* | `4/5` **Đạt**; `AC-8.5.5` chờ chốt S |
+| **FR-8.5** Xác thực hai lớp MFA TOTP | `AC-8.5.1` → `AC-8.5.5` | `AC-8.5.1` → `AC-8.5.3` đạt ở Keycloak Local (PR `#163`); `AC-8.5.4` đạt trên Cognito Staging (`tv4.duy@hr.local` xác thực TOTP thành công); `AC-8.5.5` *(chưa chốt cách làm đặt lại MFA ở S)* | `4/5` **Đạt**; `AC-8.5.5` *chưa chốt ở S* |
 | **FR-8.6** Xem trạng thái tài khoản & gửi lại lời mời kích hoạt | `AC-8.6.1` → `AC-8.6.5` | `AC-8.6.1, 8.6.3, 8.6.4, 8.6.5` đạt đầy đủ (`identity.service.spec.ts`); `AC-8.6.2` đạt ở Local, Staging chờ `infra/idp-account-lifecycle` | `4/5` **Đạt**; `AC-8.6.2` **Đạt ở Local** (chờ S) |
 | **FR-8.7** ADMIN cấp, thu hồi vai trò `HR`, `ADMIN` & kiểm toán | `AC-8.7.1` → `AC-8.7.9` | `role-access.spec.ts`, `app.e2e-spec.ts` | `9/9` **Đạt** |
 
@@ -173,15 +173,15 @@ Toàn bộ logic nghiệp vụ cốt lõi, phân quyền, mã hóa trường nh�
 
 ## 5. Tổng hợp thực nghiệm trên môi trường Staging (07/12/2026)
 
-Kết quả thực nghiệm trên môi trường **Staging** (`https://d2lu1u91xvflv5.cloudfront.net/api/v1`, commit `875cc875`, 2 ECS API tasks `512 CPU / 1024 MiB`, RDS `db.t4g.micro`) được đồng bộ giữa báo cáo này với [`load-test-staging-report.md`](load-test-staging-report.md) (PR #181), [`failure-drill-report.md`](failure-drill-report.md) (PR #182) và [`slo-dashboard-cost.md`](../cloud/slo-dashboard-cost.md) (PR #187):
+Kết quả thực nghiệm trên môi trường **Staging** (`https://d2lu1u91xvflv5.cloudfront.net/api/v1`, commit `875cc875`, 2 ECS API tasks `512 CPU / 1024 MiB`, RDS `db.t4g.micro`) được đồng bộ giữa báo cáo này với [`load-test-staging-report.md`](load-test-staging-report.md) (PR `#181`), [`failure-drill-report.md`](failure-drill-report.md) (PR `#182`) và [`slo-dashboard-cost.md`](../cloud/slo-dashboard-cost.md) (PR `#187`):
 
 ### 5.1. Kiểm thử tải & hiệu năng (`M5` – ngày 07/12/2026)
 
 | Kịch bản | Quy mô đo | Kết quả chính (Server-side ALB / X-Ray & Client E2E VN→SG) | Đánh giá SRS |
 |---|---|---|---|
 | **Smoke (`smoke`)** | `10 req/s × 30s` | `331` req (`200`: `302`, `201`: `26`), `0,00%` lỗi (`328/328` checks) | **Đạt** |
-| **Tải chuẩn `NFR` (`Turn A2`)** | `50 req/s × 15m` (`50.814` req `k6` / `50.511` ALB req) | **ALB steady (`Period=900s`):** `p50 = 18,5 ms`, `p95 = 75,9 ms`, `p99 = 274,6 ms`, ALB `5xx = 0` (`100%` availability)<br>**X-Ray `GET` (`n=4.273`):** `p95 = 48,0 ms` (`< 300 ms`)<br>**X-Ray `POST` (`n=816`):** `p95 = 164,0 ms` (`< 500 ms`)<br>**Client E2E (`k6` VN→SG, gồm ~360 ms RTT):** Read `p95 = 435,41 ms`, Write `p95 = 554,21 ms`, Search `p95 = 445,66 ms`, Audit `p95 = 458,37 ms` (`0` lỗi `401`, `99,996%` E2E) | **Đạt NFR-1.1, NFR-1.2, NFR-1.3, NFR-2.4**<br>**NFR-2.1:** chưa có lượt sạch (`k6` `3,43%`; loại `400` dữ liệu thử còn `0,02%`) |
-| **Failover (`Turn B`)** | `50 req/s × 5m`, dừng `1/2` task API lúc `22:45:55` | ECS thay task mới trong **`49,0s`** (`< 5 phút`, `NFR-3.2`); trong ~38s chạy 1 task `0,5 vCPU` (`api_cpu = 93,75%`) phát sinh **`7,46%` lỗi `503/504`** (`1.356 / 18.171` req), ổn định `0` `5xx` từ `22:48:00` | **Không đạt NFR-3.2** (`7,46%` lỗi `> 1%`; thời gian thay task `49,0s` đạt phần `< 5 phút`) |
+| **Tải chuẩn `NFR` (`Turn A2`)** | `50 req/s × 15m` (`50.814` req `k6` / `50.511` ALB req) | **ALB steady (`Period=900s`):** `p50 = 18,5 ms`, `p95 = 75,9 ms`, `p99 = 274,6 ms`, ALB `5xx = 0` (`100%` availability)<br>**X-Ray `GET` (`n=4.273`):** `p95 = 48,0 ms` (`< 300 ms`)<br>**X-Ray `POST` (`n=816`):** `p95 = 164,0 ms` (`< 500 ms`)<br>**Client E2E (`k6` VN→SG, gồm ~360 ms RTT):** Read `p95 = 435,41 ms`, Write `p95 = 554,21 ms`, Search `p95 = 445,66 ms`, Audit `p95 = 458,37 ms` (`0` lỗi `401`, `99,996%` E2E) | **Đạt NFR-1.1, NFR-1.2, NFR-1.3, NFR-2.4**<br>**NFR-2.1:** chưa có lượt sạch (`k6` `3,43%`, phần lớn là `400` do dữ liệu thử; nếu loại `400` còn `0,02%`) |
+| **Failover (`Turn B`)** | `50 req/s × 5m`, dừng `1/2` task API lúc `22:45:55` | ECS thay task mới trong **`49,0s`** (`< 5 phút`); trong ~38s chạy 1 task `0,5 vCPU` (`api_cpu = 93,75%`) phát sinh **`7,46%` lỗi `503/504`** (`1.356 / 18.171` req), ổn định `0` `5xx` từ `22:48:00` | **Không đạt NFR-3.2** (`7,46%` lỗi `> 1%`; phần thời gian thay task `49,0s` đạt `< 5 phút`) |
 | **Tăng tải 5× (`Turn C`)** | `10 → 50 → 100 → 250 req/s` (`2m`/bậc, `26.647` req) | `10 rps`: `0,0%` lỗi; `50 rps`: `0,18%` lỗi; `100 rps`: `1,16%` lỗi; `250 rps`: chạm trần `~82 req/s`, `api_cpu = 98,3%`, **`12,42%` lỗi** (`668` `503`), ALB `p95 = 12,07s` | **Không đạt** ở bậc `100–250 req/s` (bão hòa CPU API)<br>**NFR-2.2:** chưa chứng minh được do autoscaling chưa kịp kích hoạt trong bậc 2 phút |
 | **Chỉ số liên quan (`SLI 4`, `SLI 5`)** | Đối chiếu SQS & toàn vẹn đơn nghỉ | **Email/SQS (`SLI 4`):** `ApproximateAgeOfOldestMessage` tối đa `4.006s` do SES Sandbox chặn `@hr.local` (`OutboxPending ≤ 6`, age `≤ 1s`)<br>**Toàn vẹn đơn nghỉ (`SLI 5`):** dữ liệu tải đã dọn trước khi xuất SQL đối chiếu độc lập | `SLI 4`: **Chưa đạt / chưa đo được**<br>`SLI 5`: **Chưa có số đối chiếu** |
 
@@ -191,12 +191,12 @@ Kết quả thực nghiệm trên môi trường **Staging** (`https://d2lu1u91x
 |---:|---|---|---|
 | **1** | Tắt `notification`, gửi lặp 2 event cùng `eventId`, bật lại task | Đẩy tay 2 event vào SQS; xử lý 1 lần lúc `14:48:06.908Z`, bỏ qua bản trùng lúc `14:48:33.760Z`, queue về `0` (SES Sandbox chặn `@hr.local`, chưa kiểm luồng API nghiệp vụ chính lúc tắt service) | **Đạt một phần** (chống trùng & queue đạt) |
 | **2** | Nhập LLM API key sai qua Admin Config (`AC-6.3.4`, `NFR-3.4`) | `/assistant/questions` trả fallback `HTTP 200` trong `2,68s ≤ 10s`; `/me` bình thường (`840 ms`) | **Đạt** |
-| **3** | Tắt `assistant`, hỏi fallback & đẩy tài liệu chờ ở SQS | Fallback `1,09s`; bật lại task `14:53:11.859Z` tiêu thụ message chờ lúc `14:53:12.734Z` (file PDF thử lỗi cấu trúc nên chưa kiểm chứng bước index) | **Đạt một phần** (fallback & queue đạt) |
-| **4** | Kill `1/2` task ECS API khi đang tải `50 req/s` (`NFR-3.2`) | Thay task và đạt steady state sau **`49,0s < 5 phút`**, nhưng phát sinh **`7,46%` lỗi `503/504`** (`> 1%`) trong lúc 1 task `0,5 vCPU` gánh tải | **Không đạt NFR-3.2** (đạt phần thời gian `49,0s`) |
+| **3** | Tắt `assistant`, hỏi fallback & đẩy tài liệu chờ ở SQS | Fallback `1,09s`; bật lại task `14:53:11.859Z` tiêu thụ message chờ lúc `14:53:12.734Z` (tài liệu thử lỗi `Invalid PDF structure` nên chưa chứng minh được phần index) | **Đạt một phần** (fallback & queue đạt) |
+| **4** | Kill `1/2` task ECS API khi đang tải `50 req/s` (`NFR-3.2`) | Thay task và đạt steady state sau **`49,0s < 5 phút`**, nhưng phát sinh **`7,46%` lỗi `503/504`** (`> 1%`) trong lúc 1 task `0,5 vCPU` gánh tải | **Không đạt NFR-3.2** (`7,46% > 1%`; phần thời gian thay task `49,0s` đạt) |
 | **5** | Rollback `deploy-staging.yml` về `image_tag` cũ (`NFR-3.3`) | Hoàn tất sau **`3,80 phút < 15 phút`** (`228,1s`), `/health` trả đúng SHA cũ, đã roll-forward lại (chạy không tải nên chưa đo `5xx < 1%`) | **Đạt phần thời gian NFR-3.3** |
 | **6** | Khôi phục RDS PITR sang instance mới (`NFR-4.1`, `NFR-4.2`) | `LatestRestorable=14:34:37Z`, tạo `14:40:33Z` (**RPO ≈ `6 phút` ≤ `1 giờ`**) → `available` `15:08:41Z` (**RTO `28m08s` ≤ `4 giờ`**), kiểm đếm DB mới thành công và đã xóa instance tạm | **Đạt NFR-4.1, NFR-4.2** |
 
-### 5.3. Ghi nhận kiểm thử khói trên Staging (`M2` / `M8`)
+### 5.3. Ghi nhận smoke test giao diện trên Staging (`M2` / `M8`)
 
-* **Đã kiểm chứng thực tế trên Staging (`commit 875cc875`, ngày `07/12/2026`):** đăng nhập Cognito + MFA TOTP (`tv4.duy@hr.local` – `AC-8.5.4`), kiểm tra sức khỏe dịch vụ (`GET /api/v1/health`), thông tin người dùng (`GET /api/v1/me`), tải/xác nhận tài liệu qua SQS (`UC5`), hỏi đáp trợ lý chính sách & fallback khi khóa LLM sai (`UC6` – `AC-6.3.4`), tạo và hủy đơn nghỉ phép qua tải `k6` (`UC3` – `331/331` smoke requests `0,00%` lỗi; `50.814` requests `Turn A2` đạt `0` lỗi `401` và `0` ALB `5xx`).
-* **Giới hạn bằng chứng UI:** Chưa xuất bộ ảnh chụp màn hình riêng cho kịch bản smoke giao diện thủ công `M2` (`UC8 → UC6`) trên Staging nên không đưa số liệu không có ảnh chứng minh vào slide bảo vệ.
+* **Đã kiểm chứng qua thực nghiệm ngày `07/12/2026` (`commit 875cc875`):** đăng nhập Cognito + MFA TOTP (`tv4.duy@hr.local` – `AC-8.5.4`), kiểm tra endpoint sức khỏe (`GET /api/v1/health`), thông tin phiên (`GET /api/v1/me`), tải/xác nhận tài liệu qua SQS (`UC5`), hỏi đáp trợ lý chính sách & fallback khi khóa LLM sai (`UC6` – `AC-6.3.4`), tạo và hủy đơn nghỉ phép qua tải `k6` (`UC3` – `331/331` smoke requests `0,00%` lỗi; `50.814` requests `Turn A2` đạt `0` lỗi `401` và `0` ALB `5xx`).
+* **Hạng mục còn thiếu của `M8` cần bổ sung trước buổi bảo vệ (`11/12/2026`):** **Smoke test giao diện thủ công `M2` (`UC8 → UC6`) trên Staging hiện chưa thực hiện** (trùng ghi nhận của TV2). Nhóm sẽ chạy luồng giao diện này trực tiếp trên Staging, chụp ảnh minh chứng và bổ sung vào tài liệu trước ngày `11/12/2026`.
