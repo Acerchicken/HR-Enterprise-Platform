@@ -189,12 +189,12 @@ Kết quả thực nghiệm trên môi trường **Staging** (`https://d2lu1u91x
 
 | Ca | Kịch bản diễn tập | Kết quả & mốc đo thực tế (GMT+7) | Đánh giá |
 |---:|---|---|---|
-| **1** | Tắt `notification`, gửi lặp 2 event cùng `eventId`, bật lại task | Xử lý 1 lần lúc `14:48:06.908Z`, bỏ qua bản trùng lúc `14:48:33.760Z`, queue về `0` | **Đạt** |
-| **2** | Nhập LLM API key sai qua Admin Config (`AC-6.3.4`) | `/assistant/questions` trả fallback `HTTP 200` trong `2,68s ≤ 10s`; `/me` bình thường (`840 ms`) | **Đạt** |
-| **3** | Tắt `assistant`, hỏi fallback & đẩy tài liệu chờ ở SQS | Fallback `1,09s`; bật lại task `14:53:11.859Z` tiêu thụ message chờ lúc `14:53:12.734Z` | **Đạt** |
-| **4** | Kill `1/2` task ECS API khi đang tải `50 req/s` (`NFR-3.2`) | Thay task và đạt steady state sau **`49,0s < 5 phút`** (`7,46%` lỗi `503/504` trong lúc 1 task `0,5 vCPU` gánh tải) | **Đạt NFR-3.2** |
-| **5** | Rollback `deploy-staging.yml` về `image_tag` cũ (`NFR-3.3`) | Hoàn tất sau **`3,80 phút < 15 phút`** (`228,1s`), `/health` trả đúng SHA cũ, đã roll-forward lại | **Đạt** |
-| **6** | Khôi phục RDS PITR sang instance mới (`NFR-3.4`) | Tạo `21:40:33` → `available` `22:08:41` (**RTO `28m08s < 60 phút`**), kiểm đếm DB mới thành công và đã xóa instance tạm | **Đạt** |
+| **1** | Tắt `notification`, gửi lặp 2 event cùng `eventId`, bật lại task | Đẩy tay 2 event vào SQS; xử lý 1 lần lúc `14:48:06.908Z`, bỏ qua bản trùng lúc `14:48:33.760Z`, queue về `0` (SES Sandbox chặn `@hr.local`, chưa kiểm luồng API nghiệp vụ chính lúc tắt service) | **Đạt một phần** (chống trùng & queue đạt) |
+| **2** | Nhập LLM API key sai qua Admin Config (`AC-6.3.4`, `NFR-3.4`) | `/assistant/questions` trả fallback `HTTP 200` trong `2,68s ≤ 10s`; `/me` bình thường (`840 ms`) | **Đạt** |
+| **3** | Tắt `assistant`, hỏi fallback & đẩy tài liệu chờ ở SQS | Fallback `1,09s`; bật lại task `14:53:11.859Z` tiêu thụ message chờ lúc `14:53:12.734Z` (file PDF thử lỗi cấu trúc nên chưa kiểm chứng bước index) | **Đạt một phần** (fallback & queue đạt) |
+| **4** | Kill `1/2` task ECS API khi đang tải `50 req/s` (`NFR-3.2`) | Thay task và đạt steady state sau **`49,0s < 5 phút`**, nhưng phát sinh **`7,46%` lỗi `503/504`** (`> 1%`) trong lúc 1 task `0,5 vCPU` gánh tải | **Không đạt NFR-3.2** (đạt phần thời gian `49,0s`) |
+| **5** | Rollback `deploy-staging.yml` về `image_tag` cũ (`NFR-3.3`) | Hoàn tất sau **`3,80 phút < 15 phút`** (`228,1s`), `/health` trả đúng SHA cũ, đã roll-forward lại (chạy không tải nên chưa đo `5xx < 1%`) | **Đạt phần thời gian NFR-3.3** |
+| **6** | Khôi phục RDS PITR sang instance mới (`NFR-4.1`, `NFR-4.2`) | `LatestRestorable=14:34:37Z`, tạo `14:40:33Z` (**RPO ≈ `6 phút` ≤ `1 giờ`**) → `available` `15:08:41Z` (**RTO `28m08s` ≤ `4 giờ`**), kiểm đếm DB mới thành công và đã xóa instance tạm | **Đạt NFR-4.1, NFR-4.2** |
 
 ### 5.3. Ghi nhận kiểm thử khói trên Staging (`M2` / `M8`)
 
