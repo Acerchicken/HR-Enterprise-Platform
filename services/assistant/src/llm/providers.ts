@@ -36,7 +36,8 @@ const ENTRIES: ProviderEntry[] = [
     name: 'DeepSeek',
     dataRegion: 'Trung Quốc',
     defaultBaseUrl: 'https://api.deepseek.com',
-    adapter: new OpenAiCompatibleProvider('https://api.deepseek.com'),
+    // Tắt thinking: trả lời từ vài đoạn quy chế không cần suy luận sâu, cần nhanh và không bị rỗng vì hết max_tokens.
+    adapter: new OpenAiCompatibleProvider('https://api.deepseek.com', { thinking: { type: 'disabled' } }),
   },
 ];
 
