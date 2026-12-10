@@ -1,13 +1,11 @@
 # SAD phần 1 – Kiến trúc hệ thống – HRHelper (HR Enterprise Platform)
 
-Tài liệu này mô tả hệ thống **nhìn từ bên ngoài**: hệ thống gồm những khối nào, giao tiếp với ai, chạy ở đâu, cùng các phần bảo mật hạ tầng, sẵn sàng,
-phục hồi, quan sát, CI/CD và chi phí. Cấu trúc bên trong từng khối được mô tả ở [kiến trúc phần mềm](SAD-2-software-architecture.md).
+Tài liệu này mô tả hệ thống **nhìn từ góc độ bên ngoài**: hệ thống bao gồm những khối nào, giao tiếp với các đối tác/hệ thống nào, triển khai ở đâu, cùng các thiết kế về bảo mật hạ tầng, độ sẵn sàng, khả năng phục hồi, giám sát, CI/CD và chi phí. Cấu trúc bên trong của từng khối được trình bày chi tiết trong tài liệu [kiến trúc phần mềm](SAD-2-software-architecture.md).
 
-Tài liệu có hai phần:
+Tài liệu được chia làm hai phần chính:
 
-- **Phần I – Kiến trúc tổng quan:** phần này chỉ nói khối nào làm chức năng gì và **không gắn với công cụ**. Phần này ổn định; khi đổi công cụ
-  (ví dụ đổi cloud provider), nhóm không phải sửa phần này.
-- **Phần II – Kiến trúc hiện tại:** phần này nêu từng khối đang dùng **công cụ, framework, phiên bản** nào, ở local và trên cloud.
+- **Phần I – Kiến trúc tổng quan:** Chỉ mô tả chức năng của từng khối và **không gắn với công cụ cụ thể**. Phần này có tính ổn định cao; khi thay đổi công cụ (ví dụ: đổi nhà cung cấp cloud), nhóm không cần chỉnh sửa phần này.
+- **Phần II – Kiến trúc hiện tại:** Mô tả chi tiết từng khối đang sử dụng **công cụ, framework và phiên bản** nào trên cả môi trường local lẫn cloud.
 
 Cập nhật: 3/12/2026 (tuần 13). Nội dung đã được đối chiếu với `docker-compose.yml`, `infra/staging/*.tf` và workflow CI/CD trên `dev`.
 Trạng thái: ✅ đã chạy · 🟡 một phần / đang review · ⬜ chưa làm.
@@ -20,14 +18,14 @@ Trạng thái: ✅ đã chạy · 🟡 một phần / đang review · ⬜ chưa 
 
 | Yêu cầu | Giá trị | Ảnh hưởng tới kiến trúc |
 |---|---|---|
-| Quy mô | ~2.000 nhân viên, tăng tới 10.000 không đổi kiến trúc | Một database quan hệ, không cần chia nhỏ |
-| Tải | Trung bình ≈ 0,5 request/giây, cao điểm ≈ 10, thiết kế cho 50 | 2 instance ứng dụng là đủ; không cần orchestrator phức tạp ([ADR-06](adr/ADR-06-availability-50-rps.md)) |
-| Hiệu năng | p95 < 300 ms đọc, < 500 ms ghi, tìm kiếm < 1 s | Ứng dụng và database cùng vùng; cache dữ liệu tham chiếu ([ADR-07](adr/ADR-07-no-redis.md)) |
-| Sẵn sàng | 99,5%/tháng | 2 instance sau load balancer; database một vùng có backup ([ADR-06](adr/ADR-06-availability-50-rps.md)) |
-| Phục hồi | RPO ≤ 1 giờ, RTO ≤ 4 giờ, không mất đơn đã gửi | Database managed có backup tự động và khôi phục theo thời điểm ([ADR-00](adr/ADR-00-managed-services.md)) |
-| Bảo mật | Dữ liệu nhạy cảm, 100% thao tác nhạy cảm có audit | Mã hóa tầng ứng dụng, audit append-only, TLS mọi kết nối ([ADR-08](adr/ADR-08-field-encryption.md), [ADR-09](adr/ADR-09-append-only-audit.md)) |
-| Chi phí | ≤ 50 USD/tháng cho staging (NFR-7.1), trần thẻ thanh toán 60 USD | Dịch vụ tier nhỏ nhất, NAT instance thay NAT Gateway, tắt môi trường ngoài giờ demo ([ADR-12](adr/ADR-12-cloud-provider.md), [ADR-19](adr/ADR-19-api-compute-ecs-alb.md)) |
-| Đội ngũ | 4 người, 10 tuần, không có người vận hành | Ưu tiên dịch vụ managed ([ADR-00](adr/ADR-00-managed-services.md)); lõi là modular monolith, chỉ tách 2 service qua event ([ADR-01](adr/ADR-01-modular-monolith.md), [ADR-15](adr/ADR-15-service-extraction.md)) |
+| Quy mô | ~2.000 nhân viên, có thể mở rộng tới 10.000 mà không cần đổi kiến trúc | Sử dụng một cơ sở dữ liệu quan hệ duy nhất, chưa cần phân mảnh (sharding). |
+| Tải hệ thống | Trung bình ≈ 0,5 request/giây, cao điểm ≈ 10 request/giây, thiết kế chịu tải tới 50 request/giây | Chỉ cần 2 instance ứng dụng là đủ đáp ứng; không cần bộ điều phối (orchestrator) phức tạp ([ADR-06](adr/ADR-06-availability-50-rps.md)). |
+| Hiệu năng | p95 < 300 ms cho thao tác đọc, < 500 ms cho thao tác ghi, tìm kiếm < 1 giây | Đặt ứng dụng và cơ sở dữ liệu trong cùng một vùng (region); cache dữ liệu tham chiếu ([ADR-07](adr/ADR-07-no-redis.md)). |
+| Độ sẵn sàng | 99,5%/tháng | Chạy 2 instance phía sau load balancer; cơ sở dữ liệu triển khai trên một vùng kèm cơ chế sao lưu ([ADR-06](adr/ADR-06-availability-50-rps.md)). |
+| Khả năng phục hồi | RPO ≤ 1 giờ, RTO ≤ 4 giờ, không làm mất các đơn đã gửi | Sử dụng cơ sở dữ liệu managed có sao lưu tự động và khôi phục theo thời điểm (PITR) ([ADR-00](adr/ADR-00-managed-services.md)). |
+| Bảo mật | Chứa dữ liệu nhạy cảm; 100% thao tác nhạy cảm phải có audit log | Mã hóa ở tầng ứng dụng, ghi audit log theo cơ chế chỉ thêm (append-only) và bật TLS cho mọi kết nối ([ADR-08](adr/ADR-08-field-encryption.md), [ADR-09](adr/ADR-09-append-only-audit.md)). |
+| Chi phí | ≤ 50 USD/tháng cho môi trường staging (NFR-7.1), giới hạn thẻ thanh toán ở mức 60 USD | Dùng các gói dịch vụ nhỏ nhất, thay NAT Gateway bằng NAT instance và tắt môi trường ngoài giờ demo ([ADR-12](adr/ADR-12-cloud-provider.md), [ADR-19](adr/ADR-19-api-compute-ecs-alb.md)). |
+| Đội ngũ | 4 thành viên, thực hiện trong 10 tuần, không có nhân sự vận hành chuyên trách | Ưu tiên sử dụng dịch vụ managed ([ADR-00](adr/ADR-00-managed-services.md)); lõi hệ thống theo kiến trúc modular monolith và chỉ tách 2 service giao tiếp qua event ([ADR-01](adr/ADR-01-modular-monolith.md), [ADR-15](adr/ADR-15-service-extraction.md)). |
 
 Nguồn số liệu: [NFR và workload tuần 5](../progress/tuan-05/README.md), [SRS mục 6](../requirements/SRS.md#6-yêu-cầu-phi-chức-năng-nfr).
 
@@ -56,13 +54,13 @@ flowchart TB
   sys -. file nghỉ phép hằng đêm, sau MVP .-> payroll
 ```
 
-| Hệ thống ngoài | Cách tích hợp | Đồng bộ? | Khi lỗi |
+| Hệ thống ngoài | Cách tích hợp | Đồng bộ hay bất đồng bộ? | Xử lý khi gặp lỗi |
 |---|---|---|---|
-| Identity provider (OIDC) | Redirect đăng nhập + kiểm chữ ký token bằng khóa công khai (JWKS). Tạo, khóa tài khoản, đổi nhóm qua API quản trị của IdP từ worker (event `identity.*`, [ADR-17](adr/ADR-17-authentication.md), [ADR-18](adr/ADR-18-authorization.md)) | Đăng nhập đồng bộ; quản lý tài khoản bất đồng bộ | Không đăng nhập mới được; token còn hạn vẫn dùng. Đồng bộ tài khoản lỗi thì thử lại, rồi DLQ |
-| Dịch vụ gửi email | Queue → notification service gọi SMTP (local) hoặc API email của cloud | Bất đồng bộ | Thử lại tối đa 3 lần có giãn cách (NFR-3.5), rồi DLQ; trạng thái đơn không đổi |
-| Object storage | Tải lên bằng link ký sẵn (presigned URL); tải xuống qua API để kiểm quyền mỗi lần ([ADR-13](adr/ADR-13-document-storage.md)) | Tải lên đồng bộ, xử lý sau bất đồng bộ | Metadata "pending" tới khi file có thật |
-| LLM API do ADMIN chọn: Claude, Google Gemini, DeepSeek ([ADR-16](adr/ADR-16-policy-assistant.md)) | REST có timeout 10 s, gọi từ assistant service qua adapter | Đồng bộ | Hết thời gian, lỗi hoặc thiếu khóa thì trả danh sách tài liệu liên quan |
-| Payroll | File CSV hằng đêm | Batch | Chạy lại được, idempotent theo ngày |
+| Identity Provider (OIDC) | Chuyển hướng (redirect) để đăng nhập và kiểm tra chữ ký token bằng khóa công khai (JWKS). Việc tạo, khóa tài khoản hoặc đổi nhóm quyền được thực hiện qua API quản trị của IdP từ worker (dựa trên event `identity.*`, [ADR-17](adr/ADR-17-authentication.md), [ADR-18](adr/ADR-18-authorization.md)). | Đăng nhập: đồng bộ; quản lý tài khoản: bất đồng bộ | Khi IdP lỗi, người dùng không thể đăng nhập mới nhưng các phiên có token còn hạn vẫn dùng bình thường. Nếu đồng bộ tài khoản bị lỗi, hệ thống sẽ thử lại trước khi đẩy vào DLQ. |
+| Dịch vụ gửi email | Đọc thông điệp từ queue → notification service gọi qua SMTP (ở local) hoặc API gửi email của cloud. | Bất đồng bộ | Thử lại tối đa 3 lần với thời gian giãn cách tăng dần (NFR-3.5), sau đó đẩy vào DLQ; trạng thái của đơn nghỉ phép không bị ảnh hưởng. |
+| Object Storage | Tải file lên trực tiếp bằng đường dẫn ký sẵn (presigned URL); tải file xuống đi qua API để kiểm tra quyền truy cập ở mỗi lượt tải ([ADR-13](adr/ADR-13-document-storage.md)). | Tải lên: đồng bộ; xử lý hậu kỳ: bất đồng bộ | Bản ghi metadata giữ trạng thái `"pending"` cho đến khi xác nhận file đã tồn tại thực tế trên storage. |
+| LLM API do ADMIN chọn: Claude, Google Gemini, DeepSeek ([ADR-16](adr/ADR-16-policy-assistant.md)) | Gọi qua REST API với timeout 10 giây từ assistant service thông qua lớp adapter. | Đồng bộ | Nếu hết thời gian chờ, gặp lỗi hoặc chưa cấu hình khóa, hệ thống sẽ trả về danh sách các tài liệu liên quan để thay thế. |
+| Hệ thống Payroll | Xuất file CSV định kỳ hằng đêm. | Batch (theo lô) | Hỗ trợ chạy lại an toàn và đảm bảo tính lũy đẳng (idempotent) theo từng ngày. |
 
 Chi tiết nằm ở [integration và xử lý lỗi tuần 6](../progress/tuan-06/TV4_Duy.md).
 
@@ -116,65 +114,63 @@ flowchart LR
   api & worker & notif & asst -. log, metric, trace .-> obs
 ```
 
-| Khối | Chức năng | Mở rộng |
+| Khối | Chức năng chính | Hướng mở rộng |
 |---|---|---|
-| Web app | Giao diện cho 4 vai trò, build ra file tĩnh | CDN |
-| Ứng dụng API | Toàn bộ nghiệp vụ, REST `/api/v1`, ghi outbox và đẩy event | 2 instance, không giữ phiên trong bộ nhớ |
-| Worker | Cùng code với API, không mở HTTP. Đồng bộ tài khoản sang identity provider; job áp dụng điều chuyển tới ngày, hủy đơn của người đã nghỉ việc, nhắc đơn chờ (5 phút một lần), tính lại số dư và chuyển phép (mỗi ngày) | Thêm instance khi queue dồn; job dùng `SKIP LOCKED`, khóa advisory nên nhiều instance vẫn an toàn |
-| Notification service | Service riêng ([ADR-15](adr/ADR-15-service-extraction.md)): nhận event nghỉ phép, hồ sơ; gửi email báo chung (BR-15), chống trùng, thử lại | Một instance; event chờ trong queue khi service tắt |
-| Assistant service | Service riêng ([ADR-15](adr/ADR-15-service-extraction.md), [ADR-16](adr/ADR-16-policy-assistant.md)): nhận event tài liệu, trích text, chia đoạn, ghi index full-text và vector; trả lời câu hỏi qua LLM do ADMIN chọn, chỉ trên tài liệu trong phạm vi API gửi kèm | Bật khi demo; event chờ trong queue (giữ 14 ngày) khi service tắt |
-| Database quan hệ | Dữ liệu giao dịch, audit, outbox; index vector của trợ lý (mỗi service một schema và user riêng) | Tăng tier; replica đọc khi cần |
-| Message queue | Chuyển event từ outbox tới worker, notification, assistant (mỗi đích một queue, có DLQ) | Dịch vụ managed |
-| Object storage | File tài liệu chính sách; file hồ sơ nhân viên ở bucket riêng (quyền đọc, thời hạn giữ khác) | Dịch vụ managed |
-| Identity provider | Đăng nhập OIDC, MFA, quên mật khẩu, nhóm người dùng (đồng bộ từ vai trò trong database, [ADR-18](adr/ADR-18-authorization.md)) | Dịch vụ managed |
-| Secret manager | Mật khẩu database, khóa mã hóa trường nhạy cảm, khóa mã hóa API key của trợ lý | Dịch vụ managed |
-| Logging & metrics | Log tập trung, trace phân tán, dashboard, cảnh báo | Dịch vụ managed |
-| LLM API | Sinh câu trả lời cho trợ lý; nhà cung cấp, model, API key do ADMIN chọn trong ứng dụng (FR-6.4) | Bên ngoài, gọi có timeout 10 s |
+| Web app | Cung cấp giao diện người dùng cho 4 vai trò, được build thành các file tĩnh. | Phân phối và mở rộng tự động qua CDN. |
+| Ứng dụng API | Xử lý toàn bộ nghiệp vụ qua REST `/api/v1`, ghi bảng outbox và đẩy event. | Chạy 2 instance; không lưu trạng thái phiên trong bộ nhớ (stateless). |
+| Worker | Dùng chung mã nguồn với API nhưng không mở cổng HTTP. Thực hiện đồng bộ tài khoản sang Identity Provider; chạy các tác vụ định kỳ như áp dụng điều chuyển nhân sự khi tới ngày, hủy đơn của nhân viên đã nghỉ việc, nhắc duyệt đơn chờ (mỗi 5 phút), tính lại số dư và chuyển phép (hằng ngày). | Thêm instance khi hàng đợi bị dồn ứ; các tác vụ dùng `SKIP LOCKED` và khóa advisory nên nhiều instance chạy song song vẫn an toàn. |
+| Notification service | Service độc lập ([ADR-15](adr/ADR-15-service-extraction.md)): tiếp nhận event nghỉ phép và hồ sơ; gửi email thông báo chung (BR-15), chống gửi trùng và tự động thử lại khi lỗi. | Chạy 1 instance; nếu service tạm tắt, các event vẫn được giữ an toàn trong queue. |
+| Assistant service | Service độc lập ([ADR-15](adr/ADR-15-service-extraction.md), [ADR-16](adr/ADR-16-policy-assistant.md)): tiếp nhận event tài liệu, trích xuất văn bản, chia đoạn (chunking), đánh chỉ mục full-text và vector; trả lời câu hỏi qua mô hình LLM do ADMIN chọn và chỉ tra cứu trên các tài liệu nằm trong phạm vi quyền do API gửi kèm. | Bật lên khi cần demo; nếu service tắt, event sẽ nằm chờ trong queue (lưu giữ tới 14 ngày). |
+| Database quan hệ | Lưu trữ dữ liệu giao dịch, audit log, bảng outbox và chỉ mục vector cho trợ lý (mỗi service sử dụng một schema và tài khoản database riêng). | Nâng cấp gói (tier) hoặc bổ sung read replica khi cần thiết. |
+| Message queue | Vận chuyển event từ outbox tới worker, notification và assistant (mỗi đích có một queue riêng kèm DLQ). | Sử dụng dịch vụ managed của nền tảng. |
+| Object storage | Lưu trữ file tài liệu chính sách và file hồ sơ nhân viên trong các bucket tách biệt (do quyền đọc và thời hạn lưu giữ khác nhau). | Sử dụng dịch vụ managed của nền tảng. |
+| Identity provider | Quản lý đăng nhập OIDC, xác thực đa yếu tố (MFA), quy trình quên mật khẩu và nhóm người dùng (đồng bộ từ vai trò trong database, [ADR-18](adr/ADR-18-authorization.md)). | Sử dụng dịch vụ managed của nền tảng. |
+| Secret manager | Lưu trữ bảo mật mật khẩu database, khóa mã hóa trường nhạy cảm và khóa mã hóa API key của trợ lý. | Sử dụng dịch vụ managed của nền tảng. |
+| Logging & metrics | Thu thập log tập trung, theo dõi trace phân tán, hiển thị dashboard và thiết lập cảnh báo. | Sử dụng dịch vụ managed của nền tảng. |
+| LLM API | Sinh câu trả lời cho trợ lý chính sách; nhà cung cấp, model và API key do ADMIN cấu hình trong ứng dụng (FR-6.4). | Dịch vụ bên ngoài, luôn đặt giới hạn timeout 10 giây khi gọi. |
 
-API không giữ phiên đăng nhập (stateless JWT), nên thêm instance không cần sticky session.
+Do ứng dụng API không lưu phiên đăng nhập trong bộ nhớ (stateless JWT), việc bổ sung thêm instance không cần cấu hình sticky session.
 
 ## 4. Vùng triển khai
 
-- **Biên (public):** chỉ CDN và load balancer nhận traffic từ internet, và mọi kết nối bắt buộc dùng HTTPS.
-- **Ứng dụng và dữ liệu (private):** API, worker, notification, assistant, database không có địa chỉ public; database chỉ nhận
-  kết nối từ các khối ứng dụng; các khối này ra internet (identity provider, queue, email, LLM) qua một cổng ra kiểm soát được.
-  Load balancer chỉ nhận traffic từ CDN, không nhận thẳng từ internet ([ADR-19](adr/ADR-19-api-compute-ecs-alb.md)).
-- Version 1 chạy trên **một vùng (region)**; database một vùng có backup và khôi phục theo thời điểm. Việc chạy nhiều vùng để sau MVP.
+- **Vùng biên (public):** Chỉ có CDN và load balancer tiếp nhận lưu lượng từ internet; mọi kết nối đều bắt buộc sử dụng HTTPS.
+- **Vùng ứng dụng và dữ liệu (private):** API, worker, notification, assistant và database đều không có địa chỉ IP công khai. Database chỉ nhận kết nối từ các khối ứng dụng; các khối này khi cần gọi ra internet (Identity Provider, queue, email, LLM) đều phải đi qua một cổng ra được kiểm soát chặt chẽ. Riêng load balancer chỉ nhận lưu lượng từ CDN, không nhận trực tiếp từ internet ([ADR-19](adr/ADR-19-api-compute-ecs-alb.md)).
+- Phiên bản 1 triển khai trên **một vùng (region)** duy nhất; database đặt tại một vùng kèm cơ chế sao lưu và khôi phục theo thời điểm. Việc mở rộng đa vùng (multi-region) sẽ thực hiện sau giai đoạn MVP.
 
-| Môi trường | Mục đích | Dữ liệu | Triển khai |
+| Môi trường | Mục đích sử dụng | Dữ liệu | Cách thức triển khai |
 |---|---|---|---|
-| Local | Phát triển, demo trên máy, e2e test | Giả lập 2.000 nhân viên | Container trên một máy |
-| Staging | Kiểm thử trên cloud, demo cho giảng viên | Giả lập | Hạ tầng bằng code + pipeline deploy tự động |
-| Production | Chỉ mô tả, không triển khai trong đồ án | – | Như staging, nhiều vùng |
+| Local | Phục vụ phát triển, demo trên máy cá nhân và chạy kiểm thử E2E | Dữ liệu giả lập (~2.000 nhân viên) | Chạy qua container trên một máy |
+| Staging | Kiểm thử tích hợp trên cloud và demo cho giảng viên | Dữ liệu giả lập | Hạ tầng quản lý bằng code (IaC) kết hợp pipeline deploy tự động |
+| Production | Chỉ dừng ở mức thiết kế mô tả, không triển khai trong phạm vi đồ án | – | Tương tự staging nhưng mở rộng ra nhiều vùng (multi-region) |
 
 ## 5. Nguyên tắc xuyên suốt
 
 **Bảo mật hạ tầng**
 
-| Lớp | Nguyên tắc |
+| Lớp bảo mật | Nguyên tắc áp dụng |
 |---|---|
-| Biên | HTTPS bắt buộc ở CDN; web application firewall chặn tấn công phổ biến (production; staging chưa bật, mục 10) |
-| Mạng | Database, worker, các service ở mạng riêng; chỉ CDN nhận traffic ngoài, load balancer chỉ nhận từ CDN |
-| Danh tính | OIDC + PKCE; ứng dụng không giữ mật khẩu người dùng; MFA bắt buộc cho HR, ADMIN ([ADR-17](adr/ADR-17-authentication.md)) |
-| Phân quyền | Vai trò ở controller, điều kiện theo dữ liệu ở service, lọc phạm vi trong SQL ([ADR-18](adr/ADR-18-authorization.md)) |
-| Dữ liệu | Mã hóa khi truyền (TLS) và khi lưu; trường nhạy cảm mã hóa thêm ở tầng ứng dụng ([ADR-08](adr/ADR-08-field-encryption.md)) |
-| Secret | Không nằm trong code hay image; lấy từ secret manager lúc khởi động; thiếu secret thì không khởi động |
-| Pipeline | CI/CD dùng danh tính tạm thời (OIDC), không có khóa truy cập lâu dài; image được quét lỗ hổng |
-| Service tách riêng | Mỗi service một DB user chỉ có quyền trên schema của mình; không import code của backend (CI kiểm) ([ADR-15](adr/ADR-15-service-extraction.md)) |
-| Truy vết | Audit log append-only ([ADR-09](adr/ADR-09-append-only-audit.md)) |
+| Biên mạng | Bắt buộc dùng HTTPS tại CDN; tường lửa ứng dụng web (WAF) chặn các cuộc tấn công phổ biến (áp dụng ở production; staging hiện chưa bật, xem mục 10). |
+| Mạng nội bộ | Database, worker và các service đều nằm trong mạng riêng; chỉ CDN nhận lưu lượng từ bên ngoài, còn load balancer chỉ nhận kết nối từ CDN. |
+| Danh tính | Sử dụng OIDC + PKCE; ứng dụng không lưu mật khẩu người dùng; bắt buộc bật MFA cho các vai trò HR và ADMIN ([ADR-17](adr/ADR-17-authentication.md)). |
+| Phân quyền | Kiểm tra vai trò tại tầng controller, kiểm tra điều kiện theo dữ liệu tại tầng service và lọc phạm vi truy cập ngay trong câu lệnh SQL ([ADR-18](adr/ADR-18-authorization.md)). |
+| Dữ liệu | Mã hóa trên đường truyền (TLS) và khi lưu trữ; các trường nhạy cảm được mã hóa bổ sung tại tầng ứng dụng ([ADR-08](adr/ADR-08-field-encryption.md)). |
+| Secret | Không lưu trong mã nguồn hay container image; được nạp từ secret manager khi khởi động; nếu thiếu secret, ứng dụng sẽ từ chối khởi động. |
+| Pipeline CI/CD | Sử dụng danh tính tạm thời (OIDC) thay cho khóa truy cập dài hạn; các container image đều phải qua bước quét lỗ hổng bảo mật. |
+| Tách biệt service | Mỗi service dùng một tài khoản DB riêng chỉ có quyền trên schema của mình; tuyệt đối không import mã nguồn từ backend (được kiểm tra tự động trong CI) ([ADR-15](adr/ADR-15-service-extraction.md)). |
+| Truy vết | Ghi nhận audit log theo cơ chế chỉ ghi thêm (append-only) ([ADR-09](adr/ADR-09-append-only-audit.md)). |
 
 **Sẵn sàng và phục hồi**
 
-| Tình huống | Cách chịu đựng | Mục tiêu |
+| Tình huống sự cố | Cơ chế chịu lỗi | Mục tiêu đảm bảo |
 |---|---|---|
-| Một instance API chết | Load balancer chuyển sang instance còn lại | Tỷ lệ lỗi < 1% |
-| Deploy phiên bản mới | Thay lần lượt từng instance; migration chạy trước, tương thích ngược | Không dừng dịch vụ |
-| Queue ngừng | Event chờ trong bảng outbox, gửi lại khi queue sống | Không mất thông báo |
-| Notification hoặc assistant service tắt | Event chờ trong queue, service bật lại thì xử lý bù; duyệt đơn, tải tài liệu vẫn chạy | Không ảnh hưởng nghiệp vụ lõi |
-| Dịch vụ email lỗi | Thử lại có giãn cách, rồi DLQ có cảnh báo; trạng thái đơn không đổi | Không ảnh hưởng duyệt đơn |
-| LLM lỗi, hết thời gian, chưa có key | Trợ lý trả danh sách tài liệu liên quan (AC-6.3.4) | Không lỗi trang |
-| Database hỏng | Khôi phục theo thời điểm từ backup tự động | RPO ≤ 1 giờ, RTO ≤ 4 giờ |
-| Identity provider lỗi | Phiên còn hạn vẫn dùng; khóa công khai được cache | Chỉ ảnh hưởng đăng nhập mới |
+| Một instance API gặp sự cố | Load balancer tự động chuyển hướng lưu lượng sang instance còn lại. | Tỷ lệ lỗi < 1% |
+| Triển khai phiên bản mới | Cập nhật cuốn chiếu lần lượt từng instance; chạy migration trước và đảm bảo tương thích ngược. | Không gián đoạn dịch vụ |
+| Message queue ngừng hoạt động | Các event được lưu chờ trong bảng outbox và tự động gửi lại khi queue hoạt động trở lại. | Không mất thông báo |
+| Notification hoặc assistant service tạm tắt | Event vẫn nằm chờ trong queue; khi service khởi động lại sẽ tự động xử lý bù; các nghiệp vụ duyệt đơn hay tải tài liệu vẫn diễn ra bình thường. | Không ảnh hưởng nghiệp vụ lõi |
+| Dịch vụ gửi email gặp lỗi | Hệ thống thử lại theo chu kỳ giãn cách, sau đó đưa vào DLQ kèm cảnh báo; trạng thái đơn nghỉ phép không bị thay đổi. | Không ảnh hưởng luồng duyệt đơn |
+| LLM lỗi, quá thời gian chờ hoặc thiếu API key | Trợ lý chuyển sang trả về danh sách các tài liệu liên quan (AC-6.3.4). | Trang web không bị lỗi |
+| Database gặp sự cố hỏng dữ liệu | Khôi phục theo thời điểm (PITR) từ các bản sao lưu tự động. | RPO ≤ 1 giờ, RTO ≤ 4 giờ |
+| Identity provider gặp sự cố | Các phiên đã đăng nhập còn hạn token vẫn hoạt động bình thường nhờ khóa công khai được lưu cache. | Chỉ ảnh hưởng các lượt đăng nhập mới |
 
 **Quan sát:** mỗi request có mã truy vết (traceId) xuyên suốt log; hệ thống thu metric request/giây, p95, tỷ lệ lỗi 5xx, độ dài queue,
 số event outbox chưa gửi, và cảnh báo theo SLO 99,5% và theo chi phí.
@@ -204,27 +200,27 @@ Cloud provider là AWS, region `ap-southeast-1` (Singapore), dùng tài khoản 
 ECS Fargate + ALB thay cho App Runner vì AWS ngừng App Runner với tài khoản mới ([ADR-19](adr/ADR-19-api-compute-ecs-alb.md)).
 Toàn bộ hạ tầng staging nằm trong Terraform `infra/staging/`.
 
-| Khối (Phần I) | Local (`docker-compose.yml`) | Cloud staging (AWS, Terraform) | Trạng thái |
+| Khối (Phần I) | Môi trường Local (`docker-compose.yml`) | Môi trường Cloud Staging (AWS, Terraform) | Trạng thái |
 |---|---|---|---|
-| Web app | React 18 + React Router 6, build bằng Vite 5, TypeScript 5; phục vụ bằng `nginx-unprivileged` 1.27 (user 101) | Amazon S3 (chặn public, chỉ CloudFront đọc qua OAC) + Amazon CloudFront (`PriceClass_100`, CloudFront Function viết lại đường dẫn SPA) | ✅ local · ✅ cloud |
-| Đăng nhập trên web | `oidc-client-ts` 3 (Authorization Code + PKCE, token trong `sessionStorage`) | Như local, trỏ sang Cognito Managed Login | ✅ · ✅ |
-| Ứng dụng API | Node.js 20 (alpine), NestJS 10 + Express, TypeORM 0.3, `class-validator`, `@nestjs/swagger`, `jose` 5 (kiểm JWT) | ECS Fargate (0,5 vCPU, 1 GB, 1–5 task tự co giãn theo CPU 70%) sau Application Load Balancer; CloudFront chuyển `/api/*` về ALB, ALB chỉ nhận từ prefix list của CloudFront ([ADR-19](adr/ADR-19-api-compute-ecs-alb.md)) | ✅ · ✅ |
-| Worker | Cùng image API, lệnh `node dist/worker/main.js` | ECS Fargate (1 task 0,25 vCPU, 0,5 GB); queue `identity` + DLQ; gọi API quản trị Cognito | ✅ · ✅ |
-| Notification service | `services/notification/` (Node 20, image riêng), `nodemailer` gửi SMTP tới Mailpit | ECS Fargate (1 task 0,25 vCPU, 0,5 GB), queue SQS + DLQ, gửi email qua Amazon SES API v2 (`MAIL_DRIVER=ses`) | ✅ · 🟡 SES sandbox, địa chỉ gửi chưa xác minh nên email chưa tới (DLQ có cảnh báo) |
-| Assistant service | `services/assistant/` (Node 20, image riêng), cổng 3100; embedding EmbeddingGemma chạy trong process | ECS Fargate (0,5 vCPU, 2 GB), mặc định 0 task, bật khi demo; API gọi qua Cloud Map (DNS private); queue SQS + DLQ giữ event 14 ngày | ✅ · ✅ (bật tay) |
-| Database quan hệ | PostgreSQL 16 thêm pgvector (`infra/postgres-pgvector`) | Amazon RDS for PostgreSQL 16 (`db.t4g.micro`, 20 GB gp3 tự tăng tới 50 GB, một AZ, backup 7 ngày, TLS `DB_SSL=require`); extension `vector`, `pg_trgm`, `unaccent` | ✅ · ✅ |
-| Message queue | RabbitMQ 3 (`rabbitmq:3-management-alpine`), exchange `hr.events` | Amazon SQS, mỗi đích một queue + DLQ (notification, `identity`, `assistant`). Chưa có SNS fan-out: API gửi thẳng vào queue của đích (`src/messaging/sqs.ts`) | ✅ · ✅ |
-| Identity provider | Keycloak 26.0.7, realm `hr`, client `hr-web`; OTP bắt buộc với role `hr`, `admin` | Amazon Cognito User Pool, Managed Login, MFA TOTP bắt buộc mọi tài khoản (Cognito không bắt theo nhóm, [ADR-17](adr/ADR-17-authentication.md)); nhóm `employee`, `hr`, `admin` (MANAGER suy ra, không có nhóm) | ✅ · ✅ |
-| Dịch vụ gửi email | Mailpit v1.21 (hộp thư giả lập, SMTP :1025, giao diện :8025) | Amazon SES, sandbox | ✅ · 🟡 |
-| Object storage | S3Mock 3.3.0 (`adobe/s3mock`, :9090) | Amazon S3: bucket tài liệu và bucket file hồ sơ riêng, chặn public, mã hóa SSE-KMS; bucket web mã hóa SSE-S3 | ✅ · ✅ |
-| Secret manager | Biến môi trường trong `docker-compose.yml` (khóa dev) | AWS Secrets Manager + AWS KMS (mật khẩu DB từng service, khóa mã hóa trường nhạy cảm, khóa mã hóa API key trợ lý, token nội bộ assistant); thiếu secret hoặc dùng khóa dev thì production không khởi động | ✅ · ✅ |
-| Logging & metrics | Log JSON của container có `traceId`, `otelTraceId` | CloudWatch Logs (giữ 14 ngày), dashboard 7 biểu đồ SLI, cảnh báo DLQ, CPU và kết nối RDS gửi qua SNS email | ✅ · ✅ |
-| Truy vết phân tán | OpenTelemetry → Jaeger 1.62 (`docker compose --profile observability`, giao diện :16686) | AWS X-Ray qua container phụ ADOT collector trong mỗi task ECS | ✅ · ✅ (đang giảm số trace của vòng poll outbox để giảm chi phí) |
-| Cổng ra internet cho mạng riêng | – | NAT instance `t4g.nano` (thay NAT Gateway để giảm chi phí) | ✅ |
-| CDN + WAF | – | CloudFront; **chưa bật WAF** ở staging | 🟡 |
-| LLM API | Như cloud, key do ADMIN dán trong ứng dụng | Claude, Google Gemini, DeepSeek qua adapter ([ADR-16](adr/ADR-16-policy-assistant.md)); key lưu mã hóa trong `assistant.llm_config` | ✅ |
-| Hạ tầng bằng code | – | Terraform, state trên S3 + khóa DynamoDB | ✅ |
-| Kiểm soát chi phí | – | AWS Budgets 50 USD/tháng, cảnh báo ở 25/40/50 USD | ✅ |
+| Web app | React 18 + React Router 6, đóng gói bằng Vite 5 và TypeScript 5; phục vụ qua `nginx-unprivileged` 1.27 (chạy dưới user 101). | Amazon S3 (chặn truy cập công khai, chỉ cho phép CloudFront đọc qua OAC) + Amazon CloudFront (`PriceClass_100`, dùng CloudFront Function để viết lại đường dẫn SPA). | ✅ local · ✅ cloud |
+| Đăng nhập trên web | Dùng `oidc-client-ts` 3 (luồng Authorization Code + PKCE, lưu token trong `sessionStorage`). | Tương tự môi trường local, nhưng cấu hình trỏ sang Cognito Managed Login. | ✅ · ✅ |
+| Ứng dụng API | Node.js 20 (alpine), NestJS 10 + Express, TypeORM 0.3, `class-validator`, `@nestjs/swagger` và `jose` 5 (xác thực JWT). | ECS Fargate (0,5 vCPU, 1 GB RAM, tự động co giãn 1–5 task theo ngưỡng CPU 70%) phía sau Application Load Balancer; CloudFront định tuyến `/api/*` về ALB, và ALB chỉ nhận lưu lượng từ prefix list của CloudFront ([ADR-19](adr/ADR-19-api-compute-ecs-alb.md)). | ✅ · ✅ |
+| Worker | Dùng chung image với API, chạy bằng lệnh `node dist/worker/main.js`. | ECS Fargate (1 task 0,25 vCPU, 0,5 GB RAM); đọc queue `identity` + DLQ; gọi API quản trị của Cognito. | ✅ · ✅ |
+| Notification service | Đặt tại `services/notification/` (Node 20, image riêng), dùng `nodemailer` để gửi SMTP tới Mailpit. | ECS Fargate (1 task 0,25 vCPU, 0,5 GB RAM), đọc queue SQS + DLQ và gửi email qua Amazon SES API v2 (`MAIL_DRIVER=ses`). | ✅ · 🟡 SES đang ở chế độ sandbox, địa chỉ gửi chưa được xác minh nên email chưa gửi được (DLQ đã có cảnh báo) |
+| Assistant service | Đặt tại `services/assistant/` (Node 20, image riêng), chạy cổng 3100; mô hình embedding EmbeddingGemma chạy trực tiếp trong process. | ECS Fargate (0,5 vCPU, 2 GB RAM), mặc định chạy 0 task và bật lên khi demo; API gọi tới qua Cloud Map (DNS nội bộ); đọc queue SQS + DLQ (lưu giữ event 14 ngày). | ✅ · ✅ (bật thủ công) |
+| Database quan hệ | PostgreSQL 16 tích hợp sẵn pgvector (`infra/postgres-pgvector`). | Amazon RDS for PostgreSQL 16 (`db.t4g.micro`, 20 GB gp3 tự động mở rộng tới 50 GB, triển khai 1 AZ, sao lưu 7 ngày, bắt buộc TLS qua `DB_SSL=require`); cài đặt các extension `vector`, `pg_trgm`, `unaccent`. | ✅ · ✅ |
+| Message queue | RabbitMQ 3 (`rabbitmq:3-management-alpine`), sử dụng exchange `hr.events`. | Amazon SQS với mỗi đích một queue + DLQ riêng (`notification`, `identity`, `assistant`). Hiện chưa dùng SNS fan-out: API gửi thẳng vào từng queue đích (`src/messaging/sqs.ts`). | ✅ · ✅ |
+| Identity provider | Keycloak 26.0.7, realm `hr`, client `hr-web`; bắt buộc OTP với vai trò `hr` và `admin`. | Amazon Cognito User Pool, Managed Login, bắt buộc MFA TOTP cho mọi tài khoản (do Cognito không hỗ trợ ép MFA theo nhóm, [ADR-17](adr/ADR-17-authentication.md)); phân nhóm `employee`, `hr`, `admin` (vai trò MANAGER được suy diễn, không tạo nhóm). | ✅ · ✅ |
+| Dịch vụ gửi email | Mailpit v1.21 (hộp thư giả lập, SMTP cổng 1025, giao diện web cổng 8025). | Amazon SES (đang ở chế độ sandbox). | ✅ · 🟡 |
+| Object storage | S3Mock 3.3.0 (`adobe/s3mock`, cổng 9090). | Amazon S3: tách riêng bucket tài liệu và bucket hồ sơ nhân viên, chặn truy cập công khai, mã hóa SSE-KMS; riêng bucket web mã hóa SSE-S3. | ✅ · ✅ |
+| Secret manager | Dùng biến môi trường trong `docker-compose.yml` (sử dụng khóa dev). | AWS Secrets Manager + AWS KMS (lưu mật khẩu DB của từng service, khóa mã hóa trường nhạy cảm, khóa mã hóa API key trợ lý và token nội bộ assistant); nếu thiếu secret hoặc dùng khóa dev, môi trường production sẽ từ chối khởi động. | ✅ · ✅ |
+| Logging & metrics | Xuất log JSON từ container kèm `traceId` và `otelTraceId`. | CloudWatch Logs (lưu giữ 14 ngày), dashboard gồm 7 biểu đồ SLI, hệ thống cảnh báo DLQ, CPU và số kết nối RDS gửi qua SNS email. | ✅ · ✅ |
+| Truy vết phân tán | OpenTelemetry → Jaeger 1.62 (`docker compose --profile observability`, giao diện cổng 16686). | AWS X-Ray thông qua container phụ ADOT collector gắn trong mỗi task ECS. | ✅ · ✅ (đang tối ưu giảm số trace của vòng lặp poll outbox để tiết kiệm chi phí) |
+| Cổng ra internet cho mạng riêng | – | NAT instance `t4g.nano` (dùng thay cho NAT Gateway nhằm tối ưu chi phí). | ✅ |
+| CDN + WAF | – | CloudFront; **hiện chưa bật WAF** trên môi trường staging. | 🟡 |
+| LLM API | Tương tự cloud, API key do ADMIN nhập trực tiếp trong ứng dụng. | Claude, Google Gemini, DeepSeek thông qua adapter ([ADR-16](adr/ADR-16-policy-assistant.md)); API key được mã hóa và lưu trong bảng `assistant.llm_config`. | ✅ |
+| Hạ tầng bằng code | – | Terraform, lưu trữ state trên S3 và khóa trạng thái qua DynamoDB. | ✅ |
+| Kiểm soát chi phí | – | AWS Budgets giới hạn 50 USD/tháng, tự động cảnh báo tại các mốc 25, 40 và 50 USD. | ✅ |
 
 ## 7. Sơ đồ hiện tại – local
 
@@ -263,20 +259,20 @@ flowchart LR
 
 Môi trường local chạy bằng `docker compose up -d --build` (project `hr-platform`):
 
-| Service | Image / build | Cổng | Ghi chú |
+| Service | Image / Nguồn build | Cổng | Ghi chú |
 |---|---|---|---|
-| db | `infra/postgres-pgvector` (postgres:16-alpine thêm pgvector) | 5432 | Volume `db-data` |
-| keycloak | `quay.io/keycloak/keycloak:26.0.7` | 8080 | Import `keycloak/realm-hr.json`, 4 tài khoản demo |
-| rabbitmq | `rabbitmq:3-management-alpine` | 5672, 15672 | Healthcheck `rabbitmq-diagnostics ping` |
-| mailpit | `axllent/mailpit:v1.21` | 1025, 8025 | Chấp nhận SMTP auth không TLS (chỉ local) |
-| s3mock | `adobe/s3mock:3.3.0` | 9090 | Giả lập S3 cho tài liệu và file hồ sơ |
-| api | `backend/Dockerfile` (Node 20 alpine, user `node`) | 3000 | Chạy migration rồi khởi động; healthcheck `/api/v1/health` |
-| worker | `backend/Dockerfile`, `node dist/worker/main.js` | – | `restart: unless-stopped` |
-| notification | `services/notification/Dockerfile` | – | Gửi SMTP tới Mailpit |
-| assistant | `services/assistant/Dockerfile` | 3100 | Nạp model embedding khi khởi động |
-| web | `frontend/Dockerfile` (build Vite → nginx-unprivileged) | 5173 → 8080 | Mọi đường dẫn trả `index.html` |
-| seed | `backend/Dockerfile`, `node dist/database/seed.js` | – | Bỏ qua nếu đã có dữ liệu |
-| jaeger | `jaegertracing/all-in-one:1.62.0` | 16686, 4318 | Chỉ chạy với `--profile observability` |
+| `db` | `infra/postgres-pgvector` (dựa trên `postgres:16-alpine` có thêm `pgvector`) | 5432 | Lưu trữ bền vững qua volume `db-data`. |
+| `keycloak` | `quay.io/keycloak/keycloak:26.0.7` | 8080 | Tự động import `keycloak/realm-hr.json` kèm 4 tài khoản demo. |
+| `rabbitmq` | `rabbitmq:3-management-alpine` | 5672, 15672 | Kiểm tra sức khỏe qua lệnh `rabbitmq-diagnostics ping`. |
+| `mailpit` | `axllent/mailpit:v1.21` | 1025, 8025 | Chấp nhận xác thực SMTP không cần TLS (chỉ dùng cho môi trường local). |
+| `s3mock` | `adobe/s3mock:3.3.0` | 9090 | Giả lập dịch vụ S3 để lưu trữ tài liệu và file hồ sơ ở local. |
+| `api` | `backend/Dockerfile` (Node 20 alpine, chạy dưới user `node`) | 3000 | Tự động chạy migration trước khi khởi động; kiểm tra sức khỏe tại `/api/v1/health`. |
+| `worker` | `backend/Dockerfile`, chạy `node dist/worker/main.js` | – | Cấu hình `restart: unless-stopped`. |
+| `notification` | `services/notification/Dockerfile` | – | Gửi email qua giao thức SMTP tới Mailpit. |
+| `assistant` | `services/assistant/Dockerfile` | 3100 | Tự động nạp model embedding vào bộ nhớ khi khởi động. |
+| `web` | `frontend/Dockerfile` (build Vite → phục vụ bằng `nginx-unprivileged`) | 5173 → 8080 | Cấu hình mọi đường dẫn SPA đều trả về `index.html`. |
+| `seed` | `backend/Dockerfile`, chạy `node dist/database/seed.js` | – | Tự động bỏ qua nếu phát hiện cơ sở dữ liệu đã có sẵn dữ liệu. |
+| `jaeger` | `jaegertracing/all-in-one:1.62.0` | 16686, 4318 | Chỉ khởi chạy khi bật cờ `--profile observability`. |
 
 ## 8. Sơ đồ hiện tại – cloud staging (AWS)
 
@@ -325,45 +321,45 @@ compute và RDS khi kiểm thử hoặc demo (chi tiết và hóa đơn từng n
 
 Luồng đầy đủ kèm sơ đồ, cách rollback và vị trí của Terraform được mô tả ở [cloud/deploy-flow.md](../cloud/deploy-flow.md). Terraform **không** chạy trong pipeline; người phụ trách chạy `terraform apply` bằng tay sau khi TV1 duyệt plan.
 
-| Bước | Công cụ | Trạng thái |
+| Bước | Công cụ & Quy trình | Trạng thái |
 |---|---|---|
-| Bảo vệ `dev`, `main` | GitHub ruleset (chỉ qua PR, 1 duyệt của code owner, chỉ nhóm trưởng bỏ qua), CODEOWNERS | ✅ |
-| CI mọi PR (`ci.yml`) | GitHub Actions: Node 20, `npm ci`, lint, unit test (backend); e2e với Postgres thật và kiểm tra `docs/openapi.yaml` khớp code; test notification và assistant (kiểm cả việc không import code `backend/`); build frontend; build và quét Trivy 3 image (chặn lỗ hổng CRITICAL) | ✅ |
-| Deploy staging (`deploy-staging.yml`) | Tự chạy khi merge vào `dev` (bỏ qua commit chỉ đổi tài liệu); OIDC vào AWS, push 3 image lên ECR, chạy migration bằng task ECS, cập nhật 4 service ECS, upload web lên S3, kiểm `/api/v1/health` qua CloudFront. Chạy tay được với `image_tag` cũ để rollback | ✅ |
-| Phát hành | Tag `week-NN` + GitHub Release trên `main` | ✅ |
+| Bảo vệ nhánh `dev`, `main` | Thiết lập GitHub ruleset (bắt buộc qua Pull Request, cần ít nhất 1 phê duyệt từ code owner, chỉ nhóm trưởng có quyền bỏ qua) kết hợp file `CODEOWNERS`. | ✅ |
+| Kiểm tra CI cho mọi PR (`ci.yml`) | Chạy trên GitHub Actions với Node 20: `npm ci`, kiểm tra lint, chạy unit test (backend); chạy E2E test với PostgreSQL thật và đối chiếu `docs/openapi.yaml` khớp với mã nguồn; chạy test cho notification và assistant (đồng thời kiểm tra không import mã nguồn từ `backend/`); build frontend; build và quét bảo mật bằng Trivy cho 3 container image (chặn nếu phát hiện lỗ hổng mức CRITICAL). | ✅ |
+| Deploy môi trường staging (`deploy-staging.yml`) | Tự động kích hoạt khi merge vào nhánh `dev` (bỏ qua nếu commit chỉ sửa tài liệu): xác thực vào AWS qua OIDC, đẩy 3 image lên ECR, chạy migration thông qua một task ECS, cập nhật 4 service ECS, tải mã nguồn web lên S3 và kiểm tra endpoint `/api/v1/health` qua CloudFront. Hỗ trợ chạy thủ công với `image_tag` cũ để rollback khi cần. | ✅ |
+| Phát hành (Release) | Đánh tag theo định dạng `week-NN` và tạo GitHub Release trên nhánh `main`. | ✅ |
 
 ## 10. Bảo mật và quan sát hiện tại
 
-| Nội dung | Đang có | Còn thiếu |
+| Hạng mục | Giải pháp đang áp dụng | Phần còn thiếu / cần bổ sung |
 |---|---|---|
-| Đăng nhập | OIDC + PKCE (Keycloak local, Cognito staging); API kiểm chữ ký bằng `jose`, issuer, client; MFA TOTP (HR, ADMIN local; mọi tài khoản trên Cognito); khóa tài khoản và thu hồi phiên khi nghỉ việc, mời tài khoản mới (UC8) | Kiểm chứng trên staging có ảnh cho FR-8.1 → FR-8.5, FR-8.7 (SRS ghi "Một phần", chờ smoke test) |
-| Phân quyền | `AuthGuard` toàn cục + `@Roles` + kiểm tra theo dữ liệu trong service; vai trò HR/ADMIN lấy từ database, đồng bộ sang nhóm IdP ([ADR-18](adr/ADR-18-authorization.md)); [ma trận](../security/access-control-matrix.md) | Ca kiểm thử cho các API thêm sau tuần 9 ([security-test-cases](../business/security-test-cases.md)) |
-| Dữ liệu nhạy cảm | AES-256-GCM (`FieldCrypto`) với khóa từ Secrets Manager, audit `VIEW_SENSITIVE`; API key LLM mã hóa, chỉ hiện 4 ký tự cuối | – |
-| TLS | HTTPS ở CloudFront; TLS tới RDS (`DB_SSL=require`); ALB nhận HTTP chỉ từ CloudFront | Custom domain + chứng chỉ ACM (chỉ production) |
-| Image | API, web chạy non-root; quét Trivy trong CI | – |
-| Chống lạm dụng | Giới hạn tần suất theo người dùng (100 request/phút, tìm kiếm 20/phút, trợ lý 10/phút và 100/ngày, ghi hồ sơ 30/phút và 300/ngày, xem nhạy cảm 100/giờ, tải file); body tối đa 64 KiB | WAF; cảnh báo dashboard từ log `rate_limit_abuse`, `sensitive_scrape_suspected` (AC-1.14.5) |
-| Header bảo mật | API: CSP, `nosniff`, chặn iframe, HSTS khi production; web (nginx): CSP, `nosniff`, chặn iframe | – |
-| File hồ sơ | Bucket riêng, kiểm loại theo nội dung, tải xuống qua API, tên file gốc không vào log; SSE-KMS | – |
-| Log, metric, trace | CloudWatch Logs, dashboard SLI (ALB 5xx, độ trễ, độ sâu queue, DLQ, RDS, ECS, outbox tồn), cảnh báo qua SNS email; X-Ray | Ảnh dashboard khi có tải thật (tuần 13); email cảnh báo chỉ tới được khi người nhận xác nhận đăng ký SNS |
+| Đăng nhập | Sử dụng OIDC + PKCE (Keycloak ở local, Cognito ở staging); API xác thực chữ ký bằng `jose`, kiểm tra issuer và client; bắt buộc MFA TOTP (đối với HR, ADMIN ở local và mọi tài khoản trên Cognito); tự động khóa tài khoản, thu hồi phiên khi nhân viên nghỉ việc và gửi lời mời cho tài khoản mới (UC8). | Cần bổ sung bằng chứng kiểm thử (kèm ảnh chụp) trên môi trường staging cho các yêu cầu FR-8.1 → FR-8.5, FR-8.7 (trong SRS đang ghi nhận "Một phần", đang chờ smoke test). |
+| Phân quyền | Kết hợp `AuthGuard` toàn cục, decorator `@Roles` và kiểm tra ràng buộc dữ liệu tại tầng service; vai trò HR/ADMIN được lấy từ database và đồng bộ sang nhóm của IdP ([ADR-18](adr/ADR-18-authorization.md)); chi tiết xem tại [ma trận phân quyền](../security/access-control-matrix.md). | Cần bổ sung thêm các ca kiểm thử cho những API được thêm mới sau tuần 9 ([security-test-cases](../business/security-test-cases.md)). |
+| Dữ liệu nhạy cảm | Mã hóa bằng thuật toán AES-256-GCM (`FieldCrypto`) với khóa lấy từ Secrets Manager, ghi audit log sự kiện `VIEW_SENSITIVE`; API key của LLM được lưu mã hóa và chỉ hiển thị 4 ký tự cuối trên giao diện. | – |
+| Bảo mật đường truyền (TLS) | Bật HTTPS tại CloudFront; bắt buộc kết nối TLS tới RDS (`DB_SSL=require`); ALB chỉ tiếp nhận kết nối HTTP nội bộ từ CloudFront. | Cấu hình custom domain kèm chứng chỉ ACM (chỉ áp dụng cho production). |
+| Bảo mật Container Image | Các image của API và web đều chạy dưới quyền non-root; được quét lỗ hổng tự động bằng Trivy trong pipeline CI. | – |
+| Chống lạm dụng (Rate limiting) | Giới hạn tần suất gọi API theo từng người dùng (100 request/phút chung, tìm kiếm 20/phút, trợ lý 10/phút và 100/ngày, cập nhật hồ sơ 30/phút và 300/ngày, xem thông tin nhạy cảm 100/giờ, tải file); giới hạn kích thước request body tối đa 64 KiB. | Chưa bật WAF; cần bổ sung cảnh báo trên dashboard dựa theo các log `rate_limit_abuse` và `sensitive_scrape_suspected` (AC-1.14.5). |
+| Header bảo mật | API thiết lập sẵn CSP, `nosniff`, chặn nhúng iframe và bật HSTS ở môi trường production; Web (nginx) thiết lập CSP, `nosniff` và chặn iframe. | – |
+| Quản lý file hồ sơ | Lưu trữ trong bucket riêng, kiểm tra đúng định dạng file dựa trên nội dung thực tế, tải xuống qua API trung gian, không ghi tên file gốc vào log và mã hóa bằng SSE-KMS. | – |
+| Log, Metric và Trace | Lưu log trên CloudWatch Logs, xây dựng dashboard SLI (theo dõi ALB 5xx, độ trễ, độ dài queue, DLQ, RDS, ECS, lượng outbox tồn đọng), gửi cảnh báo qua SNS email và theo dõi trace qua X-Ray. | Cần bổ sung ảnh chụp dashboard khi có tải thực tế (tuần 13); lưu ý email cảnh báo chỉ gửi được sau khi người nhận đã xác nhận đăng ký SNS. |
 
 ## 11. Năng lực và chi phí
 
-| Chỉ số | Ước tính | Đủ không |
+| Chỉ số | Mức ước tính | Đánh giá khả năng đáp ứng |
 |---|---|---|
-| Lưu lượng | 50 request/giây thiết kế, 10 thực tế | ECS Fargate 0,5 vCPU, 1–5 task tự co giãn + ALB ([ADR-19](adr/ADR-19-api-compute-ecs-alb.md)); số đo thật: load test tuần 13 |
-| Database | ~25.000 đơn/năm, ~1,25 triệu dòng audit/năm ([audit-volume-report](../testing/audit-volume-report.md)) | `db.t4g.micro`, 20 GB tự tăng tới 50 GB |
-| File | ~2 GB tài liệu; file hồ sơ tối đa 200 MiB mỗi người (thực tế vài MB) | S3 tier chuẩn |
-| Chi phí staging | ~94 USD/tháng danh định nếu chạy 24/7; thực tế ~36–40 USD/tháng nhờ tắt ngoài giờ ([mapping.md](../cloud/mapping.md)) | Trần ≤ 50 USD (NFR-7.1); AWS Budgets cảnh báo 25/40/50 USD |
+| Lưu lượng truy cập | Thiết kế chịu tải 50 request/giây, mức sử dụng thực tế khoảng 10 request/giây | Sử dụng ECS Fargate 0,5 vCPU, tự động co giãn 1–5 task phía sau ALB ([ADR-19](adr/ADR-19-api-compute-ecs-alb.md)); số liệu đo thực tế sẽ có sau đợt load test tuần 13. |
+| Dung lượng Database | Phát sinh khoảng 25.000 đơn/năm và khoảng 1,25 triệu dòng audit log/năm ([audit-volume-report](../testing/audit-volume-report.md)) | Dùng gói `db.t4g.micro` với dung lượng 20 GB tự động mở rộng tối đa tới 50 GB là hoàn toàn đủ. |
+| Dung lượng File | Khoảng 2 GB tài liệu chung; file hồ sơ cá nhân giới hạn tối đa 200 MiB/người (thực tế chỉ vài MB) | Lưu trữ trên S3 gói tiêu chuẩn (Standard tier). |
+| Chi phí môi trường Staging | Khoảng 94 USD/tháng theo giá danh định nếu vận hành 24/7; thực tế duy trì ở mức ~36–40 USD/tháng nhờ tắt hệ thống ngoài giờ ([mapping.md](../cloud/mapping.md)) | Đảm bảo nằm dưới trần ngân sách ≤ 50 USD/tháng (NFR-7.1); đã cấu hình AWS Budgets cảnh báo ở các mốc 25, 40 và 50 USD. |
 
 ## 12. Việc còn mở
 
-| Chức năng | Cần làm | Ai, khi nào |
+| Hạng mục / Chức năng | Công việc cần thực hiện | Người phụ trách & Thời hạn |
 |---|---|---|
-| Email trên staging | Xác minh địa chỉ gửi SES (và người nhận, khi còn sandbox) để email tới hộp thư | TV3, trước demo |
-| Web application firewall | Bật ở staging hay chỉ production; hiện chưa bật | TV3 |
-| Fan-out event | SNS topic `hr-events` trước các queue SQS ([ADR-15](adr/ADR-15-service-extraction.md) mục 3); hiện API gửi thẳng từng queue | Sau MVP |
-| Chi phí X-Ray | Bớt trace gốc của vòng poll outbox (instrumentation `pg` chỉ tạo span khi có span cha) | TV1, tuần 13 |
-| ~~Cloud provider và dịch vụ cụ thể~~ | Đã chốt: AWS ([ADR-12](adr/ADR-12-cloud-provider.md)), API trên ECS Fargate + ALB ([ADR-19](adr/ADR-19-api-compute-ecs-alb.md)) | – |
-| ~~Dịch vụ gửi email trên cloud~~ | Đã chốt: Amazon SES | – |
-| ~~Logging & metrics~~ | Đã có dashboard và cảnh báo trong Terraform (`dashboard.tf`, `ses_alarms.tf`) | – |
-| ~~LLM API và nơi lưu vector~~ | Đã chốt 23/11 ở [ADR-16](adr/ADR-16-policy-assistant.md): pgvector trong PostgreSQL, LLM do ADMIN chọn qua adapter (demo DeepSeek), embedding EmbeddingGemma | – |
+| Gửi email trên Staging | Xác minh địa chỉ email gửi trên SES (và cả địa chỉ người nhận khi còn ở chế độ sandbox) để email có thể gửi tới hộp thư thực tế. | TV3, hoàn thành trước buổi demo |
+| Tường lửa ứng dụng (WAF) | Quyết định có bật WAF trên môi trường staging hay chỉ áp dụng cho production (hiện tại chưa bật). | TV3 |
+| Cơ chế Fan-out event | Bổ sung SNS topic `hr-events` đứng trước các queue SQS (theo [ADR-15](adr/ADR-15-service-extraction.md) mục 3); hiện tại API đang gửi trực tiếp vào từng queue. | Triển khai sau giai đoạn MVP |
+| Tối ưu chi phí X-Ray | Giảm bớt các trace gốc phát sinh từ vòng lặp poll bảng outbox (cấu hình instrumentation `pg` chỉ tạo span khi đã có span cha). | TV1, tuần 13 |
+| ~~Cloud provider và dịch vụ cụ thể~~ | Đã chốt: Sử dụng AWS ([ADR-12](adr/ADR-12-cloud-provider.md)) và triển khai API trên ECS Fargate + ALB ([ADR-19](adr/ADR-19-api-compute-ecs-alb.md)). | – |
+| ~~Dịch vụ gửi email trên cloud~~ | Đã chốt: Sử dụng Amazon SES. | – |
+| ~~Logging & metrics~~ | Đã triển khai hoàn chỉnh dashboard và hệ thống cảnh báo trong Terraform (`dashboard.tf`, `ses_alarms.tf`). | – |
+| ~~LLM API và nơi lưu vector~~ | Đã chốt ngày 23/11 trong [ADR-16](adr/ADR-16-policy-assistant.md): dùng `pgvector` trong PostgreSQL, mô hình LLM do ADMIN lựa chọn qua adapter (demo bằng DeepSeek) và dùng EmbeddingGemma để tạo vector. | – |

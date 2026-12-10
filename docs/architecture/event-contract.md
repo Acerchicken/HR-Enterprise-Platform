@@ -7,12 +7,12 @@
 > Nguồn trong code: `backend/src/modules/leave/outbox/` (event, publisher), `backend/src/messaging/` (driver RabbitMQ, SQS),
 > `backend/src/worker/` (worker: event tài khoản), `services/notification/` (gửi email), `infra/staging/sqs_worker.tf` (queue trên AWS).
 
-| Phiên bản | Ngày | Người viết | Nội dung |
+| Phiên bản | Ngày | Người viết | Nội dung cập nhật |
 |---|---|---|---|
-| 1.0 | 13/11/2026 | TV1 Duong | Bản đầu: 5 event nghỉ phép, RabbitMQ (local) và SQS (staging) |
-| 1.1 | 15/11/2026 | TV1 Duong | Thêm mục 7: thay đổi dự kiến theo [ADR-15](adr/ADR-15-service-extraction.md) (chưa áp dụng) |
-| 1.2 | 26/11/2026 | TV1 Duong | [ADR-15](adr/ADR-15-service-extraction.md) bước 1: payload có `mail` (người nhận), notification service, queue `identity.sync` |
-| 1.3 | 26/11/2026 | TV1 Duong | [ADR-15](adr/ADR-15-service-extraction.md) bước 4: `traceparent` trong outbox (`trace_context`), header RabbitMQ, attribute SQS |
+| 1.0 | 13/11/2026 | TV1 Duong | Phiên bản đầu tiên: mô tả 5 event nghỉ phép, cấu hình RabbitMQ (local) và SQS (staging). |
+| 1.1 | 15/11/2026 | TV1 Duong | Bổ sung mục 7: các thay đổi dự kiến theo [ADR-15](adr/ADR-15-service-extraction.md) (tại thời điểm đó chưa áp dụng). |
+| 1.2 | 26/11/2026 | TV1 Duong | Hoàn thành [ADR-15](adr/ADR-15-service-extraction.md) bước 1: bổ sung trường `mail` (danh sách người nhận) vào payload, tách notification service và queue `identity.sync`. |
+| 1.3 | 26/11/2026 | TV1 Duong | Hoàn thành [ADR-15](adr/ADR-15-service-extraction.md) bước 4: bổ sung `traceparent` vào bảng outbox (`trace_context`), header của RabbitMQ và attribute của SQS. |
 
 ## 1. Luồng tổng quát
 
@@ -62,25 +62,23 @@ Các điểm chính:
 Tất cả event dưới đây thuộc aggregate **đơn nghỉ phép** (`leave.leave_request`). Event chỉ được phát khi trạng thái **thực sự đổi**: nếu gửi lại
 cùng một quyết định (bấm hai lần, retry) thì API trả kết quả cũ và không tạo event mới.
 
-| Event (`type`) | Phát khi | API gây ra | Chuyển trạng thái | `actorId` là | Email gửi tới |
+| Tên Event (`type`) | Thời điểm phát sinh | API kích hoạt | Chuyển đổi trạng thái | Giá trị `actorId` | Đối tượng nhận email |
 |---|---|---|---|---|---|
-| `LeaveRequested` | Nhân viên tạo đơn | `POST /leave-requests` | → `SUBMITTED` | Nhân viên tạo đơn | Quản lý trực tiếp của nhân viên |
-| `LeaveApproved` | Quản lý (hoặc HR với đơn của CEO) duyệt | `POST /leave-requests/{id}/approve` | `SUBMITTED` → `APPROVED` | Người duyệt | Nhân viên |
-| `LeaveRejected` | Quản lý (hoặc HR với đơn của CEO) từ chối | `POST /leave-requests/{id}/reject` | `SUBMITTED` → `REJECTED` | Người từ chối | Nhân viên |
-| `LeaveCancelled` | Nhân viên tự hủy đơn đang chờ | `POST /leave-requests/{id}/cancel` | `SUBMITTED` → `CANCELLED` | Nhân viên | Quản lý trực tiếp |
-| `LeaveCompleted` | HR xác nhận hoàn tất | `POST /leave-requests/{id}/complete` | `APPROVED` → `COMPLETED` | Nhân viên HR | Nhân viên |
+| `LeaveRequested` | Khi nhân viên tạo mới đơn nghỉ phép | `POST /leave-requests` | → `SUBMITTED` | ID nhân viên tạo đơn | Quản lý trực tiếp của nhân viên |
+| `LeaveApproved` | Khi quản lý (hoặc HR đối với đơn của CEO) phê duyệt đơn | `POST /leave-requests/{id}/approve` | `SUBMITTED` → `APPROVED` | ID người phê duyệt | Nhân viên tạo đơn |
+| `LeaveRejected` | Khi quản lý (hoặc HR đối với đơn của CEO) từ chối đơn | `POST /leave-requests/{id}/reject` | `SUBMITTED` → `REJECTED` | ID người từ chối | Nhân viên tạo đơn |
+| `LeaveCancelled` | Khi nhân viên tự hủy đơn đang ở trạng thái chờ duyệt | `POST /leave-requests/{id}/cancel` | `SUBMITTED` → `CANCELLED` | ID nhân viên | Quản lý trực tiếp |
+| `LeaveCompleted` | Khi HR xác nhận hoàn tất đơn nghỉ phép | `POST /leave-requests/{id}/complete` | `APPROVED` → `COMPLETED` | ID nhân viên HR | Nhân viên tạo đơn |
 
 ### Event của yêu cầu cập nhật hồ sơ (UC1, từ #86)
 
-Các event này thuộc aggregate **yêu cầu cập nhật hồ sơ** (`employee.profile_change_request`). Hiện chúng được ghi chung vào `leave.outbox` và đi qua
-cùng publisher, với routing key `leave.<Event>` (**nợ kỹ thuật** so với quy tắc 3 mục 6; chuyển sang `employee.outbox` khi làm
-[ADR-15](adr/ADR-15-service-extraction.md)). Email chỉ là thông báo chung, không chứa giá trị hồ sơ, lý do từ chối hay số tài khoản.
+Các event dưới đây thuộc aggregate **yêu cầu cập nhật hồ sơ** (`employee.profile_change_request`). Hiện tại, chúng được ghi chung vào bảng `leave.outbox` và đi qua cùng một publisher với routing key dạng `leave.<Event>` (đây là một **nợ kỹ thuật** so với quy tắc 3 ở mục 6 và sẽ được tách sang `employee.outbox` khi triển khai tiếp [ADR-15](adr/ADR-15-service-extraction.md)). Nội dung email chỉ là thông báo chung, tuyệt đối không chứa giá trị hồ sơ, lý do từ chối hay số tài khoản ngân hàng.
 
-| Event (`type`) | Phát khi | API gây ra | Email gửi tới |
+| Tên Event (`type`) | Thời điểm phát sinh | API kích hoạt | Đối tượng nhận email |
 |---|---|---|---|
-| `ProfileChangeSubmitted` | Nhân viên gửi yêu cầu | `POST /employees/{id}/change-requests` | Mọi tài khoản có role HR (`iam.role_assignment`), **gộp tối đa 1 email mỗi giờ** (worker ghi mốc `ProfileHrDigest` vào `processed_event`) |
-| `ProfileChangeDecided` | HR duyệt hoặc từ chối | `POST /change-requests/{id}/approve`, `/reject` | Chủ hồ sơ |
-| `BankAccountChanged` | HR duyệt yêu cầu đổi tài khoản ngân hàng | `POST /change-requests/{id}/approve` | Chủ hồ sơ (cảnh báo nếu không phải họ yêu cầu) |
+| `ProfileChangeSubmitted` | Khi nhân viên gửi yêu cầu cập nhật hồ sơ | `POST /employees/{id}/change-requests` | Tất cả tài khoản có vai trò HR (`iam.role_assignment`), được **gộp tối đa 1 email mỗi giờ** (worker ghi mốc `ProfileHrDigest` vào bảng `processed_event`). |
+| `ProfileChangeDecided` | Khi HR phê duyệt hoặc từ chối yêu cầu | `POST /change-requests/{id}/approve`, `/reject` | Chủ hồ sơ |
+| `BankAccountChanged` | Khi HR phê duyệt yêu cầu thay đổi tài khoản ngân hàng | `POST /change-requests/{id}/approve` | Chủ hồ sơ (kèm cảnh báo bảo mật nếu người dùng không phải là người thực hiện yêu cầu). |
 
 Payload (`ProfileEventPayload` trong `employee/profile-events.ts`): `requestId`, `employeeId`, `section`, `status`,
 `occurredAt`, cộng `mail` (mục 3). Event được nhận dạng bằng `isProfileEvent(type)` (backend và `services/notification/src/templates.ts`).
@@ -93,15 +91,15 @@ Các event này thuộc aggregate **tài khoản** (`iam.user_account`, `aggrega
 [UC8 spec mục 9.2](../features/UC8-authentication/spec.md#92-hợp-đồng-api); hằng số `IDENTITY_EVENTS` nằm trong
 `identity/identity-events.ts`, và worker nhận dạng bằng `isIdentityEvent(type)`.
 
-| Event (`type`) | Phát khi | API gây ra | Payload |
+| Tên Event (`type`) | Thời điểm phát sinh | API kích hoạt | Các trường trong Payload |
 |---|---|---|---|
-| `RoleGranted` | ADMIN cấp HR, ADMIN; lệnh `grant-admin` | `POST /admin/role-assignments` | `accountId`, `email`, `role`, `occurredAt` |
-| `RoleRevoked` | ADMIN thu hồi | `DELETE /admin/role-assignments/{userId}/{role}` | như trên |
-| `EmployeeCreated` | HR tạo hồ sơ (tài khoản `PENDING`) | `POST /employees` | `employeeId`, `accountId`, `email`, `fullName`, `occurredAt` |
-| `AccountInviteRequested` | HR gửi (lại) lời mời | `POST /employees/{id}/account/invite` | như trên, thêm `previousStatus` (`NONE`, `INVITED`, `FAILED`) |
-| `EmployeeTerminated` | Hồ sơ chuyển sang `TERMINATED` | `PATCH /employees/{id}` | `employeeId`, `accountId`, `email`, `occurredAt` |
-| `EmployeeReinstated` | Hồ sơ từ `TERMINATED` về trạng thái khác | `PATCH /employees/{id}` | như trên |
-| `EmployeeEmailChanged` | HR đổi email công ty của người đã có tài khoản | `PATCH /employees/{id}` | như trên, thêm `oldEmail` |
+| `RoleGranted` | Khi ADMIN cấp vai trò HR hoặc ADMIN, hoặc khi chạy lệnh `grant-admin` | `POST /admin/role-assignments` | `accountId`, `email`, `role`, `occurredAt` |
+| `RoleRevoked` | Khi ADMIN thu hồi vai trò của người dùng | `DELETE /admin/role-assignments/{userId}/{role}` | Tương tự `RoleGranted` |
+| `EmployeeCreated` | Khi HR tạo hồ sơ nhân viên mới (tài khoản ở trạng thái `PENDING`) | `POST /employees` | `employeeId`, `accountId`, `email`, `fullName`, `occurredAt` |
+| `AccountInviteRequested` | Khi HR gửi (hoặc gửi lại) lời mời kích hoạt tài khoản | `POST /employees/{id}/account/invite` | Tương tự `EmployeeCreated`, bổ sung thêm `previousStatus` (`NONE`, `INVITED`, `FAILED`) |
+| `EmployeeTerminated` | Khi trạng thái hồ sơ chuyển sang `TERMINATED` | `PATCH /employees/{id}` | `employeeId`, `accountId`, `email`, `occurredAt` |
+| `EmployeeReinstated` | Khi hồ sơ chuyển từ `TERMINATED` về một trạng thái hoạt động khác | `PATCH /employees/{id}` | Tương tự `EmployeeTerminated` |
+| `EmployeeEmailChanged` | Khi HR cập nhật email công ty của nhân viên đã có tài khoản | `PATCH /employees/{id}` | Tương tự `EmployeeTerminated`, bổ sung thêm `oldEmail` |
 
 Nếu hồ sơ chưa có tài khoản thì việc nghỉ việc, khôi phục, đổi email không phát event. `IdentityWorker` chuyển các event này sang `IdentitySync`
 (`worker/identity-sync.ts`): gọi IdP qua driver `IDP_ADMIN_DRIVER`, cập nhật `idp_status`, rồi đánh dấu `processed_event`. Mọi
@@ -116,19 +114,19 @@ hai thư mời (AC-8.3.4). Khi IdP lỗi, worker thử lại; hết lượt thì
 
 Body của message là JSON của `LeaveEventPayload` (`leave-events.ts`). Cả 5 event dùng chung một cấu trúc:
 
-| Trường | Kiểu JSON | Bắt buộc | Mô tả |
+| Tên trường | Kiểu JSON | Bắt buộc | Ý nghĩa & Quy tắc |
 |---|---|---|---|
-| `requestId` | string (uuid) | Có | Id đơn nghỉ (`leave_request.id`), cũng là `aggregate_id` trong outbox |
-| `employeeId` | string (uuid) | Có | Nhân viên xin nghỉ |
-| `leaveType` | string | Có | **Mã** loại phép (`leave_type.code`), ví dụ `ANNUAL` |
-| `startDate` | string `YYYY-MM-DD` | Có | Ngày bắt đầu |
-| `endDate` | string `YYYY-MM-DD` | Có | Ngày kết thúc |
-| `halfDay` | `"AM"` \| `"PM"` \| null | Có (có thể null) | Nghỉ nửa ngày buổi sáng/chiều; null là cả ngày |
-| `days` | number | Có | Số ngày trừ phép (bội số 0.5) |
-| `actorId` | string (uuid) | Có | Người thực hiện hành động (xem bảng mục 2) |
-| `comment` | string \| null | Có (có thể null) | Ghi chú khi duyệt/từ chối/hủy/hoàn tất; null với `LeaveRequested` |
-| `occurredAt` | string ISO 8601 (UTC) | Có | Thời điểm ghi event |
-| `mail` | mảng `{ group, to }` | Có trên queue (từ 26/11) | **Không lưu trong outbox**, publisher gắn lúc đẩy. `group`: `OWNER`, `APPROVERS`, `HR`; `to`: địa chỉ email. Một người chỉ ở nhóm đầu tiên; nhóm rỗng bị bỏ. Chỉ có email, không tên ([ADR-08](adr/ADR-08-field-encryption.md)). Event hồ sơ cũng có trường này; event tài khoản, tài liệu thì không |
+| `requestId` | string (uuid) | Có | ID của đơn nghỉ phép (`leave_request.id`), đồng thời là `aggregate_id` trong bảng outbox. |
+| `employeeId` | string (uuid) | Có | ID của nhân viên tạo đơn xin nghỉ. |
+| `leaveType` | string | Có | **Mã** loại phép (`leave_type.code`), ví dụ: `ANNUAL`. |
+| `startDate` | string `YYYY-MM-DD` | Có | Ngày bắt đầu nghỉ. |
+| `endDate` | string `YYYY-MM-DD` | Có | Ngày kết thúc nghỉ. |
+| `halfDay` | `"AM"` \| `"PM"` \| null | Có (có thể null) | Chỉ định nghỉ nửa ngày buổi sáng (`AM`) hoặc buổi chiều (`PM`); giá trị `null` nghĩa là nghỉ cả ngày. |
+| `days` | number | Có | Tổng số ngày bị trừ phép (luôn là bội số của `0.5`). |
+| `actorId` | string (uuid) | Có | ID của người thực hiện hành động (chi tiết xem bảng ở mục 2). |
+| `comment` | string \| null | Có (có thể null) | Ghi chú kèm theo khi duyệt, từ chối, hủy hoặc hoàn tất; nhận giá trị `null` đối với event `LeaveRequested`. |
+| `occurredAt` | string ISO 8601 (UTC) | Có | Thời điểm phát sinh và ghi nhận event. |
+| `mail` | mảng `{ group, to }` | Có trên queue (từ 26/11) | **Không lưu trong bảng outbox** mà được publisher tự động gắn vào lúc đẩy lên queue. Trong đó `group` gồm `OWNER`, `APPROVERS`, `HR`; `to` là danh sách địa chỉ email. Mỗi người chỉ xuất hiện ở nhóm đầu tiên mà họ thuộc về; các nhóm rỗng sẽ bị loại bỏ. Trường này chỉ chứa email, không kèm tên ([ADR-08](adr/ADR-08-field-encryption.md)). Event hồ sơ cũng có trường này, còn event tài khoản và tài liệu thì không. |
 
 Ví dụ (`LeaveApproved`):
 
@@ -171,16 +169,16 @@ interface `EventBus` (publish) và `EventConsumer` (consume) trong `backend/src/
 
 ### RabbitMQ (local, docker-compose)
 
-| Thành phần | Tên | Thuộc tính |
+| Thành phần | Tên định danh | Thuộc tính & Cấu hình |
 |---|---|---|
-| Exchange | `hr.events` | `topic`, durable |
-| Routing key | `leave.<type>` | ví dụ `leave.LeaveApproved` |
-| Queue của notification service | `notification.leave` | durable, bind `leave.*`, dead letter → `notification.leave.dlq`; service tự khai báo khi kết nối |
-| Dead letter queue | `notification.leave.dlq` | durable |
-| Routing key tài khoản | `identity.<type>` | ví dụ `identity.RoleGranted` (từ 26/11; trước đó `leave.<type>`) |
-| Queue của worker backend | `identity.sync` | durable, bind `identity.*`, dead letter → `identity.sync.dlq` |
-| Routing key tài liệu | `document.<type>` | ví dụ `document.DocumentPublished` (UC5 13.2, từ `feat/assistant-service`) |
-| Queue của assistant service | `assistant.document` | durable, bind `document.*`, dead letter → `assistant.document.dlq`; service tự khai báo khi kết nối (UC6) |
+| Exchange | `hr.events` | Loại `topic`, chế độ `durable`. |
+| Routing key (nghỉ phép & hồ sơ) | `leave.<type>` | Ví dụ: `leave.LeaveApproved`. |
+| Queue của notification service | `notification.leave` | Chế độ `durable`, gắn với `leave.*`, dead letter trỏ về `notification.leave.dlq`; service tự động khai báo khi kết nối. |
+| Dead letter queue (notification) | `notification.leave.dlq` | Chế độ `durable`. |
+| Routing key (tài khoản) | `identity.<type>` | Ví dụ: `identity.RoleGranted` (áp dụng từ 26/11; trước đó dùng `leave.<type>`). |
+| Queue của worker backend | `identity.sync` | Chế độ `durable`, gắn với `identity.*`, dead letter trỏ về `identity.sync.dlq`. |
+| Routing key (tài liệu) | `document.<type>` | Ví dụ: `document.DocumentPublished` (theo UC5 13.2, từ nhánh `feat/assistant-service`). |
+| Queue của assistant service | `assistant.document` | Chế độ `durable`, gắn với `document.*`, dead letter trỏ về `assistant.document.dlq`; service tự động khai báo khi kết nối (UC6). |
 
 - Publisher dùng **confirm channel**: `publish()` chỉ xong khi broker xác nhận đã nhận.
 - Notification service và worker dùng `prefetch(10)`; xử lý xong thì `ack`, nếu lỗi thì `nack` không requeue, và message vào DLQ ngay.
@@ -189,11 +187,11 @@ interface `EventBus` (publish) và `EventConsumer` (consume) trong `backend/src/
 
 ### Amazon SQS (staging)
 
-| Thành phần | Tên (Terraform, `infra/staging/sqs_worker.tf`) | Thuộc tính |
+| Thành phần | Tên (trong Terraform `infra/staging/sqs_worker.tf`) | Thuộc tính & Cấu hình |
 |---|---|---|
-| Queue chính | `hr-platform-staging-leave-notifications` | standard, visibility timeout 60 giây, giữ 4 ngày, mã hóa KMS |
-| Dead letter queue | `hr-platform-staging-leave-notifications-dlq` | giữ 14 ngày |
-| Redrive | `maxReceiveCount = 5` | nhận lỗi 5 lần thì chuyển DLQ |
+| Queue chính | `hr-platform-staging-leave-notifications` | Loại `standard`, visibility timeout 60 giây, lưu giữ message trong 4 ngày, mã hóa bằng KMS. |
+| Dead letter queue | `hr-platform-staging-leave-notifications-dlq` | Lưu giữ message tối đa 14 ngày. |
+| Chính sách Redrive | `maxReceiveCount = 5` | Nếu xử lý thất bại 5 lần liên tiếp, message sẽ được chuyển sang DLQ. |
 
 - SQS không có exchange: API gửi thẳng vào queue chính (`SQS_QUEUE_URL`), notification service long polling 20 giây, tối đa 10 message mỗi lần.
 - Xử lý xong thì consumer xóa message; nếu lỗi thì **không xóa**, và message hiện lại sau visibility timeout.
@@ -207,15 +205,15 @@ interface `EventBus` (publish) và `EventConsumer` (consume) trong `backend/src/
 
 ## 5. Bảo đảm giao nhận và chống trùng
 
-| Bảo đảm | Cách làm |
+| Cam kết đảm bảo | Cơ chế thực hiện |
 |---|---|
-| Không mất event khi API hoặc queue chết | Outbox trong cùng transaction; chỉ đánh dấu đã gửi sau khi broker xác nhận; queue durable |
-| Giao **ít nhất một lần** | Cả RabbitMQ và SQS standard đều có thể giao lại |
-| Không gửi email trùng | Notification service tra `notification.processed_event` theo id event trước khi gửi; mỗi nhóm gửi xong ghi `<id>#<nhóm>`, gửi hết mới ghi id (`ON CONFLICT DO NOTHING`). Giao lại sau lỗi giữa chừng chỉ gửi nhóm chưa nhận |
-| Lỗi tạm thời của dịch vụ email (NFR-3.5) | Mỗi lần gửi chờ tối đa 10 s; thử tối đa 3 lần, chờ 1 s, 2 s giữa các lần (`MAIL_*`, [configuration.md mục 2b](../development/configuration.md)). SES chia lô 49 người, thử lại theo lô |
-| Không lặp vô hạn khi lỗi | RabbitMQ: nack → DLQ ngay. SQS: sau 5 lần nhận → DLQ |
-| Event thiếu `payload.mail` (API bản cũ) hoặc không phải event nghỉ phép, hồ sơ (event tài khoản phát trước khi tách `identity.*`) | Notification service báo lỗi → DLQ, không lặng lẽ bỏ. Triển khai API và service cùng lúc; còn sót thì đẩy từ DLQ sang đúng queue |
-| Thứ tự | Publisher gửi theo `id` outbox, nhưng queue không bảo đảm giữ thứ tự (SQS Standard, giao lại, đẩy lại từ DLQ). Worker không dựa vào thứ tự (mỗi event độc lập, chỉ để gửi email). Assistant service **có** phụ thuộc thứ tự: dùng id outbox làm mốc, bỏ event cũ hơn mốc đã áp dụng (UC6 spec 13.2) |
+| Không làm mất event khi API hoặc queue gặp sự cố | Ghi bảng outbox trong cùng transaction nghiệp vụ; chỉ đánh dấu đã gửi sau khi broker xác nhận; cấu hình queue ở chế độ `durable`. |
+| Giao nhận **ít nhất một lần** (at-least-once) | Cả RabbitMQ và SQS Standard đều có thể giao lại cùng một message trong trường hợp mạng hoặc consumer gián đoạn. |
+| Không gửi trùng email | Notification service kiểm tra `notification.processed_event` theo ID event trước khi gửi; mỗi khi gửi xong một nhóm sẽ ghi ngay `<id>#<nhóm>`, và chỉ ghi ID tổng sau khi hoàn tất tất cả các nhóm (`ON CONFLICT DO NOTHING`). Nếu lỗi giữa chừng và được giao lại, hệ thống chỉ gửi bù cho các nhóm chưa nhận. |
+| Xử lý lỗi tạm thời từ dịch vụ email (NFR-3.5) | Mỗi lần gọi gửi email có timeout tối đa 10 giây; thử lại tối đa 3 lần với thời gian chờ 1 giây và 2 giây giữa các lần (`MAIL_*`, xem [configuration.md mục 2b](../development/configuration.md)). Riêng SES sẽ chia lô tối đa 49 người nhận và thử lại theo từng lô. |
+| Tránh lặp vô hạn khi gặp lỗi | Trên RabbitMQ: `nack` để đẩy thẳng vào DLQ ngay lập tức. Trên SQS: sau 5 lần nhận lỗi sẽ tự động chuyển sang DLQ. |
+| Xử lý event thiếu `payload.mail` (từ API bản cũ) hoặc sai loại event (ví dụ event tài khoản phát ra trước khi tách `identity.*`) | Notification service sẽ báo lỗi và đẩy message sang DLQ thay vì âm thầm bỏ qua. Khi triển khai cần deploy API và service đồng thời; nếu còn sót message cũ thì đẩy từ DLQ sang đúng queue xử lý. |
+| Thứ tự xử lý event | Publisher luôn gửi theo thứ tự `id` outbox tăng dần, nhưng bản thân queue không cam kết giữ thứ tự tuyệt đối (do đặc tính của SQS Standard, việc giao lại hoặc redrive từ DLQ). Notification worker không phụ thuộc vào thứ tự vì mỗi event gửi email là độc lập. Ngược lại, assistant service **có** phụ thuộc thứ tự nên dùng `id` outbox làm mốc và bỏ qua các event cũ hơn mốc đã áp dụng (UC6 spec 13.2). |
 
 Giới hạn hiện tại là: nếu email đã gửi nhưng service chết trước khi ghi dấu nhóm, event được giao lại sẽ gửi email nhóm đó lần
 hai. Điều này chấp nhận được với email thông báo.
@@ -244,29 +242,28 @@ hai. Điều này chấp nhận được với email thông báo.
 [ADR-15](adr/ADR-15-service-extraction.md) tách Notification và Assistant (trước gọi là Search, đổi theo [ADR-16](adr/ADR-16-policy-assistant.md)) thành service riêng. Khi làm, các thay đổi sau đi
 cùng PR code, và các mục ở trên được cập nhật lại:
 
-| Thay đổi | Theo quy tắc | Ghi chú |
+| Thay đổi | Quy tắc áp dụng | Ghi chú |
 |---|---|---|
-| ~~Thêm `recipientEmail`, `recipientName`~~ **Đã làm 26/11** (`feat/notification-service`) dưới dạng trường `mail` (mục 3), chỉ email, không tên | Quy tắc 1 (thêm trường) | Notification service không đọc `employee.*`, `iam.*` (user `notification_svc`) |
-| Event tài khoản tách routing key `identity.*`, queue `identity.sync`: **đã làm 26/11** | Quy tắc 4 | Worker backend chỉ còn identity-sync và job |
-| ~~Thêm `document.outbox`~~ **Đã làm** (`feat/assistant-service`): event `document.<Event>` ghi vào `leave.outbox` chung (quy tắc 3) | Quy tắc 3 | Assistant service (UC6, [ADR-16](adr/ADR-16-policy-assistant.md)) nhận để cập nhật index. Tên event, payload: [UC5 spec 13.2](../features/UC5-document-repository/spec.md#132-event-cho-trợ-lý-adr-15) |
-| Queue `assistant.document` bind `document.*` vào `hr.events` (local): **đã làm** (mục 4). SNS topic `hr-events` trước các queue SQS (AWS): chưa, hiện API gửi thẳng vào hai queue | Quy tắc 4 | Fan-out: một event đến nhiều consumer; sửa Terraform và file này |
-| ~~Thêm `traceparent`~~ **Đã làm 26/11** (`feat/tracing-otel`): header RabbitMQ, message attribute SQS, cột `leave.outbox.trace_context` (mục 3) | Quy tắc 1 | Consumer cũ bỏ qua header lạ |
+| ~~Thêm `recipientEmail`, `recipientName`~~ **Đã hoàn thành ngày 26/11** (`feat/notification-service`) dưới dạng trường `mail` (xem mục 3), chỉ chứa email và không kèm tên. | Quy tắc 1 (thêm trường) | Notification service không được phép đọc `employee.*` hay `iam.*` (chỉ dùng tài khoản `notification_svc`). |
+| Tách event tài khoản sang routing key `identity.*` và queue `identity.sync`: **đã hoàn thành ngày 26/11**. | Quy tắc 4 | Worker backend hiện chỉ đảm nhận `identity-sync` và các tác vụ định kỳ. |
+| ~~Thêm `document.outbox`~~ **Đã hoàn thành** (`feat/assistant-service`): các event `document.<Event>` được ghi vào bảng `leave.outbox` dùng chung (theo quy tắc 3). | Quy tắc 3 | Assistant service (UC6, [ADR-16](adr/ADR-16-policy-assistant.md)) tiếp nhận các event này để cập nhật chỉ mục tìm kiếm. Chi tiết tên event và payload xem tại [UC5 spec 13.2](../features/UC5-document-repository/spec.md#132-event-cho-trợ-lý-adr-15). |
+| Queue `assistant.document` bind `document.*` vào `hr.events` (môi trường local): **đã hoàn thành** (xem mục 4). Riêng SNS topic `hr-events` đứng trước các queue SQS (AWS): hiện chưa làm, API đang gửi trực tiếp vào từng queue. | Quy tắc 4 | Cơ chế fan-out cho phép một event đi đến nhiều consumer khác nhau; khi triển khai cần cập nhật đồng thời Terraform và tài liệu này. |
+| ~~Thêm `traceparent`~~ **Đã hoàn thành ngày 26/11** (`feat/tracing-otel`): bổ sung vào header RabbitMQ, message attribute SQS và cột `leave.outbox.trace_context` (xem mục 3). | Quy tắc 1 | Các consumer phiên bản cũ sẽ tự động bỏ qua các header lạ. |
 
-## 8. Event nghỉ phép dự kiến cho UC3, UC4 (thiết kế 18/11/2026, chưa áp dụng)
+## 8. Event nghỉ phép dự kiến cho UC3, UC4 (thiết kế ngày 18/11/2026, chưa áp dụng)
 
-Các event này được thêm theo quy tắc 3 (loại event mới) trong cùng PR code của từng nhánh ([UC3 spec 13.6](../features/UC3-create-leave-request/spec.md#136-thiết-kế-dữ-liệu-chung-uc3-uc4)).
-Payload làm theo [UC4 13.2](../features/UC4-approve-leave-request/spec.md#132-riêng-tư-đơn-nghỉ-br-14-br-15): chỉ id và dữ liệu định
-tuyến; email chỉ chứa câu báo chung (BR-15).
+Các event dưới đây được bổ sung theo quy tắc 3 (thêm loại event mới) ngay trong cùng PR mã nguồn của từng nhánh tính năng ([UC3 spec 13.6](../features/UC3-create-leave-request/spec.md#136-thiết-kế-dữ-liệu-chung-uc3-uc4)).
+Cấu trúc payload tuân thủ [UC4 13.2](../features/UC4-approve-leave-request/spec.md#132-riêng-tư-đơn-nghỉ-br-14-br-15): chỉ mang ID và dữ liệu định tuyến; nội dung email chỉ chứa thông báo chung (BR-15).
 
-| Event (`type`) | Phát khi | API hoặc job | Email gửi tới | Nhánh |
+| Tên Event (`type`) | Thời điểm phát sinh | API hoặc Job kích hoạt | Đối tượng nhận email | Nhánh phát triển |
 |---|---|---|---|---|
-| `LeaveManagerApproved` | Quản lý duyệt đơn cần HR duyệt thêm | `POST …/approve` | Chủ đơn; nhóm HR | `feat/leave-hr-approval` |
-| `LeaveHrApproved`, `LeaveHrRejected` | HR duyệt thêm, từ chối | `POST …/hr-approve`, `…/hr-reject` | Chủ đơn (từ chối: thêm quản lý) | `feat/leave-hr-approval` |
-| `LeaveCancelRequested` | Chủ đơn đề nghị hủy đơn đã duyệt | `POST …/cancel-request` | Người có quyền xác nhận (quản lý trực tiếp, người duyệt thay; HR nếu đơn đã qua HR hoặc của CEO) | `feat/leave-cancel-rules` |
-| `LeaveCancelled` (thêm trường `reason`: `OWNER`, `CANCEL_REQUEST_APPROVED`, `SYSTEM`) | Như hiện nay, cộng xác nhận đề nghị hủy và hệ thống hủy khi nghỉ việc | `POST …/cancel`, `…/cancel-request/approve`, job nghỉ việc của Leave | Chủ đơn, quản lý trực tiếp; nhóm HR nếu đơn đã qua HR | `feat/leave-cancel-rules` |
-| `LeaveCancelRequestRejected` | Người duyệt bác đề nghị hủy | `POST …/cancel-request/reject` | Chủ đơn | `feat/leave-cancel-rules` |
-| `LeaveReminder` (`stage`: `SUBMITTED`, `PENDING_HR`) | Đơn chờ quá một ngày làm việc đầy đủ | Job nhắc đơn | Người duyệt đang có quyền hoặc nhóm HR | `feat/leave-reminders` |
-| `LeaveRecalculated` | HR tính lại số ngày sau khi sửa lịch lễ | `POST …/recalculate` | Chủ đơn | `feat/leave-holidays` |
+| `LeaveManagerApproved` | Khi quản lý phê duyệt đơn thuộc diện cần HR duyệt bổ sung | `POST …/approve` | Chủ đơn và nhóm HR | `feat/leave-hr-approval` |
+| `LeaveHrApproved`, `LeaveHrRejected` | Khi HR duyệt bổ sung hoặc từ chối đơn | `POST …/hr-approve`, `…/hr-reject` | Chủ đơn (nếu bị từ chối: gửi thêm cho quản lý) | `feat/leave-hr-approval` |
+| `LeaveCancelRequested` | Khi chủ đơn gửi đề nghị hủy một đơn đã được duyệt | `POST …/cancel-request` | Người có thẩm quyền xác nhận (quản lý trực tiếp, người duyệt thay; hoặc HR nếu đơn đã qua HR duyệt hay là đơn của CEO) | `feat/leave-cancel-rules` |
+| `LeaveCancelled` (bổ sung trường `reason`: `OWNER`, `CANCEL_REQUEST_APPROVED`, `SYSTEM`) | Tương tự hiện tại, cộng thêm trường hợp xác nhận đề nghị hủy và hệ thống tự động hủy khi nhân viên nghỉ việc | `POST …/cancel`, `…/cancel-request/approve`, hoặc job xử lý nghỉ việc của module Leave | Chủ đơn, quản lý trực tiếp; gửi thêm cho nhóm HR nếu đơn đã từng qua bước HR duyệt | `feat/leave-cancel-rules` |
+| `LeaveCancelRequestRejected` | Khi người duyệt bác bỏ đề nghị hủy đơn | `POST …/cancel-request/reject` | Chủ đơn | `feat/leave-cancel-rules` |
+| `LeaveReminder` (`stage`: `SUBMITTED`, `PENDING_HR`) | Khi đơn chờ duyệt quá một ngày làm việc đầy đủ | Job nhắc duyệt đơn | Người duyệt đang có thẩm quyền hoặc nhóm HR | `feat/leave-reminders` |
+| `LeaveRecalculated` | Khi HR tính lại số ngày nghỉ sau khi cập nhật lịch nghỉ lễ | `POST …/recalculate` | Chủ đơn | `feat/leave-holidays` |
 
 Lần kiểm chéo ngày 21/11 đã bỏ dòng `EmployeeTerminated (employeeId, effectiveDate)` đã ghi ở đây vì trùng tên với event của UC8 (mục 3,
 payload `employeeId`, `accountId`, `email`, chỉ phát khi hồ sơ có tài khoản). Module Leave xử lý nghỉ việc bằng job quét hồ sơ
