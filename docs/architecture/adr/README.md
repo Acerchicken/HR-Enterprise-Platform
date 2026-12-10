@@ -3,13 +3,15 @@
 > Thư mục này thuộc [SAD](../SAD.md). Mục lục bộ tài liệu nằm ở [`docs/README.md`](../../README.md).
 
 ADR (Architecture Decision Record) là bản ghi của một quyết định kiến trúc quan trọng. Mỗi bản ghi gồm:
-- bối cảnh;
-- các phương án đã cân nhắc;
-- tiêu chí so sánh;
-- phương án được chọn và lý do;
-- đánh đổi;
-- tiêu chí nghiệm thu;
-- khi nào xem lại.
+1. bối cảnh;
+2. ràng buộc và yếu tố quyết định;
+3. các phương án đã cân nhắc, mỗi phương án có ưu điểm và nhược điểm cụ thể cho dự án;
+4. bảng so sánh theo tiêu chí, có căn cứ cho từng điểm;
+5. phương án được chọn, lý do chọn so với từng phương án còn lại, và chi tiết;
+6. hệ quả (tích cực, tiêu cực và đánh đổi);
+7. rủi ro và cách giảm thiểu;
+8. tiêu chí nghiệm thu;
+9. khi nào xem lại.
 
 Thư mục này giữ **mỗi ADR một file**, theo cách làm của Michael Nygard và mẫu MADR.
 
@@ -32,13 +34,13 @@ Thư mục này giữ **mỗi ADR một file**, theo cách làm của Michael Ny
 | [ADR-12](ADR-12-cloud-provider.md) | Chọn cloud provider | Hệ thống | Đã chấp nhận | 8/11/2026 (PR #52) | TV3 (Bảo) |
 | [ADR-13](ADR-13-document-storage.md) | Kho tài liệu: tải lên trực tiếp, tải xuống qua API, lọc phạm vi trong truy vấn | Phần mềm | Đã chấp nhận | 12/11/2026 | TV1 (Dương) |
 | [ADR-14](ADR-14-org-unit-types.md) | Cây đơn vị tổ chức có loại đơn vị (Công ty, Trung tâm, Phòng, Nhóm), số cấp linh hoạt | Nghiệp vụ | Đã chấp nhận | 15/11/2026 (PR #83) | TV1 (Dương) |
-| [ADR-15](ADR-15-service-extraction.md) | Tách Notification và Search (nay là Assistant, ADR-16) thành service riêng qua event, lõi vẫn là modular monolith | Cả hai | Đã chấp nhận | 16/11/2026 (PR #92) | TV1 (Dương) |
+| [ADR-15](ADR-15-service-extraction.md) | Tách Notification và Search (nay là Assistant, [ADR-16](ADR-16-policy-assistant.md)) thành service riêng qua event, lõi vẫn là modular monolith | Cả hai | Đã chấp nhận | 16/11/2026 (PR #92) | TV1 (Dương) |
 | [ADR-16](ADR-16-policy-assistant.md) | Trợ lý chính sách: truy hồi lai full-text và pgvector trong PostgreSQL; ADMIN chọn nhà cung cấp LLM (Claude, Gemini, DeepSeek) trong ứng dụng qua adapter | Cả hai | Đã chấp nhận | 23/11/2026 (PR #128) | TV1 (Dương) |
 | [ADR-17](ADR-17-authentication.md) | Đăng nhập, MFA, quên mật khẩu, vòng đời tài khoản qua identity provider managed (Keycloak local, Cognito staging) | Cả hai | Đã chấp nhận | 18/11/2026 (PR #99) | TV1 (Dương) |
 | [ADR-18](ADR-18-authorization.md) | Phân quyền: RBAC ở controller, kiểm theo dữ liệu ở service, vai trò HR/ADMIN lấy từ database và đồng bộ sang IdP | Phần mềm | Đã chấp nhận | 18/11/2026 (PR #100) | TV1 (Dương) |
 | [ADR-19](ADR-19-api-compute-ecs-alb.md) | Tầng tính toán API: chuyển từ AWS App Runner sang Amazon ECS Fargate + ALB sau CloudFront | Hệ thống | Đã chấp nhận | 30/11/2026 (PR #165) | TV3 (Bảo) |
 
-Số thứ tự không trùng với thứ tự thời gian. ADR-00 → ADR-04 được đánh số ngay khi ra quyết định; ADR-05 → ADR-11 được ghi lại
+Số thứ tự không trùng với thứ tự thời gian. [ADR-00](ADR-00-managed-services.md) → [ADR-04](ADR-04-tech-stack.md) được đánh số ngay khi ra quyết định; [ADR-05](ADR-05-mvp-scope.md) → [ADR-11](ADR-11-role-adjustment.md) được ghi lại
 sau theo cùng khung. ADR tiếp theo là **ADR-20**.
 
 ## Trạng thái
@@ -59,5 +61,7 @@ sau theo cùng khung. ADR tiếp theo là **ADR-20**.
    bởi ADR-nn" và thêm một dòng vào mục "Lịch sử thay đổi".
 4. **Thay đổi nhỏ** không đổi lựa chọn (ví dụ lùi thời điểm, chỉnh tiêu chí nghiệm thu) thì ghi vào mục "Lịch sử thay đổi" kèm ngày
    và link tới nơi quyết định.
+   Bổ sung phân tích (bối cảnh, ưu, nhược điểm, rủi ro) mà không đổi lựa chọn, điểm hay trạng thái cũng thuộc loại này. Ngày
+   10/12/2026 các ADR được viết lại theo mẫu 9 mục ở trên theo cách này.
 5. **Bảng tiêu chí** chấm điểm từ 1 đến 5, không dùng trọng số hay phần trăm.
 6. **Báo cáo tuần** chỉ link tới file ADR, không chép nội dung.

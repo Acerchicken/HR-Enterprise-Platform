@@ -15,7 +15,7 @@ email được kiểm tay ở Mailpit.
 |---|---|---|
 | Unit | `backend/src/modules/leave/leave-state-machine.spec.ts` | Chuyển trạng thái, quyết định ngược trả lỗi |
 | Unit | `services/notification/src/handler.spec.ts`, `mail/*.spec.ts` | Gửi theo nhóm người nhận trong event, chống gửi trùng (cả khi lỗi giữa chừng), thử lại có giãn cách, gửi lỗi thì vào DLQ (NFR-3.5) |
-| e2e | `app.e2e-spec.ts` › "event email mang sẵn người nhận…" | Publisher gắn người nhận: người duyệt, chủ đơn, nhóm HR (ADR-15 bước 1) |
+| e2e | `app.e2e-spec.ts` › "event email mang sẵn người nhận…" | Publisher gắn người nhận: người duyệt, chủ đơn, nhóm HR ([ADR-15](../../architecture/adr/ADR-15-service-extraction.md) bước 1) |
 | Unit | `backend/src/modules/leave/outbox/leave-events.spec.ts` | Nhóm người nhận theo loại event (nội dung email nay ở `services/notification/src/templates.spec.ts`) |
 | Unit | `backend/src/messaging/messaging.spec.ts` | Handler lỗi thì thử lại rồi DLQ |
 | e2e | `backend/test/app.e2e-spec.ts`, nhóm "UC3, UC4 nghỉ phép", "quản lý trực tiếp và CEO" | Liệt kê ở mục 3 |
@@ -68,7 +68,7 @@ rồi kiểm email đến Mailpit.
 ## 6. Kiểm thử phi chức năng
 
 - NFR-1.2: duyệt, từ chối, hoàn tất p95 < 500 ms; NFR-1.4: email p95 < 1 phút (load test tuần 11).
-- Kịch bản lỗi ở SRS mục 6.14: queue, email, worker chết.
+- Kịch bản lỗi ở [SRS mục 6.14](../../requirements/SRS.md#614-kịch-bản-lỗi-và-cách-chịu-lỗi): queue, email, worker chết.
 
 ## 7. Ca còn thiếu (TV4)
 

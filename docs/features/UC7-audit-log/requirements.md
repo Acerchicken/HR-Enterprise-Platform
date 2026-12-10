@@ -19,7 +19,7 @@
   Organization, Leave, Document, Identity) tạo đúng một bản ghi có người thực hiện, hành động, loại và ID đối tượng, thời điểm,
   danh sách trường đã đổi.
 - **AC-7.1.2** Khi thao tác nghiệp vụ lỗi giữa chừng. Thì hệ thống không tạo bản ghi audit và không thay đổi dữ liệu (cùng giao dịch).
-- **AC-7.1.3** Audit không chứa giá trị CCCD, số tài khoản, lương (chỉ ghi `***`) và không chứa lý do nghỉ (ADR-08, BR-14). Audit cũng không chứa
+- **AC-7.1.3** Audit không chứa giá trị CCCD, số tài khoản, lương (chỉ ghi `***`) và không chứa lý do nghỉ ([ADR-08](../../architecture/adr/ADR-08-field-encryption.md), BR-14). Audit cũng không chứa
   ghi chú tự do của đơn nghỉ (UC4 AC-4.7.4) và giá trị trường cá nhân (UC1 AC-1.4.3). Với `employeeCode`, audit chỉ ghi tên
   và `***` ([quy tắc toàn vẹn tổ chức mục 3](../../business/org-integrity-rules.md#3-nội-dung-audit-theo-nhóm-trường)).
 - **AC-7.1.4** Bản ghi của thao tác đến từ một request HTTP có `traceId` trùng header
@@ -48,7 +48,7 @@
 
 ### NFR-5.10 Ghi đăng nhập và cấp quyền
 
-- **AC-7.4.1** *(chưa có)* Các lần đăng nhập thành công, thất bại, bị khóa được ghi lại (NFR-5.10, ADR-17 mục 6).
+- **AC-7.4.1** *(chưa có)* Các lần đăng nhập thành công, thất bại, bị khóa được ghi lại (NFR-5.10, [ADR-17](../../architecture/adr/ADR-17-authentication.md) mục 6).
 - **AC-7.4.2** Mọi lần cấp, thu hồi vai trò HR, ADMIN có audit `ROLE_GRANT`, `ROLE_REVOKE` kèm người làm, vai trò và lý do (đã có
   qua UC8 AC-8.7.1, AC-8.7.2, AC-8.7.9).
 

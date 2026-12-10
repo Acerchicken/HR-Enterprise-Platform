@@ -39,7 +39,7 @@ Mỗi ADR là một file riêng nằm trong thư mục [`adr/`](adr/README.md); 
 | ADR-09 | Lưu audit log theo cơ chế chỉ ghi thêm (append-only) và khóa quyền sửa/xóa ở tầng database | Phần mềm | Đã chấp nhận | [ADR-09-append-only-audit.md](adr/ADR-09-append-only-audit.md) |
 | ADR-10 | Suy diễn vai trò MANAGER tự động từ sơ đồ tổ chức | Phần mềm | Đã chấp nhận | [ADR-10-manager-role-derived.md](adr/ADR-10-manager-role-derived.md) |
 | ADR-11 | Điều chỉnh cách phân chia vai trò trong hệ thống | Dự án | Đã chấp nhận | [ADR-11-role-adjustment.md](adr/ADR-11-role-adjustment.md) |
-| ADR-12 | Chọn nhà cung cấp cloud là AWS (riêng phần App Runner được thay thế bởi ADR-19) | Hệ thống | Đã chấp nhận | [ADR-12-cloud-provider.md](adr/ADR-12-cloud-provider.md) |
+| ADR-12 | Chọn nhà cung cấp cloud là AWS (riêng phần App Runner được thay thế bởi [ADR-19](adr/ADR-19-api-compute-ecs-alb.md)) | Hệ thống | Đã chấp nhận | [ADR-12-cloud-provider.md](adr/ADR-12-cloud-provider.md) |
 | ADR-13 | Kho tài liệu: tải lên trực tiếp lên storage, tải xuống qua API và lọc phạm vi truy cập trong truy vấn | Phần mềm | Đã chấp nhận | [ADR-13-document-storage.md](adr/ADR-13-document-storage.md) |
 | ADR-14 | Thiết kế cây đơn vị tổ chức có phân loại đơn vị và số cấp bậc linh hoạt | Nghiệp vụ | Đã chấp nhận | [ADR-14-org-unit-types.md](adr/ADR-14-org-unit-types.md) |
 | ADR-15 | Tách Notification và Search (nay là Assistant) thành các service độc lập giao tiếp qua event | Cả hai | Đã chấp nhận | [ADR-15-service-extraction.md](adr/ADR-15-service-extraction.md) |

@@ -149,10 +149,10 @@ Các việc sau cần ưu tiên trước khi staging chứa dữ liệu thật h
   `backend/src/common/field-crypto.ts`, `backend/src/modules/audit/audit.service.ts`.
 - Nghỉ phép và thông báo: `backend/src/modules/leave/{leave.controller,leave.service,leave-state-machine}.ts`,
   `backend/src/modules/leave/outbox/{leave-events,outbox-publisher,notification-recipients}.ts`,
-  `services/notification/src/{handler,templates}.ts`, `services/notification/src/mail/sender.ts` (từ 26/11, ADR-15 bước 1).
+  `services/notification/src/{handler,templates}.ts`, `services/notification/src/mail/sender.ts` (từ 26/11, [ADR-15](../architecture/adr/ADR-15-service-extraction.md) bước 1).
 - Kho tài liệu: `backend/src/modules/document/{document.service,document-rules}.ts`, `backend/src/common/s3-bucket.ts`, `infra/staging/s3_cloudfront.tf`.
 - Trợ lý: `services/assistant/src/guardrails/`, `services/assistant/src/rag/retriever.ts`, `backend/src/modules/assistant/`.
 - Cloud/identity/secret: `infra/staging/{cognito,assistant,api,s3_cloudfront,iam_oidc,kms_secrets}.tf`.
 - Ranh giới local hiện tại: `backend/src/bootstrap.ts`, `backend/src/config/config.ts`, `docker-compose.yml`.
-- Nghiệp vụ/quyết định: `docs/business/leave-rules.md`, `docs/progress/tuan-07/README.md` (ADR-08/09/10),
+- Nghiệp vụ/quyết định: `docs/business/leave-rules.md`, `docs/progress/tuan-07/README.md` ([ADR-08](../architecture/adr/ADR-08-field-encryption.md)/09/10),
   `docs/security/access-control-matrix.md`.

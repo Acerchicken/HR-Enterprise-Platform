@@ -1,6 +1,6 @@
 # UCn – Tên tính năng: kiểm thử
 
-> Tiêu chí chấp nhận nằm ở `requirements.md`. Cách chạy chung nằm ở [README](../README.md#kiểm-thử).
+> Tiêu chí chấp nhận nằm ở `requirements.md`. Cách chạy chung nằm ở [README](../../README.md#test).
 
 ## 1. Chiến lược
 

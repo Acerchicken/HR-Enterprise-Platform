@@ -7,17 +7,17 @@ Trạng thái: ✅ đã có trên `dev` · 🟡 đang review · ⬜ chưa thực
 
 ## 1. Kiểu kiến trúc
 
-- **Modular monolith** (ADR-01): Toàn bộ lõi là một ứng dụng NestJS được chia thành các module theo miền nghiệp vụ; mỗi module sở hữu độc lập một schema PostgreSQL. Nhờ vậy, các thao tác cập nhật đơn nghỉ phép, số dư và ghi nhận audit đều nằm trong cùng một transaction cục bộ, giúp hệ thống không cần dùng đến saga hay transaction phân tán.
+- **Modular monolith** ([ADR-01](adr/ADR-01-modular-monolith.md)): Toàn bộ lõi là một ứng dụng NestJS được chia thành các module theo miền nghiệp vụ; mỗi module sở hữu độc lập một schema PostgreSQL. Nhờ vậy, các thao tác cập nhật đơn nghỉ phép, số dư và ghi nhận audit đều nằm trong cùng một transaction cục bộ, giúp hệ thống không cần dùng đến saga hay transaction phân tán.
 - **Ranh giới module chặt chẽ** để sẵn sàng tách thành service độc lập trong tương lai: một module không được inject trực tiếp repository của module khác, không tạo khóa ngoại chéo schema và chỉ giao tiếp với module khác thông qua các service được `exports` ([CONVENTIONS mục 1](../CONVENTIONS.md#1-ranh-giới-module-quan-trọng-nhất)).
-- **Đồng bộ cho nghiệp vụ chính, bất đồng bộ cho tác vụ phụ** (ADR-03): Các thao tác như duyệt đơn sẽ trả kết quả ngay lập tức; trong khi đó, việc gửi email được đẩy qua bảng outbox → queue → notification service (`services/notification/`, ADR-15 bước 1).
+- **Đồng bộ cho nghiệp vụ chính, bất đồng bộ cho tác vụ phụ** ([ADR-03](adr/ADR-03-sync-workflow-async-notification.md)): Các thao tác như duyệt đơn sẽ trả kết quả ngay lập tức; trong khi đó, việc gửi email được đẩy qua bảng outbox → queue → notification service (`services/notification/`, [ADR-15](adr/ADR-15-service-extraction.md) bước 1).
 - **Worker** chạy dưới dạng một process độc lập, tái sử dụng các module của API (dùng chung codebase và container image) nhưng không mở cổng HTTP.
-- **Hai service tách riêng giao tiếp qua event** (ADR-15): Bao gồm `services/notification/` (phụ trách gửi email) và `services/assistant/` (phụ trách đánh chỉ mục tài liệu và trả lời câu hỏi, ADR-16). Mỗi service có file `package.json`, container image, tài khoản DB và schema riêng biệt, đồng thời tuyệt đối không import mã nguồn từ `backend/` (được kiểm tra tự động qua CI). Phần lõi nghiệp vụ vẫn tập trung trong ứng dụng API.
+- **Hai service tách riêng giao tiếp qua event** ([ADR-15](adr/ADR-15-service-extraction.md)): Bao gồm `services/notification/` (phụ trách gửi email) và `services/assistant/` (phụ trách đánh chỉ mục tài liệu và trả lời câu hỏi, [ADR-16](adr/ADR-16-policy-assistant.md)). Mỗi service có file `package.json`, container image, tài khoản DB và schema riêng biệt, đồng thời tuyệt đối không import mã nguồn từ `backend/` (được kiểm tra tự động qua CI). Phần lõi nghiệp vụ vẫn tập trung trong ứng dụng API.
 
 ## 2. Công nghệ sử dụng
 
 | Lớp / Thành phần | Công nghệ | Vai trò trong hệ thống |
 |---|---|---|
-| Ngôn ngữ | TypeScript 5 (cho cả backend và frontend) | Thống nhất một ngôn ngữ xuyên suốt toàn bộ hệ thống (ADR-04). |
+| Ngôn ngữ | TypeScript 5 (cho cả backend và frontend) | Thống nhất một ngôn ngữ xuyên suốt toàn bộ hệ thống ([ADR-04](adr/ADR-04-tech-stack.md)). |
 | Backend | NestJS 10, Express | Tổ chức module, dependency injection, guard, pipe và exception filter. |
 | Truy cập dữ liệu | TypeORM 0.3, PostgreSQL 16 | Quản lý entity, chạy migration và điều phối transaction. |
 | Xác thực | `jose` (xác thực JWT bằng JWKS) | Đóng vai trò OIDC resource server để kiểm tra tính hợp lệ của token. |
@@ -25,8 +25,8 @@ Trạng thái: ✅ đã có trên `dev` · 🟡 đang review · ⬜ chưa thực
 | Tài liệu API | `@nestjs/swagger` → `docs/openapi.yaml` | Tự động sinh đặc tả OpenAPI từ mã nguồn thông qua lệnh `npm run openapi`. |
 | Queue & Email | `amqplib` (RabbitMQ ở local), `@aws-sdk/client-sqs` (SQS trên AWS) chọn qua biến `QUEUE_DRIVER` tại `src/messaging/`. Gửi email dùng `nodemailer` (SMTP ở local) và `@aws-sdk/client-sesv2` (SES) trong notification service. | Dùng cho publisher outbox, worker và notification service. |
 | Lưu trữ file | `@aws-sdk/client-s3` kết hợp presigned URL (S3 trên AWS, S3Mock ở local); `sharp` để cắt ảnh đại diện. | Phục vụ kho tài liệu (UC5) và quản lý file hồ sơ nhân viên (UC1). |
-| Trợ lý chính sách (assistant service) | `pdfjs-dist`, `mammoth` (trích xuất văn bản từ PDF, DOCX); `@huggingface/transformers` (tạo vector bằng EmbeddingGemma); `pgvector` + tìm kiếm full-text trên PostgreSQL; các adapter LLM (`@anthropic-ai/sdk`, API Gemini, DeepSeek). | Phục vụ tính năng trợ lý hỏi đáp chính sách (UC6, ADR-16). |
-| Truy vết phân tán | OpenTelemetry SDK (tích hợp cho HTTP, Express, NestJS, `pg`, undici); thông tin `traceparent` được lưu tại `leave.outbox.trace_context` và đính kèm theo message. | Thực hiện ADR-15 bước 4; gửi trace về Jaeger ở local và X-Ray ở staging. |
+| Trợ lý chính sách (assistant service) | `pdfjs-dist`, `mammoth` (trích xuất văn bản từ PDF, DOCX); `@huggingface/transformers` (tạo vector bằng EmbeddingGemma); `pgvector` + tìm kiếm full-text trên PostgreSQL; các adapter LLM (`@anthropic-ai/sdk`, API Gemini, DeepSeek). | Phục vụ tính năng trợ lý hỏi đáp chính sách (UC6, [ADR-16](adr/ADR-16-policy-assistant.md)). |
+| Truy vết phân tán | OpenTelemetry SDK (tích hợp cho HTTP, Express, NestJS, `pg`, undici); thông tin `traceparent` được lưu tại `leave.outbox.trace_context` và đính kèm theo message. | Thực hiện [ADR-15](adr/ADR-15-service-extraction.md) bước 4; gửi trace về Jaeger ở local và X-Ray ở staging. |
 | Frontend | React 18, React Router 6, Vite 5 | Xây dựng ứng dụng web một trang (SPA). |
 | Đăng nhập trên web | `oidc-client-ts` | Thực hiện luồng xác thực Authorization Code + PKCE. |
 | Kiểm thử | Jest, Supertest | Viết và chạy unit test cũng như kiểm thử E2E với cơ sở dữ liệu thật. |
@@ -71,12 +71,12 @@ Cấu trúc chuẩn bên trong một module (ví dụ module `employee`) gồm: 
 
 | Module | Trách nhiệm chính | Schema · Bảng sở hữu | Thành phần cung cấp cho module khác | Phụ thuộc | Số lượng API |
 |---|---|---|---|---|---|
-| Identity | Cung cấp guard toàn cục, xác thực token, ánh xạ tài khoản với nhân viên, tổng hợp vai trò (lấy HR/ADMIN từ database theo ADR-18), chặn tài khoản gắn với hồ sơ `TERMINATED` (trả mã 403); cho phép ADMIN cấp hoặc thu hồi vai trò (FR-8.7); cho phép HR xem trạng thái tài khoản và gửi lại lời mời (FR-8.6); phát event `identity.*` để worker đồng bộ sang IdP. | `iam`: `user_account`, `role_assignment` | `AuthGuard` (`APP_GUARD`), `@Roles`, `@CurrentUser` | Employee, Audit | 5 (riêng `GET /me` đặt tại controller Employee) |
+| Identity | Cung cấp guard toàn cục, xác thực token, ánh xạ tài khoản với nhân viên, tổng hợp vai trò (lấy HR/ADMIN từ database theo [ADR-18](adr/ADR-18-authorization.md)), chặn tài khoản gắn với hồ sơ `TERMINATED` (trả mã 403); cho phép ADMIN cấp hoặc thu hồi vai trò (FR-8.7); cho phép HR xem trạng thái tài khoản và gửi lại lời mời (FR-8.6); phát event `identity.*` để worker đồng bộ sang IdP. | `iam`: `user_account`, `role_assignment` | `AuthGuard` (`APP_GUARD`), `@Roles`, `@CurrentUser` | Employee, Audit | 5 (riêng `GET /me` đặt tại controller Employee) |
 | Employee | Quản lý hồ sơ theo từng mục (`summary`, API riêng cho từng mục, phân quyền chi tiết tới cả quản lý gián tiếp), luồng yêu cầu cập nhật và HR phê duyệt, các mục do HR quản lý, thông tin tự động tính toán, file hồ sơ, nhật ký thay đổi, danh bạ nhân viên, quy trình điều chuyển có ngày hiệu lực và quá trình công tác (UC2). | `employee`: `employee`, `employee_sensitive`, `profile_item`, `profile_change_request`, `profile_file`, `employment_assignment` | `EmployeeService` (`managerIdOf`, `directReportIds`, `namesOf`, `contactOf`, `hasDirectReports`, `placementOf`); `TransferService.applyDue` (dùng cho worker) | Organization, Audit, RateLimit | 31 (chia làm 3 controller: `EmployeeController`, `ProfileChangeController`, `ProfileFileController`) |
-| Organization | Quản lý các đơn vị tổ chức có phân loại (ADR-14), gán trưởng/phó đơn vị, ngừng hoạt động đơn vị; quản lý danh mục chức danh, cây tổ chức và cache dữ liệu tham chiếu. | `org`: `department`, `department_deputy`, `position` | `OrganizationService` (`lookups`, `descendantIds`, `rolesOf`, `removeRolesOf`, `headRolesBrokenByMove`, `applyMove`) | Audit | 8 |
+| Organization | Quản lý các đơn vị tổ chức có phân loại ([ADR-14](adr/ADR-14-org-unit-types.md)), gán trưởng/phó đơn vị, ngừng hoạt động đơn vị; quản lý danh mục chức danh, cây tổ chức và cache dữ liệu tham chiếu. | `org`: `department`, `department_deputy`, `position` | `OrganizationService` (`lookups`, `descendantIds`, `rolesOf`, `removeRolesOf`, `headRolesBrokenByMove`, `applyMove`) | Audit | 8 |
 | Audit | Ghi nhận audit log ngay trong transaction của module gọi (tự động lấy `traceId` và IP từ ngữ cảnh request); hỗ trợ tra cứu log có lọc theo vai trò người xem (UC7 D1). | `audit`: `audit_log` (có trigger chặn sửa/xóa và index BRIN theo cột `at`) | `AuditService.record(entry, manager)` | – | 1 |
 | Leave | Quản lý đơn nghỉ phép, số dư phép (bao gồm chuyển phép năm), ngày lễ, người duyệt thay, quy trình HR duyệt bổ sung, hủy đơn đã duyệt theo đề nghị, tính lại số ngày nghỉ theo lịch lễ và các tác vụ định kỳ; đồng thời quản lý bảng outbox dùng chung và publisher (tự động gắn email người nhận vào event qua `NotificationRecipients`). | `leave`: `leave_type`, `leave_balance`, `leave_request`, `leave_request_allocation`, `leave_request_history`, `approval_delegation`, `holiday`, `outbox` | `LeaveService`, `LeaveBalanceService`, `LeaveCalendar`, `LeaveJobsService` | Employee, Audit | 27 |
-| Document | Quản lý kho tài liệu: tạo mới, quản lý phiên bản (tải lên qua presigned PUT và xác nhận hoàn tất), tải xuống qua API, lọc phạm vi xem trực tiếp trong SQL (ADR-13), ẩn/khôi phục tài liệu, tìm kiếm theo tiêu đề (FR-5.4); ghi event `document.*` vào outbox để assistant xử lý. | `document`: `document`, `document_scope`, `document_version` | `DocumentService` (cung cấp phạm vi tài liệu của người dùng cho trợ lý) | Employee, Organization, Audit | 12 |
+| Document | Quản lý kho tài liệu: tạo mới, quản lý phiên bản (tải lên qua presigned PUT và xác nhận hoàn tất), tải xuống qua API, lọc phạm vi xem trực tiếp trong SQL ([ADR-13](adr/ADR-13-document-storage.md)), ẩn/khôi phục tài liệu, tìm kiếm theo tiêu đề (FR-5.4); ghi event `document.*` vào outbox để assistant xử lý. | `document`: `document`, `document_scope`, `document_version` | `DocumentService` (cung cấp phạm vi tài liệu của người dùng cho trợ lý) | Employee, Organization, Audit | 12 |
 | Assistant (BFF) | Tiếp nhận câu hỏi từ người dùng, tính toán phạm vi tài liệu được phép xem tại thời điểm hỏi rồi gọi nội bộ sang assistant service (`/internal/answers`); cho phép ADMIN cấu hình nhà cung cấp, model và API key (API key chỉ đi qua BFF chứ không lưu tại backend). | – (dữ liệu lưu tại schema `assistant` do assistant service quản lý) | – | Document, Audit | 5 |
 | Worker (`IdentityWorker`, `TransferJob`, `LeaveJob`) | Tiếp nhận event tài khoản để đồng bộ sang IdP và chống xử lý trùng (riêng phần gửi email đã chuyển sang notification service từ 26/11); chạy định kỳ 5 phút/lần để áp dụng các quyết định điều chuyển tới ngày (`TransferJob`); chạy 5 phút/lần để hủy đơn của nhân viên đã nghỉ việc và nhắc duyệt đơn chờ (BR-17); chạy mỗi ngày một lần theo giờ Việt Nam để tính lại số dư phép năm và chuyển phép (`LeaveJob`, dùng khóa advisory để tránh chạy trùng giữa nhiều worker và đánh dấu ngày hoàn thành vào `processed_event`). | `notification`: `processed_event` | – | Employee, Leave, Identity (IdP admin) | – |
 | Notification service (`services/notification/`, tách ngoài backend) | Tiếp nhận các event nghỉ phép và hồ sơ; gửi email thông báo chung theo danh sách người nhận đính kèm sẵn trong event (BR-15, NFR-5.18), riêng thông báo cho HR được gộp 1 email/giờ (AC-1.9.13); chống gửi trùng theo event và nhóm người nhận; tự động thử lại có giãn cách khi gặp lỗi (NFR-3.5). | `notification`: `processed_event` (chạy dưới user `notification_svc`) | – | Không phụ thuộc (chỉ nhận từ queue) | `GET /health` |
@@ -147,27 +147,27 @@ sequenceDiagram
   `Retry-After`.
 - **Header bảo mật** (`SecurityHeadersMiddleware`): `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, CSP
   `default-src 'none'` (riêng Swagger nới cho script của nó), HSTS khi `NODE_ENV=production`.
-- **Giới hạn tần suất** theo người dùng (NFR-5.21, UC1 FR-1.14): `global` 100/phút, `search` 20/phút, `assistant` 10/phút và 100/ngày, `assistant-config` 20/giờ (UC6, ADR-16), `profile-write` 30/phút
+- **Giới hạn tần suất** theo người dùng (NFR-5.21, UC1 FR-1.14): `global` 100/phút, `search` 20/phút, `assistant` 10/phút và 100/ngày, `assistant-config` 20/giờ (UC6, [ADR-16](adr/ADR-16-policy-assistant.md)), `profile-write` 30/phút
   và 300/ngày, `profile-upload` 10/giờ và 30/ngày, `avatar-upload` 5/ngày, `profile-download` 60/giờ, `sensitive-view` 100/giờ.
   Bộ đếm theo phút và giờ nằm trong bộ nhớ; bộ đếm theo ngày nằm ở `iam.rate_limit_counter`. Có thể đổi ngưỡng qua `RATE_LIMIT_OVERRIDES`.
 
 ## 6. Dữ liệu
 
-- **Một PostgreSQL, mỗi module một schema** (ADR-02); foreign key chỉ trong cùng schema.
+- **Một PostgreSQL, mỗi module một schema** ([ADR-02](adr/ADR-02-postgresql.md)); foreign key chỉ trong cùng schema.
 - **Migration** dùng TypeORM, `synchronize` luôn tắt; mỗi migration có `up` và `down`; migration đã merge thì không sửa lại. Hiện có 20 migration, từ
   `InitSchemas` (tuần 7) tới `OutboxTraceContext` (tuần 12); danh sách và nội dung từng cái ở
   [database-schema mục 11](database-schema.md#11-lịch-sử-migration). Assistant service dùng chung migration của backend cho
   schema `assistant`.
-- **Mỗi service một DB user** chỉ có quyền trên schema của mình: `notification_svc`, `assistant_svc` (ADR-15).
+- **Mỗi service một DB user** chỉ có quyền trên schema của mình: `notification_svc`, `assistant_svc` ([ADR-15](adr/ADR-15-service-extraction.md)).
 - **Mục hồ sơ một bảng chung** `employee.profile_item` (`data` jsonb + `sensitive_data` mã hóa, `version` từng dòng): mô tả
   từng mục (trường, kiểu, ai nhập, số dòng tối đa) nằm ở `profile-schema.ts`, mức xem ở `profile-sections.ts`. Khi thêm mục, nhóm không
   cần migration; đánh đổi là database không ràng buộc từng trường, nên nhóm bù bằng kiểm tra ở API và test.
-- **File hồ sơ** ở bucket riêng `PROFILE_STORAGE_BUCKET` (ADR-13 áp cho UC1): presigned PUT 10 phút, xác nhận kiểm dung lượng,
+- **File hồ sơ** ở bucket riêng `PROFILE_STORAGE_BUCKET` ([ADR-13](adr/ADR-13-document-storage.md) áp cho UC1): presigned PUT 10 phút, xác nhận kiểm dung lượng,
   magic number, SHA-256; ảnh đại diện cắt 512 × 512 và bỏ EXIF bằng `sharp`; khi xóa, hệ thống gắn tag `deleted=true` để lifecycle xử lý sau 30
   ngày.
 - **Trường nhạy cảm** (CCCD, tài khoản, lương) nằm ở bảng riêng `employee_sensitive`, mã hóa AES-256-GCM bằng `FieldCrypto`
-  trước khi ghi (ADR-08); audit chỉ ghi tên trường.
-- **Audit** là append-only: trigger chặn UPDATE/DELETE (ADR-09).
+  trước khi ghi ([ADR-08](adr/ADR-08-field-encryption.md)); audit chỉ ghi tên trường.
+- **Audit** là append-only: trigger chặn UPDATE/DELETE ([ADR-09](adr/ADR-09-append-only-audit.md)).
 - **Số dư phép** có ràng buộc `used + pending <= entitled` ở database, là chốt chặn cuối nếu code sai.
 - **Mô hình dữ liệu chi tiết** (sơ đồ ERD từng schema, mô tả bảng, cột, khóa, index, tham chiếu chéo schema):
   [database-schema.md](database-schema.md). Bản thiết kế ban đầu ở tuần 6 nằm ở [TV2_Thanh](../progress/tuan-06/TV2_Thanh.md#2-data-model--data-ownership).
@@ -193,7 +193,7 @@ sequenceDiagram
 | Cho phép các service tách riêng hoạt động mà không cần đọc trực tiếp database của lõi | **Event-carried state transfer**: bản thân mỗi event mang sẵn danh sách email người nhận và phạm vi tài liệu cần thiết. | `NotificationRecipients`, `document-events.ts` |
 | Đảm bảo trợ lý chính sách không làm lộ tài liệu ngoài phạm vi khi nhân viên chuyển đơn vị | **BFF tính toán phạm vi ngay tại thời điểm hỏi**, sau đó assistant service lọc trực tiếp trong câu truy vấn mà không lưu bản sao cơ cấu tổ chức của nhân viên. | `modules/assistant/`, `services/assistant/src/rag/` |
 | Chống xử lý trùng lặp khi queue giao cùng một event nhiều lần | **Consumer idempotent**: lưu lại ID các event đã xử lý (và từng nhóm người nhận đã gửi email). | `services/notification/src/handler.ts`, `worker/identity-worker.ts` |
-| Tối ưu tốc độ đọc cho dữ liệu tham chiếu ít thay đổi | **Cache-aside** lưu trong bộ nhớ (in-memory) với thời gian sống 10 phút (ADR-07). | `common/ttl-cache.ts`, Organization |
+| Tối ưu tốc độ đọc cho dữ liệu tham chiếu ít thay đổi | **Cache-aside** lưu trong bộ nhớ (in-memory) với thời gian sống 10 phút ([ADR-07](adr/ADR-07-no-redis.md)). | `common/ttl-cache.ts`, Organization |
 
 Tên event, payload, exchange/queue và cách chống trùng được mô tả ở [hợp đồng event và queue](event-contract.md).
 

@@ -10,9 +10,9 @@
 | Phiên bản | Ngày | Người viết | Nội dung cập nhật |
 |---|---|---|---|
 | 1.0 | 13/11/2026 | TV1 Duong | Phiên bản đầu tiên: mô tả 5 event nghỉ phép, cấu hình RabbitMQ (local) và SQS (staging). |
-| 1.1 | 15/11/2026 | TV1 Duong | Bổ sung mục 7: các thay đổi dự kiến theo ADR-15 (tại thời điểm đó chưa áp dụng). |
-| 1.2 | 26/11/2026 | TV1 Duong | Hoàn thành ADR-15 bước 1: bổ sung trường `mail` (danh sách người nhận) vào payload, tách notification service và queue `identity.sync`. |
-| 1.3 | 26/11/2026 | TV1 Duong | Hoàn thành ADR-15 bước 4: bổ sung `traceparent` vào bảng outbox (`trace_context`), header của RabbitMQ và attribute của SQS. |
+| 1.1 | 15/11/2026 | TV1 Duong | Bổ sung mục 7: các thay đổi dự kiến theo [ADR-15](adr/ADR-15-service-extraction.md) (tại thời điểm đó chưa áp dụng). |
+| 1.2 | 26/11/2026 | TV1 Duong | Hoàn thành [ADR-15](adr/ADR-15-service-extraction.md) bước 1: bổ sung trường `mail` (danh sách người nhận) vào payload, tách notification service và queue `identity.sync`. |
+| 1.3 | 26/11/2026 | TV1 Duong | Hoàn thành [ADR-15](adr/ADR-15-service-extraction.md) bước 4: bổ sung `traceparent` vào bảng outbox (`trace_context`), header của RabbitMQ và attribute của SQS. |
 
 ## 1. Luồng tổng quát
 
@@ -49,7 +49,7 @@ Các điểm chính:
   trạng thái thì chắc chắn có event; nếu transaction rollback thì không có event.
 - **Có thể trùng:** publisher chỉ đặt `published_at` sau khi broker xác nhận. Nếu API chết giữa "gửi xong" và "đánh dấu", lượt
   sau sẽ gửi lại event đó. Vì vậy worker phải chống trùng ([mục 5](#5-bảo-đảm-giao-nhận-và-chống-trùng)).
-- **Người nhận tính ở API** (ADR-15 bước 1, event-carried state transfer): `NotificationRecipients` trong publisher đọc quản
+- **Người nhận tính ở API** ([ADR-15](adr/ADR-15-service-extraction.md) bước 1, event-carried state transfer): `NotificationRecipients` trong publisher đọc quản
   lý trực tiếp, người duyệt thay đang hiệu lực, nhóm HR, email chủ đơn lúc đẩy event và gắn vào `payload.mail`. Notification
   service chỉ có quyền trên schema `notification`, không đọc `employee.*`, `iam.*`, `leave.*`.
 - **Giữ thứ tự:** publisher gửi theo `id` tăng dần; khi gặp lỗi, publisher dừng lượt đó và thử lại từ chính event lỗi ở lượt sau.
@@ -72,7 +72,7 @@ cùng một quyết định (bấm hai lần, retry) thì API trả kết quả 
 
 ### Event của yêu cầu cập nhật hồ sơ (UC1, từ #86)
 
-Các event dưới đây thuộc aggregate **yêu cầu cập nhật hồ sơ** (`employee.profile_change_request`). Hiện tại, chúng được ghi chung vào bảng `leave.outbox` và đi qua cùng một publisher với routing key dạng `leave.<Event>` (đây là một **nợ kỹ thuật** so với quy tắc 3 ở mục 6 và sẽ được tách sang `employee.outbox` khi triển khai tiếp ADR-15). Nội dung email chỉ là thông báo chung, tuyệt đối không chứa giá trị hồ sơ, lý do từ chối hay số tài khoản ngân hàng.
+Các event dưới đây thuộc aggregate **yêu cầu cập nhật hồ sơ** (`employee.profile_change_request`). Hiện tại, chúng được ghi chung vào bảng `leave.outbox` và đi qua cùng một publisher với routing key dạng `leave.<Event>` (đây là một **nợ kỹ thuật** so với quy tắc 3 ở mục 6 và sẽ được tách sang `employee.outbox` khi triển khai tiếp [ADR-15](adr/ADR-15-service-extraction.md)). Nội dung email chỉ là thông báo chung, tuyệt đối không chứa giá trị hồ sơ, lý do từ chối hay số tài khoản ngân hàng.
 
 | Tên Event (`type`) | Thời điểm phát sinh | API kích hoạt | Đối tượng nhận email |
 |---|---|---|---|
@@ -83,7 +83,7 @@ Các event dưới đây thuộc aggregate **yêu cầu cập nhật hồ sơ** 
 Payload (`ProfileEventPayload` trong `employee/profile-events.ts`): `requestId`, `employeeId`, `section`, `status`,
 `occurredAt`, cộng `mail` (mục 3). Event được nhận dạng bằng `isProfileEvent(type)` (backend và `services/notification/src/templates.ts`).
 
-**Event tài khoản, vai trò (UC8, ADR-17, ADR-18)**
+**Event tài khoản, vai trò (UC8, [ADR-17](adr/ADR-17-authentication.md), [ADR-18](adr/ADR-18-authorization.md))**
 
 Các event này thuộc aggregate **tài khoản** (`iam.user_account`, `aggregate_id` là id tài khoản). Chúng được ghi chung vào `leave.outbox` như event hồ sơ
 (cùng nợ kỹ thuật), nhưng dùng routing key `identity.<Event>` (từ 26/11) và đi vào queue `identity.sync` cho worker của backend
@@ -126,7 +126,7 @@ Body của message là JSON của `LeaveEventPayload` (`leave-events.ts`). Cả 
 | `actorId` | string (uuid) | Có | ID của người thực hiện hành động (chi tiết xem bảng ở mục 2). |
 | `comment` | string \| null | Có (có thể null) | Ghi chú kèm theo khi duyệt, từ chối, hủy hoặc hoàn tất; nhận giá trị `null` đối với event `LeaveRequested`. |
 | `occurredAt` | string ISO 8601 (UTC) | Có | Thời điểm phát sinh và ghi nhận event. |
-| `mail` | mảng `{ group, to }` | Có trên queue (từ 26/11) | **Không lưu trong bảng outbox** mà được publisher tự động gắn vào lúc đẩy lên queue. Trong đó `group` gồm `OWNER`, `APPROVERS`, `HR`; `to` là danh sách địa chỉ email. Mỗi người chỉ xuất hiện ở nhóm đầu tiên mà họ thuộc về; các nhóm rỗng sẽ bị loại bỏ. Trường này chỉ chứa email, không kèm tên (ADR-08). Event hồ sơ cũng có trường này, còn event tài khoản và tài liệu thì không. |
+| `mail` | mảng `{ group, to }` | Có trên queue (từ 26/11) | **Không lưu trong bảng outbox** mà được publisher tự động gắn vào lúc đẩy lên queue. Trong đó `group` gồm `OWNER`, `APPROVERS`, `HR`; `to` là danh sách địa chỉ email. Mỗi người chỉ xuất hiện ở nhóm đầu tiên mà họ thuộc về; các nhóm rỗng sẽ bị loại bỏ. Trường này chỉ chứa email, không kèm tên ([ADR-08](adr/ADR-08-field-encryption.md)). Event hồ sơ cũng có trường này, còn event tài khoản và tài liệu thì không. |
 
 Ví dụ (`LeaveApproved`):
 
@@ -156,7 +156,7 @@ Ngày 24/11/2026 là ngày lễ nên khoảng 24–25/11 chỉ trừ 1 ngày.
 | Loại event | property `type` | message attribute `type` |
 | Thời điểm tạo | property `timestamp` (giây Unix) | message attribute `createdAt` (ISO 8601) |
 | Kiểu nội dung | `contentType: application/json`, `persistent: true` | – |
-| W3C `traceparent` (ADR-15 bước 4, khi API bật tracing) | header `traceparent` | message attribute `traceparent` |
+| W3C `traceparent` ([ADR-15](adr/ADR-15-service-extraction.md) bước 4, khi API bật tracing) | header `traceparent` | message attribute `traceparent` |
 
 `traceparent` là của span `publish <type>` trên API, span này là con của request đã ghi event (cột `leave.outbox.trace_context`,
 ghi bằng `writeOutbox` trong `messaging/outbox.ts`). Consumer tạo span `process <type>` là con của nó, nên trên Jaeger một trace đi
@@ -246,7 +246,7 @@ cùng PR code, và các mục ở trên được cập nhật lại:
 |---|---|---|
 | ~~Thêm `recipientEmail`, `recipientName`~~ **Đã hoàn thành ngày 26/11** (`feat/notification-service`) dưới dạng trường `mail` (xem mục 3), chỉ chứa email và không kèm tên. | Quy tắc 1 (thêm trường) | Notification service không được phép đọc `employee.*` hay `iam.*` (chỉ dùng tài khoản `notification_svc`). |
 | Tách event tài khoản sang routing key `identity.*` và queue `identity.sync`: **đã hoàn thành ngày 26/11**. | Quy tắc 4 | Worker backend hiện chỉ đảm nhận `identity-sync` và các tác vụ định kỳ. |
-| ~~Thêm `document.outbox`~~ **Đã hoàn thành** (`feat/assistant-service`): các event `document.<Event>` được ghi vào bảng `leave.outbox` dùng chung (theo quy tắc 3). | Quy tắc 3 | Assistant service (UC6, ADR-16) tiếp nhận các event này để cập nhật chỉ mục tìm kiếm. Chi tiết tên event và payload xem tại [UC5 spec 13.2](../features/UC5-document-repository/spec.md#132-event-cho-trợ-lý-adr-15). |
+| ~~Thêm `document.outbox`~~ **Đã hoàn thành** (`feat/assistant-service`): các event `document.<Event>` được ghi vào bảng `leave.outbox` dùng chung (theo quy tắc 3). | Quy tắc 3 | Assistant service (UC6, [ADR-16](adr/ADR-16-policy-assistant.md)) tiếp nhận các event này để cập nhật chỉ mục tìm kiếm. Chi tiết tên event và payload xem tại [UC5 spec 13.2](../features/UC5-document-repository/spec.md#132-event-cho-trợ-lý-adr-15). |
 | Queue `assistant.document` bind `document.*` vào `hr.events` (môi trường local): **đã hoàn thành** (xem mục 4). Riêng SNS topic `hr-events` đứng trước các queue SQS (AWS): hiện chưa làm, API đang gửi trực tiếp vào từng queue. | Quy tắc 4 | Cơ chế fan-out cho phép một event đi đến nhiều consumer khác nhau; khi triển khai cần cập nhật đồng thời Terraform và tài liệu này. |
 | ~~Thêm `traceparent`~~ **Đã hoàn thành ngày 26/11** (`feat/tracing-otel`): bổ sung vào header RabbitMQ, message attribute SQS và cột `leave.outbox.trace_context` (xem mục 3). | Quy tắc 1 | Các consumer phiên bản cũ sẽ tự động bỏ qua các header lạ. |
 

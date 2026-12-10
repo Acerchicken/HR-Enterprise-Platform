@@ -10,7 +10,7 @@
   nhóm `hr` nhưng database không cấp thì API trả 403; API cấp, thu hồi vai trò (mỗi lỗi E10 → E14 có một ca; có audit; outbox có event).
 - **Tay, cả hai môi trường:** mọi phần chạy trên trang của IdP (đăng nhập, khóa, quên mật khẩu, MFA) được kiểm tay vì khó tự động
   hóa. Người kiểm chạy trên local và staging, rồi ghi môi trường vào biên bản.
-- **Rủi ro chính** gồm cấu hình khác nhau giữa Keycloak và Cognito (ADR-17 mục Trade-off); gắn nhầm tài khoản theo email chưa xác
+- **Rủi ro chính** gồm cấu hình khác nhau giữa Keycloak và Cognito ([ADR-17](../../architecture/adr/ADR-17-authentication.md) mục Trade-off); gắn nhầm tài khoản theo email chưa xác
   minh (T-02); tài khoản người nghỉ việc vẫn mở.
 
 ## 2. Test tự động đã có
@@ -31,7 +31,7 @@
 
 | Tiêu chí | Test tự động | Ca kiểm thử tay | Trạng thái |
 |---|---|---|---|
-| AC-8.1.1, 8.1.2 | – | Đăng nhập 4 tài khoản demo (biên bản tuần 8) | Có ở local; staging mới kiểm `1/4` tài khoản (`hr@hr.local` đăng nhập OIDC PKCE qua Cognito Managed Login v2 trên `https://d2lu1u91xvflv5.cloudfront.net` thành công 02–03/12/2026); đã tạo thêm tài khoản staging riêng cho TV2, TV4 tự quét QR |
+| AC-8.1.1, 8.1.2 | – | Đăng nhập 4 tài khoản demo (biên bản tuần 8) | Có ở local; staging đã kiểm **`3` tài khoản OIDC PKCE + TOTP** qua Cognito Managed Login v2 trên `https://d2lu1u91xvflv5.cloudfront.net`: `hr@hr.local` (02–03/12 & 07/12) và cặp tài khoản đo tải `tv3.mgr@hr.local`, `tv3.emp@hr.local` (07/12/2026); đã tạo thêm tài khoản staging riêng cho TV2 (`tv2.thanh@hr.local`, `tv2.fin@hr.local`) và TV4 (`tv4.duy@hr.local`) tự quét QR |
 | AC-8.1.3, 8.1.4 | – | Ca bảo mật khóa sau 5 lần sai | Chưa |
 | AC-8.1.5 | – | Biên bản tuần 8, dòng 10 | Có ở local |
 | AC-8.1.6 | – (web chưa có bộ test unit) | Để yên 30 phút (đặt `VITE_IDLE_TIMEOUT_MINUTES=2` để thử nhanh); mở hai tab, bấm "Tiếp tục" ở một tab | Có ở local (chạy tay 18/11, một tab) |

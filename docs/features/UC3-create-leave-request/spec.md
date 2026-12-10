@@ -5,8 +5,8 @@
 | Mục tiêu kinh doanh | MT-2 (duyệt đơn nghỉ dưới 1 ngày làm việc) |
 | Tác nhân chính | Nhân viên (chủ đơn) |
 | Tác nhân phụ, hệ thống ngoài | Quản lý trực tiếp (nhận email); HR, quản lý trực tiếp (tạo đơn hộ, BR-12); queue và dịch vụ email |
-| Yêu cầu (SRS) | FR-3.1 → FR-3.7 |
-| Quy tắc | [BR-01 → BR-04, BR-07 → BR-08, BR-11 → BR-19](../../business/leave-rules.md), [loại phép, ngày lễ](../../business/leave-types-holidays.md), ADR-03 |
+| Yêu cầu ([SRS mục 4.3](../../requirements/SRS.md#43-uc3--tạo-đơn-nghỉ-fr-3x)) | FR-3.1 → FR-3.7 |
+| Quy tắc | [BR-01 → BR-04, BR-07 → BR-08, BR-11 → BR-19](../../business/leave-rules.md), [loại phép, ngày lễ](../../business/leave-types-holidays.md), [ADR-03](../../architecture/adr/ADR-03-sync-workflow-async-notification.md) |
 | Mức ưu tiên | M (FR-3.7 là S) |
 | Trạng thái | Đã có toàn bộ FR-3.1 → FR-3.8 (`feat/leave-uc3-uc4`, 21/11/2026) |
 | Phiên bản | 1.1 – 18/11/2026 (sơ đồ luồng `flows/`, hợp đồng API mục 9.3, thiết kế 13.2 → 13.6, kiểm chéo với UC1, UC2, UC8 mục 14). 1.0 – 13/11/2026 |
@@ -35,7 +35,7 @@ qua email. Khi gửi lại do mạng lỗi, hệ thống không tạo đơn th�
       tháng làm việc thực tế và quy tắc tháng lẻ ở BR-01. Số dư được lưu 2 chữ số thập phân và không làm tròn giảm; hệ thống cấp
       số dư từ `hireDate` (UC1). Phép năm chưa dùng được chuyển sang năm sau, dùng tới hết 31/12 năm sau (BR-01, 13.2).
     - Nghỉ theo sự kiện (`MARRIAGE`, `CHILD_MARRIAGE`, `BEREAVEMENT`, `MATERNITY`, `PATERNITY`): số ngày được cấp theo từng sự kiện và
-      giới hạn trong danh mục loại phép, không trừ vào số dư phép năm.
+      giới hạn trong danh mục loại phép (tổng các đơn của cùng sự kiện), không trừ vào số dư phép năm.
     - `SICK`: hạn mức do HR nhập/cập nhật từ dữ liệu BHXH và nhóm điều kiện lao động đã xác minh, không suy từ `hireDate`.
       HR kiểm giấy chứng nhận khi hoàn tất (UC4, BR-18).
   - Hệ thống đã có danh sách ngày lễ của năm.
@@ -198,8 +198,8 @@ Ngoại lệ chung của mọi API không lặp lại ở đây ([error-codes.md
 | E9 | Tài khoản chưa gắn hồ sơ | 403 `FORBIDDEN` |
 | E10 | Dùng lại `Idempotency-Key` cũ cho đơn khác (loại phép, ngày hoặc buổi khác) | 409 `CONFLICT` |
 | E11 | Chủ đơn tự hủy `SUBMITTED`/`PENDING_HR` từ ngày bắt đầu nghỉ trở đi | 409 `CONFLICT`; HR xử lý sau khi xác minh thực tế nghỉ (BR-07) |
-| E12 | Loại phép theo sự kiện mà thiếu `eventDate`, loại khác mà có `eventDate`; số ngày vượt mức của sự kiện (AC-3.1.4) | 400 `BAD_REQUEST` kèm `fields` |
-| E13 | Đã có đơn cùng loại phép, cùng `eventDate` chưa bị từ chối, chưa bị hủy (AC-3.2.6) | 409 `CONFLICT` |
+| E12 | Loại phép theo sự kiện mà thiếu `eventDate`, loại khác mà có `eventDate`; số ngày của đơn, hoặc tổng với các đơn còn hiệu lực cùng loại và cùng `eventDate`, vượt mức của sự kiện (AC-3.1.4, AC-3.2.6) | 400 `BAD_REQUEST` kèm `fields` |
+| E13 | Thai sản: đã có đơn cùng `eventDate` chưa bị từ chối, chưa bị hủy (AC-3.2.6) | 409 `CONFLICT` |
 | E14 | Gửi đề nghị hủy khi đơn không `APPROVED`, đã có đề nghị hoặc đã tới `startDate` | 409 `CONFLICT` |
 
 ### 6.1 Ngoại lệ bổ sung (rà 24/11/2026)
@@ -348,7 +348,7 @@ lần 2 (mục 15). Unit test: `leave-rules.spec.ts`, `leave-state-machine.spec.
 | Tự hủy trước `startDate`, đề nghị hủy đơn đã duyệt (BR-07, BR-08) | Đã có | HR điều chỉnh đơn đã bắt đầu: ngoài MVP (13.5) |
 | Email chung, ẩn lý do nghỉ ốm (BR-14, BR-15) | Đã có | – |
 | Nghỉ việc hủy đơn (AC-3.1.7), lịch lễ thay đổi (AC-3.4.3), 403 khi chưa gắn hồ sơ (E9) | Đã có | – |
-| Lưu trữ 5 năm, legal hold (BR-13) | Chưa có | Thiết kế sau MVP; ghi trong SRS mục 8 |
+| Lưu trữ 5 năm, legal hold (BR-13) | Chưa có | Thiết kế sau MVP; ghi trong [SRS mục 8](../../requirements/SRS.md#8-vấn-đề-còn-mở) |
 | Bản vẽ `uc3-balances.png` chưa có cột "Chuyển từ năm trước" | Giao diện đã có cột | Vẽ lại khi rảnh |
 | Ngoại lệ bổ sung mục 6.1 (E15 → E21) | Rà 24/11/2026, TV2 chốt E16 ngày 25/11 | E16 đã có (nhánh `fix/exceptions-chua-dat`); thời lượng >1 năm không bị chặn toàn cục; cần kiểm: E18, E19, E20. TV4 viết test cho cả bảng |
 
@@ -372,7 +372,7 @@ lần 2 (mục 15). Unit test: `leave-rules.spec.ts`, `leave-state-machine.spec.
 ### 13.2 Cấp và tính phép năm (BR-01, AC-3.1.3, AC-3.1.5, AC-3.1.7)
 
 > Thiết kế 18/11/2026, theo các quy tắc PR #96 đã chốt. (a), (b), (c) Duong **chốt 21/11** (không chờ TV2):
-> (a) tháng lẻ tính theo **lịch làm việc** từ `hireDate` hoặc ngày nghỉ việc, không theo chấm công (ADR-05), trừ các ngày
+> (a) tháng lẻ tính theo **lịch làm việc** từ `hireDate` hoặc ngày nghỉ việc, không theo chấm công ([ADR-05](../../architecture/adr/ADR-05-mvp-scope.md)), trừ các ngày
 > nghỉ không lương (`UNPAID`) đã duyệt trong tháng đó vì BR-01 chỉ đếm ngày làm việc và ngày nghỉ hưởng lương;
 > (b) đủ mốc 5 năm trong năm nào thì **cả năm đó** được cộng; (c) phép năm chưa dùng **được chuyển** sang năm sau, dùng tới
 > hết năm sau (mục "Chuyển phép" bên dưới).
@@ -410,7 +410,7 @@ không phải 1,08).
 
 Nếu khi tính lại, `entitled` mới nhỏ hơn `used + pending` (người nghỉ việc đã dùng quá số được hưởng) thì hệ thống đặt `entitled = used + pending`
 để giữ CHECK của bảng, ghi audit `LEAVE_BALANCE_OVERDRAWN` kèm số tính được, và HR xử lý ngoài hệ thống (lương nằm ngoài
-phạm vi, ADR-05).
+phạm vi, [ADR-05](../../architecture/adr/ADR-05-mvp-scope.md)).
 
 **Chuyển phép** (BR-01, AC-3.1.8, chốt 21/11/2026). Quy tắc này chỉ áp dụng cho loại `ANNUAL`. Mỗi dòng số dư có thêm `carried_in` là số ngày
 chuyển từ năm trước; đơn trừ phần chuyển sang trước:
@@ -435,7 +435,7 @@ trên: giữ CHECK bằng cách không giảm dưới `used + pending − entitl
 |---|---|---|---|
 | `ACCRUED` | `ANNUAL` | Có, tính theo 13.2 | Số ngày từng năm ≤ số dư khả dụng năm đó |
 | `YEARLY` | `SICK` (mặc định 30, HR sửa theo hồ sơ BHXH, BR-18), `UNPAID` (30, chính sách công ty) | Có, `entitled` do HR đặt hoặc mặc định | Như trên |
-| `PER_EVENT` | `MARRIAGE` 3, `CHILD_MARRIAGE` 1, `BEREAVEMENT` 3, `PATERNITY` 14, `MATERNITY` 6 tháng | Không | Có `eventDate`; số ngày ≤ `max_days_per_event` (thai sản: `endDate` ≤ `startDate` + 6 tháng − 1 ngày, sinh đôi HR kiểm giấy tờ ở bước HR duyệt); không trùng (nhân viên, loại phép, `eventDate`) với đơn chưa bị từ chối, chưa bị hủy |
+| `PER_EVENT` | `MARRIAGE` 3, `CHILD_MARRIAGE` 1, `BEREAVEMENT` 3, `PATERNITY` 14, `MATERNITY` 6 tháng | Không | Có `eventDate`; số ngày ≤ `max_days_per_event` (thai sản: `endDate` ≤ `startDate` + 6 tháng − 1 ngày, sinh đôi HR kiểm giấy tờ ở bước HR duyệt); tổng số ngày các đơn chưa bị từ chối, chưa bị hủy cùng (nhân viên, loại phép, `eventDate`) ≤ `max_days_per_event`, kiểm trong transaction dưới khóa advisory theo chủ đơn (sửa 8/12/2026); thai sản mỗi `eventDate` một đơn |
 
 Dòng `SICK` có mặc định 30 ngày (mức thấp nhất của điều kiện bình thường) có `source = DEFAULT`. Giao diện ghi "Mặc định, HR chưa
 xác minh hồ sơ BHXH"; Khi HR sửa, nguồn chuyển thành `MANUAL`. Giá trị mặc định không suy ra từ `hireDate` (BR-18). `PATERNITY` lấy mức cao nhất (14);
@@ -468,7 +468,7 @@ Mỗi nhánh code thêm migration của phần mình (không sửa migration cũ
 | `leave.leave_type` | `quota_kind varchar(10) NOT NULL` (CHECK `ACCRUED`, `YEARLY`, `PER_EVENT`); `max_days_per_event numeric(5,1) NULL`; `max_months_per_event smallint NULL`; `requires_event_date boolean`, `requires_document boolean`; `hr_approval`, `hr_approval_min_days` (UC4 13.3). Seed thêm `CHILD_MARRIAGE`, `BEREAVEMENT`, `MATERNITY`, `PATERNITY` | `feat/leave-balance-rules` (cột HR duyệt ở `feat/leave-hr-approval`) |
 | `leave.leave_balance` | `entitled`, `used`, `pending` đổi sang `numeric(5,2)`; thêm `base_days numeric(5,2) NULL`, `source varchar(8) NOT NULL DEFAULT 'AUTO'` (CHECK `AUTO`, `DEFAULT`, `MANUAL`), `note varchar(200)`, `carried_in numeric(5,2) NOT NULL DEFAULT 0` (CHECK `>= 0`; CHECK số dư thành `used + pending <= entitled + carried_in`), `version int NOT NULL DEFAULT 1`, `updated_by uuid`, `updated_at timestamptz`. Xóa các dòng của loại `PER_EVENT` mà `used = 0 AND pending = 0` | `feat/leave-balance-rules` |
 | `leave.leave_request_allocation` (mới) | `request_id uuid FK`, `year smallint`, `days numeric(5,1) CHECK > 0`, PK `(request_id, year)`. Migration điền một dòng cho mỗi đơn cũ của loại có số dư | `feat/leave-balance-rules` |
-| `leave.leave_request` | `event_date date NULL`, unique index có điều kiện `ux_leave_request_event (employee_id, leave_type_id, event_date) WHERE event_date IS NOT NULL AND status IN ('SUBMITTED','PENDING_HR','APPROVED','COMPLETED')` | `feat/leave-balance-rules` |
+| `leave.leave_request` | `event_date date NULL`, index `ix_leave_request_event (employee_id, leave_type_id, event_date) WHERE event_date IS NOT NULL` (migration `LeaveEventCumulative` 8/12/2026 thay unique index `ux_leave_request_event` cũ để cho nhiều đơn mỗi sự kiện) | `feat/leave-balance-rules` |
 | | `created_by uuid` (13.1) | `feat/leave-delegation` |
 | | `requires_hr_approval boolean NOT NULL DEFAULT false`, CHECK `status` thêm `PENDING_HR`, `stage_entered_at timestamptz NOT NULL DEFAULT now()` | `feat/leave-hr-approval` |
 | | `cancel_requested_at timestamptz NULL`, `cancel_requested_by uuid NULL` | `feat/leave-cancel-rules` |
@@ -509,8 +509,8 @@ Phần này được rà sau khi UC1, UC2 đã code xong (#80 → #90, #106 → 
 | Trạng thái `ON_LEAVE` (UC1) | HR đổi tay; "Ngày nghỉ dài" của UC1 đọc đơn ≥ 14 ngày đã duyệt, hoàn tất | Duyệt đơn thai sản không tự đổi `ON_LEAVE` trong MVP. Mục "Ngày nghỉ dài" vẫn chỉ đọc đơn `APPROVED`, `COMPLETED` |
 | Ngày làm việc của UC1 (hạn 2 ngày, AC-1.9.13) | `workdaysBetween` chỉ bỏ T7, CN, tính theo ngày UTC, không bỏ ngày lễ | Gom thành một dịch vụ lịch dùng chung (`common/calendar`) đọc `leave.holiday`, múi giờ Asia/Ho_Chi_Minh; UC1, UC3 (BR-03), UC4 (nhắc đơn, hoàn tất) cùng dùng (nhánh 7) |
 | Event hồ sơ ghi chung `leave.outbox` (UC1 spec 12); `EmployeeTerminated` của UC8 (#115) | Nợ kỹ thuật; `EmployeeTerminated` mang `accountId`, chỉ phát khi có tài khoản | Leave không nghe `EmployeeTerminated`; job của Leave quét hồ sơ `TERMINATED` (13.2, kiểm chéo lần 2 ngày 21/11) |
-| Đăng nhập (UC8, ADR-17) | UC8 làm trước UC3, UC4 | API nghỉ phép cần `employeeId` lấy từ tài khoản: tài khoản chưa gắn hồ sơ trả 403 (E9, code đang trả 404); hồ sơ `TERMINATED` trả 403 (UC1 AC-1.7.2) |
-| Phân quyền (ADR-18) | Điều kiện duyệt nằm rải trong `LeaveService` | Gom về `leave-access.ts` ở nhánh 3; thêm các dòng mới vào [ma trận phân quyền](../../security/access-control-matrix.md) |
+| Đăng nhập (UC8, [ADR-17](../../architecture/adr/ADR-17-authentication.md)) | UC8 làm trước UC3, UC4 | API nghỉ phép cần `employeeId` lấy từ tài khoản: tài khoản chưa gắn hồ sơ trả 403 (E9, code đang trả 404); hồ sơ `TERMINATED` trả 403 (UC1 AC-1.7.2) |
+| Phân quyền ([ADR-18](../../architecture/adr/ADR-18-authorization.md)) | Điều kiện duyệt nằm rải trong `LeaveService` | Gom về `leave-access.ts` ở nhánh 3; thêm các dòng mới vào [ma trận phân quyền](../../security/access-control-matrix.md) |
 | Trang "Việc cần duyệt" (UC1 `/approvals`) | Mỗi loại một tab | Đề nghị hủy hiện trong tab "Đơn nghỉ" cùng đơn chờ duyệt, có nhãn "Đề nghị hủy", không thêm tab |
 
 ## 15. Kiểm chéo lần 2 trước khi code (21/11/2026)
@@ -529,7 +529,7 @@ Phần này được rà lại sau khi UC8 đã merge (#111 → #116) và quy t�
 | Sơ đồ trạng thái UC4 có "HR hủy đơn chờ từ `startDate`"; 13.5 ghi HR điều chỉnh từng phần nằm ngoài MVP | Bỏ hai cạnh đó; thêm cạnh hệ thống hủy khi nghỉ việc (AC-3.1.7) |
 | Từ chối đơn: UC4 mục 8 cho ghi chú tùy chọn; giao diện chung AC-0.6.3, UC1 FR-1.9, AC-4.8.4 bắt buộc lý do; E12 dùng mã `VALIDATION_ERROR` không có trong [error-codes.md](../../development/error-codes.md) | Từ chối, bác đề nghị hủy bắt buộc lý do (400 `BAD_REQUEST`), sửa AC-4.2.2 |
 
-Các điểm không lệch gồm: vai trò `MANAGER` suy từ cấp dưới trực tiếp (ADR-10, UC8 #112) khớp quyền duyệt; nghỉ việc chặn khi còn cấp dưới
+Các điểm không lệch gồm: vai trò `MANAGER` suy từ cấp dưới trực tiếp ([ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md), UC8 #112) khớp quyền duyệt; nghỉ việc chặn khi còn cấp dưới
 (UC1) nên không có đơn chờ mồ côi; hồ sơ `TERMINATED` đã bị chặn đăng nhập ở `IdentityService` (403); `vnToday()` của UC2 dùng
 lại cho mốc "hôm nay" theo giờ Việt Nam; thâm niên dùng `seniority()` của UC1.
 

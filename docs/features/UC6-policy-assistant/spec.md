@@ -4,12 +4,12 @@
 |---|---|
 | Mục tiêu kinh doanh | MT-4 (giảm câu hỏi phải gửi HR) |
 | Tác nhân chính | Nhân viên (mọi vai trò có hồ sơ đang làm việc) |
-| Tác nhân phụ, hệ thống ngoài | Nhà cung cấp LLM do ADMIN chọn: Claude, Google Gemini, DeepSeek (sinh câu trả lời); assistant service nhận event tài liệu của UC5 (ADR-15); object storage (đọc file để trích văn bản) |
-| Yêu cầu (SRS) | FR-6.3, FR-6.4 |
+| Tác nhân phụ, hệ thống ngoài | Nhà cung cấp LLM do ADMIN chọn: Claude, Google Gemini, DeepSeek (sinh câu trả lời); assistant service nhận event tài liệu của UC5 ([ADR-15](../../architecture/adr/ADR-15-service-extraction.md)); object storage (đọc file để trích văn bản) |
+| Yêu cầu ([SRS mục 4.6](../../requirements/SRS.md#46-uc6--trợ-lý-chính-sách-fr-6x)) | FR-6.3, FR-6.4 |
 | Quy tắc | [DR-02, DR-06, DR-08](../../business/document-rules.md), [ADR-13](../../architecture/adr/ADR-13-document-storage.md), [ADR-15](../../architecture/adr/ADR-15-service-extraction.md), [ADR-16](../../architecture/adr/ADR-16-policy-assistant.md), [ADR-18](../../architecture/adr/ADR-18-authorization.md) |
 | Mức ưu tiên | S |
 | Trạng thái | Chưa có; kế hoạch tuần 12 |
-| Phiên bản | 2.1 – 23/11/2026 (2.1: ADMIN chọn nhà cung cấp, model, API key trong ứng dụng, FR-6.4, luồng 4.2. 2.0: thu gọn còn trợ lý hỏi đáp, cách làm theo ADR-16) |
+| Phiên bản | 2.1 – 23/11/2026 (2.1: ADMIN chọn nhà cung cấp, model, API key trong ứng dụng, FR-6.4, luồng 4.2. 2.0: thu gọn còn trợ lý hỏi đáp, cách làm theo [ADR-16](../../architecture/adr/ADR-16-policy-assistant.md)) |
 
 ## 1. Mô tả ngắn
 
@@ -65,9 +65,9 @@ sequenceDiagram
 | Bước | Tác nhân | Hệ thống |
 |---|---|---|
 | 1 | Gõ câu hỏi, ví dụ "nghỉ cưới được mấy ngày", bấm gửi | Kiểm 1–500 ký tự; kiểm giới hạn 10 câu/phút, 100 câu/ngày |
-| 2 | | API tính phạm vi của người hỏi ở thời điểm hỏi: đơn vị hiện tại và mọi đơn vị cha (ADR-14), vai trò (ADR-18). Không có hồ sơ đang làm việc thì đi A1 ngay, không gọi assistant service (DR-02: không xem được cả tài liệu toàn công ty) |
-| 3 | | Assistant service lấy đoạn văn bản theo full-text và theo vector, **chỉ trong tài liệu khớp phạm vi**, gộp thứ hạng, lấy tối đa 6 đoạn (ADR-16) |
-| 4 | | Đọc cấu hình đang dùng, gửi câu hỏi và các đoạn qua adapter của nhà cung cấp đó, timeout 10 giây. Mỗi đoạn kèm tài liệu, phiên bản, mục để trích dẫn (ADR-16 mục 6) |
+| 2 | | API tính phạm vi của người hỏi ở thời điểm hỏi: đơn vị hiện tại và mọi đơn vị cha ([ADR-14](../../architecture/adr/ADR-14-org-unit-types.md)), vai trò ([ADR-18](../../architecture/adr/ADR-18-authorization.md)). Không có hồ sơ đang làm việc thì đi A1 ngay, không gọi assistant service (DR-02: không xem được cả tài liệu toàn công ty) |
+| 3 | | Assistant service lấy đoạn văn bản theo full-text và theo vector, **chỉ trong tài liệu khớp phạm vi**, gộp thứ hạng, lấy tối đa 6 đoạn ([ADR-16](../../architecture/adr/ADR-16-policy-assistant.md)) |
+| 4 | | Đọc cấu hình đang dùng, gửi câu hỏi và các đoạn qua adapter của nhà cung cấp đó, timeout 10 giây. Mỗi đoạn kèm tài liệu, phiên bản, mục để trích dẫn ([ADR-16](../../architecture/adr/ADR-16-policy-assistant.md) mục 6) |
 | 5 | Đọc câu trả lời, bấm trích dẫn để mở tài liệu gốc | Trả câu trả lời; mỗi ý có số trích dẫn dẫn về tài liệu, phiên bản (`/documents/{id}`) |
 
 **Giao diện và sơ đồ luồng**
@@ -116,7 +116,7 @@ Người đọc có thể chạy từng bước ở [f3](flows/flows.html#f3) (m
 - **A3 (4.1 bước 4), câu hỏi về trường hợp riêng của một người** (lương, kỷ luật, sức khỏe của ai đó): trợ lý trả lời theo quy định
   chung nếu có và gợi ý hỏi HR cho trường hợp cụ thể.
 - **A4, hỏi tiếp:** mỗi câu hỏi độc lập; hệ thống không gửi câu hỏi trước cho LLM. Giao diện giữ các câu đã hỏi trong trang đang mở.
-- **A5 (4.1 bước 4), nhà cung cấp không trả trích dẫn hợp lệ** (trích dẫn qua prompt, ADR-16 mục 6): hệ thống coi như không trả lời
+- **A5 (4.1 bước 4), nhà cung cấp không trả trích dẫn hợp lệ** (trích dẫn qua prompt, [ADR-16](../../architecture/adr/ADR-16-policy-assistant.md) mục 6): hệ thống coi như không trả lời
   được và đi nhánh A2.
 - **A6 (4.2 bước 4), đổi sang nhà cung cấp khác mà không nhập khóa mới:** API trả 400 `fields.apiKey`. Nếu chỉ đổi model thì hệ thống giữ khóa cũ.
 
@@ -218,7 +218,7 @@ Hai API hỏi đáp đã được chốt trong `feat/policy-assistant` ([openapi
 | `POST /admin/assistant-config/test` | ADMIN | `{ provider, model, apiKey? }` | `{ ok, latencyMs, error? }`: lỗi của nhà cung cấp (khóa sai, model không tồn tại, hết hạn mức, quá thời gian) nằm trong `error`, HTTP vẫn 200 | 400, 401, 403 |
 
 API cấu hình nằm ở API (BFF, kiểm vai trò ADMIN, ghi audit), chuyển tiếp sang endpoint nội bộ `/internal/config` của assistant
-service; chỉ assistant service giữ và giải mã khóa (ADR-16 mục 7).
+service; chỉ assistant service giữ và giải mã khóa ([ADR-16](../../architecture/adr/ADR-16-policy-assistant.md) mục 7).
 
 ### 9.3 Sơ đồ luồng
 
@@ -316,7 +316,7 @@ phạm vi → gửi LLM với đoạn đã bọc (**G3**) → kiểm trích dẫ
 ### 13.4 Cấu hình nhà cung cấp và cách thêm nhà cung cấp mới
 
 - Bảng `assistant.llm_config` (một dòng đang dùng): `provider`, `model`, `base_url`, `api_key_ciphertext`, `api_key_last4`,
-  `enabled`, `version`, `updated_by`, `updated_at`. Khóa được mã hóa AES-256-GCM bằng `ASSISTANT_CONFIG_KEY` (ADR-16 mục 7).
+  `enabled`, `version`, `updated_by`, `updated_at`. Khóa được mã hóa AES-256-GCM bằng `ASSISTANT_CONFIG_KEY` ([ADR-16](../../architecture/adr/ADR-16-policy-assistant.md) mục 7).
 - Audit (module audit của API, [UC7 spec mục 2](../UC7-audit-log/spec.md)): `entityType` `assistant_config`, hành động
   `ASSISTANT_CONFIG_UPDATE` (nhà cung cấp, model cũ và mới, 4 ký tự cuối của khóa, bật, tắt), `ASSISTANT_CONFIG_TEST` (nhà
   cung cấp, model, kết quả, độ trễ). Audit không chứa khóa.
@@ -332,7 +332,9 @@ phạm vi → gửi LLM với đoạn đã bọc (**G3**) → kiểm trích dẫ
   mã hóa, lưu và giải mã ở mỗi câu hỏi. Nếu mất `ASSISTANT_CONFIG_KEY` thì hệ thống coi như chưa cấu hình (log `LLM_CONFIG_DECRYPT_FAILED`).
 - Registry nhà cung cấp trong `services/assistant/src/llm/providers.ts`: mỗi mục có `id`, tên hiển thị, adapter, `baseUrl` mặc
   định (nếu có), nước nhận dữ liệu. Ba mục đầu: `anthropic` (adapter Claude), `google` (adapter Gemini), `deepseek` (adapter
-  `openai-compatible`, `baseUrl` của DeepSeek).
+  `openai-compatible`, `baseUrl` của DeepSeek). Mục `deepseek` gửi thêm `thinking: { type: "disabled" }` (tham số `extraBody` của
+  adapter) vì DeepSeek V4 bật chế độ suy luận mặc định: câu trả lời chậm hơn, `temperature` bị bỏ qua và phần suy luận có thể dùng hết
+  `max_tokens`, làm câu trả lời rỗng. Model khuyên dùng khi demo: `deepseek-flash` (rẻ, nhanh; 9/12).
 - Để thêm nhà cung cấp tương thích OpenAI (OpenAI, Groq, Ollama…), chỉ cần thêm một mục registry. Với nhà cung cấp có API riêng, người làm viết một
   file adapter cài `LlmProvider` (`answer`, `testConnection`, `listModels`) rồi thêm mục registry. Không cần sửa API, giao diện,
   truy hồi; giao diện lấy danh sách nhà cung cấp từ `GET /admin/assistant-config`.
