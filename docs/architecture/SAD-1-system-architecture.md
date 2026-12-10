@@ -318,6 +318,31 @@ Cùng kiến trúc đó, vẽ theo bố cục mạng AWS (Region, VPC, AZ, subne
 
 ![Sơ đồ cloud staging trên AWS: CloudFront, ALB, ECS Fargate, RDS trong VPC 2 AZ](images/cloud-staging-aws.svg)
 
+**Chú thích các dịch vụ trên sơ đồ**
+
+| Dịch vụ AWS | Dùng để làm gì |
+| --- | --- |
+| CloudFront | Một domain HTTPS duy nhất cho cả web và API: đường dẫn mặc định trả web tĩnh từ S3, `/api/*` chuyển tới ALB, nhờ vậy không cần CORS và không lỗi mixed content. |
+| S3 – web tĩnh | Chứa bản build Vite của frontend, pipeline deploy tải lên sau mỗi lần merge vào `dev`. |
+| Cognito User Pool | Nhà cung cấp danh tính ở staging: đăng nhập OIDC + PKCE, bắt buộc MFA TOTP; worker gọi API quản trị để mời tài khoản mới, khóa tài khoản và thu hồi phiên khi nhân viên nghỉ việc (UC8). |
+| ECR | Lưu 3 image container (API/worker, notification, assistant) mà ECS kéo về khi chạy task. |
+| VPC, subnet, Internet gateway | Mạng riêng 10.0.0.0/16 trải 2 AZ: public subnet cho ALB và NAT, private subnet cho các task ECS và RDS (không nhận kết nối trực tiếp từ Internet). |
+| NAT instance (EC2 t4g.nano) | Cho các task trong private subnet đi ra Internet (gọi API dịch vụ AWS, LLM API); dùng instance nhỏ thay NAT Gateway để giảm chi phí. |
+| Application Load Balancer | Nhận request `/api/*` từ CloudFront (chỉ CloudFront được gọi vào) và chia tải cho các task API ở cả 2 AZ. |
+| ECS Fargate | Chạy 4 service dạng container không cần quản lý máy chủ: API (1–5 task, tự co giãn theo CPU), worker, notification, assistant (bật khi demo); mỗi task kèm sidecar ADOT để gửi trace. |
+| Cloud Map | Đặt tên DNS nội bộ cho service assistant để API gọi tới khi người dùng hỏi trợ lý chính sách. |
+| RDS PostgreSQL 16 + pgvector | Cơ sở dữ liệu chính (hồ sơ, đơn nghỉ phép, tài liệu, audit log, outbox) và lưu vector embedding cho trợ lý; Single-AZ, bắt buộc TLS. |
+| SQS (+ DLQ) | Hàng đợi event giữa các service: queue notification (gửi email), identity (đồng bộ tài khoản Cognito), assistant (event `document.*` để lập chỉ mục tài liệu, giữ 14 ngày khi assistant đang tắt); message lỗi nhiều lần chuyển sang DLQ để xử lý sau. |
+| Amazon SES | Gửi email thông báo (đơn nghỉ phép, lời mời tài khoản); đang ở chế độ sandbox nên chỉ gửi tới địa chỉ đã xác minh. |
+| S3 – tài liệu | Kho tài liệu nội bộ (UC5), mã hóa SSE-KMS; API phát URL để tải lên, assistant đọc file để lập chỉ mục. |
+| S3 – file hồ sơ | File đính kèm hồ sơ nhân viên (UC1) ở bucket riêng, mã hóa SSE-KMS, chỉ tải xuống qua API sau khi kiểm quyền. |
+| Secrets Manager | Giữ mật khẩu database và bí mật của ứng dụng (khóa `FIELD_ENCRYPTION_KEY` cho `FieldCrypto`), ECS nạp vào task khi khởi động. |
+| KMS | Một khóa mã hóa dùng chung cho S3 (SSE-KMS), Secrets Manager và các queue SQS. |
+| CloudWatch | Lưu log của các service (giữ 14 ngày), dashboard SLI (5xx, độ trễ, độ dài queue, DLQ, RDS, ECS, outbox) và alarm. |
+| X-Ray | Theo dõi trace phân tán của request qua các service (lấy mẫu 10%), dữ liệu do sidecar ADOT gửi lên. |
+| SNS | Chuyển alarm của CloudWatch thành email cảnh báo cho nhóm (người nhận phải xác nhận đăng ký trước). |
+| AWS Budgets | Cảnh báo chi phí ở các mốc 25, 40 và 50 USD/tháng để giữ dưới trần ngân sách (NFR-7.1). |
+
 VPC không có VPC endpoint, nên mọi lời gọi từ task ra dịch vụ AWS (SQS, SES, S3, Secrets Manager, KMS, CloudWatch, X-Ray, ECR) và ra LLM API đều đi qua NAT instance rồi Internet gateway.
 
 Ảnh được sinh bằng [images/gen_cloud_staging_aws.py](images/gen_cloud_staging_aws.py) từ bộ icon AWS của thư viện `diagrams`; sửa sơ đồ thì sửa script rồi chạy lại.
