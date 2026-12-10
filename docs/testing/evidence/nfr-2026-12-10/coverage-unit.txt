@@ -1,0 +1,26 @@
+All files                         |   32.97 |    22.99 |   16.73 |   34.67 |                                    
+Test Suites: 36 passed, 36 total
+Tests:       208 passed, 208 total
+{
+ "measuredAt": "2026-12-10",
+ "commit": "5dcac89",
+ "scope": "unit test (npx jest --coverage), không tính e2e; loại *.spec.ts, *.module.ts, dto/",
+ "total_lines": {
+  "total": 2532,
+  "covered": 878,
+  "skipped": 0,
+  "pct": 34.67
+ },
+ "byFolder": {
+  "modules/employee": {
+   "covered": 422,
+   "total": 1469,
+   "pct": "28.73"
+  },
+  "modules/leave": {
+   "covered": 456,
+   "total": 1063,
+   "pct": "42.90"
+  }
+ }
+}

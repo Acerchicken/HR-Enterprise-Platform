@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Dự án | HRHelper – HR Enterprise Platform – môn Cloud Application Development |
-| Phiên bản tài liệu | 2.1 |
+| Phiên bản tài liệu | 2.2 |
 | Ngày | 26/11/2026 (tuần 12) |
 | Người soạn | TV1 (Dương), tách từ BRD 1.0 |
 | Người review | TV2 (Thanh) nghiệp vụ, TV4 (Duy) khả năng kiểm thử |
@@ -15,6 +15,7 @@
 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
+| 2.2 | 10/12/2026 | Cập nhật cột trạng thái NFR theo số đo staging 07/12 (PR #180, #181, #187) và đo bổ sung local, CloudFront 10/12 ([Báo cáo đo NFR](../testing/nfr-measurement-report.md)): NFR-1.1 → 1.5, 2.1, 2.2, 3.1 → 3.4, 4.1 → 4.3, 5.2 → 5.5, 5.15, 5.22, 8.2, 9.3, 9.5 |
 | 2.1 | 26/11/2026 | Rà lại trạng thái FR sau #150/#151: cập nhật phần Cognito và file hồ sơ đang chờ apply; thống nhất FR-8.7 và tổng hợp thành 49 đã có, 8 một phần, 0 kế hoạch; sửa MT-2 theo 32 ca kiểm thử. |
 | 2.0 | 26/11/2026 | Đối chiếu trạng thái FR với code đã merge vào `dev`: UC2 #107, UC3/UC4 #120, UC5 #126/#140, UC6 #130/#131/#133; cập nhật tổng số FR và phạm vi MT-1. |
 | 1.9 | 26/11/2026 | Thêm FR-5.4 (nhân viên tìm tài liệu theo từ khóa) sau khi đối chiếu với use case "Employee self-service search" của đề bài |
@@ -343,19 +344,19 @@ khi instance vừa khởi động.
 
 | Mã | Yêu cầu | Ngưỡng | Kiểm chứng | Trạng thái |
 |---|---|---|---|---|
-| NFR-1.1 | Thời gian phản hồi API đọc (hồ sơ, danh bạ, số dư, danh sách đơn) | p95 < 300 ms, p99 < 1 s | Load test tuần 11 | Kế hoạch tuần 11 |
-| NFR-1.2 | Thời gian phản hồi API ghi (tạo, duyệt, hủy đơn; sửa hồ sơ) | p95 < 500 ms, p99 < 1,5 s | Load test tuần 11 | Kế hoạch tuần 11 |
-| NFR-1.3 | Tìm đồng nghiệp; trợ lý chính sách | Tìm đồng nghiệp p95 < 1 s với 2.000 nhân viên; trợ lý p95 ≤ 6 s với 500 tài liệu khi LLM bình thường | Load test tuần 11; bộ đánh giá trợ lý tuần 13 | Kế hoạch tuần 11, 13 |
-| NFR-1.4 | Email thông báo tới hộp thư sau khi đơn đổi trạng thái | p95 < 1 phút | Đo thời gian giữa audit và email trong load test | Một phần: luồng đã chạy, chưa đo |
-| NFR-1.5 | Trang web hiển thị lần đầu | < 3 s trên mạng 4G (Largest Contentful Paint) | Lighthouse trên staging | Chưa có |
+| NFR-1.1 | Thời gian phản hồi API đọc (hồ sơ, danh bạ, số dư, danh sách đơn) | p95 < 300 ms, p99 < 1 s | Load test tuần 11 | Đạt trên staging 07/12: X-Ray GET p95 48 ms, ALB p95 75,9 ms ở 50 req/s (client từ VN p95 435 ms gồm ~360 ms RTT); local 10/12 p95 21,4 ms. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
+| NFR-1.2 | Thời gian phản hồi API ghi (tạo, duyệt, hủy đơn; sửa hồ sơ) | p95 < 500 ms, p99 < 1,5 s | Load test tuần 11 | Đạt trên staging 07/12: X-Ray POST p95 164 ms, p99 477 ms; local 10/12 p95 94,2 ms. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
+| NFR-1.3 | Tìm đồng nghiệp; trợ lý chính sách | Tìm đồng nghiệp p95 < 1 s với 2.000 nhân viên; trợ lý p95 ≤ 6 s với 500 tài liệu khi LLM bình thường | Load test tuần 11; bộ đánh giá trợ lý tuần 13 | Một phần: tìm đồng nghiệp đạt (staging 07/12 client p95 446 ms; local 10/12 p95 25,6 ms); trợ lý chưa đo (cần API key LLM và 500 tài liệu). [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
+| NFR-1.4 | Email thông báo tới hộp thư sau khi đơn đổi trạng thái | p95 < 1 phút | Đo thời gian giữa audit và email trong load test | Một phần: local 10/12 p95 0,97 s (40 email, Mailpit); staging chưa đo vì SES sandbox. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
+| NFR-1.5 | Trang web hiển thị lần đầu | < 3 s trên mạng 4G (Largest Contentful Paint) | Lighthouse trên staging | Đạt 10/12: Lighthouse mobile 4G giả lập trên CloudFront staging, LCP 2,13 s (trang đăng nhập; trang sau đăng nhập chưa đo). [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
 | NFR-1.6 | Danh sách luôn phân trang để không trả dữ liệu quá lớn | Tối đa 100 dòng mỗi trang | e2e test | Đã có |
 
 ### 6.3 NFR-2 – Khả năng mở rộng và dung lượng
 
 | Mã | Yêu cầu | Ngưỡng | Kiểm chứng | Trạng thái |
 |---|---|---|---|---|
-| NFR-2.1 | Chịu tải thiết kế liên tục | 50 request/giây trong 15 phút, khoảng 500 người dùng đồng thời, tỉ lệ lỗi < 0,1% | Load test tuần 11 | Kế hoạch tuần 11 |
-| NFR-2.2 | Tăng 5 lần (10.000 nhân viên, 250 request/giây) chỉ bằng thêm instance hoặc nâng cấp database, không đổi kiến trúc | Đạt NFR-1.1, NFR-1.2 khi đã tăng tài nguyên | Load test với seed 10.000 nhân viên; review kiến trúc | Kế hoạch tuần 11 |
+| NFR-2.1 | Chịu tải thiết kế liên tục | 50 request/giây trong 15 phút, khoảng 500 người dùng đồng thời, tỉ lệ lỗi < 0,1% | Load test tuần 11 | Một phần: staging 07/12 chưa có lượt sạch (3,43% lỗi, bỏ lỗi `400` do dữ liệu thử còn 0,02%); local 06/12 đạt 0,02%; local 10/12 0 lỗi 5xx nhưng 4,55% lỗi `400`/`409` do script k6 sinh ngày không hợp lệ. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
+| NFR-2.2 | Tăng 5 lần (10.000 nhân viên, 250 request/giây) chỉ bằng thêm instance hoặc nâng cấp database, không đổi kiến trúc | Đạt NFR-1.1, NFR-1.2 khi đã tăng tài nguyên | Load test với seed 10.000 nhân viên; review kiến trúc | Không đạt 07/12: 2 task 0,5 vCPU bão hòa ở ~82 req/s, 250 req/s lỗi 12,42%; autoscaling chưa kịp bật. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
 | NFR-2.3 | API không giữ trạng thái phiên trong bộ nhớ, để thêm hoặc bớt instance không làm người dùng mất phiên | Mọi request tự mang JWT | Review code; tắt 1 instance trong load test | Đã có |
 | NFR-2.4 | Dữ liệu tích lũy không làm chậm truy vấn | Tra cứu audit theo đối tượng hoặc khoảng thời gian p95 < 1 s với 3 năm dữ liệu (~3,75 triệu bản ghi) | Seed audit giả lập rồi đo | Đạt ở local 2/12 (p95 chậm nhất 404 ms, lọc 1 năm); chưa đo staging. [Biên bản](../testing/audit-volume-report.md) |
 
@@ -363,10 +364,10 @@ khi instance vừa khởi động.
 
 | Mã | Yêu cầu | Ngưỡng | Kiểm chứng | Trạng thái |
 |---|---|---|---|---|
-| NFR-3.1 | Tỉ lệ sẵn sàng hằng tháng | ≥ 99,5% (tối đa khoảng 3,6 giờ dừng mỗi tháng), đo theo SLI ở mục 6.13 | Metric của load balancer | Kế hoạch tuần 12 |
-| NFR-3.2 | Không có điểm hỏng đơn lẻ ở tầng API | Tối thiểu 2 instance; mất 1 instance thì tỉ lệ lỗi < 1% và tự thay instance mới trong < 5 phút | Tắt 1 instance trong load test ([ADR-06](../architecture/adr/ADR-06-availability-50-rps.md)) | Kế hoạch tuần 11 |
-| NFR-3.3 | Phát hành phiên bản mới không dừng dịch vụ | Lỗi 5xx < 1% trong lúc deploy; migration tương thích ngược; quay về image trước trong < 15 phút | Deploy giữa load test; thử rollback | Một phần: pipeline có bước gắn tag image để rollback |
-| NFR-3.4 | Lỗi của queue, email, LLM không làm hỏng nghiệp vụ chính | Tạo, duyệt, hủy đơn vẫn chạy; email gửi bù khi dịch vụ hoạt động lại | Tắt queue rồi tạo đơn | Đã có: outbox + queue ([ADR-03](../architecture/adr/ADR-03-sync-workflow-async-notification.md)) |
+| NFR-3.1 | Tỉ lệ sẵn sàng hằng tháng | ≥ 99,5% (tối đa khoảng 3,6 giờ dừng mỗi tháng), đo theo SLI ở mục 6.13 | Metric của load balancer | Một phần: ALB 100% trong lượt tải 07/12; chưa có số theo tháng vì staging tắt ngoài giờ. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
+| NFR-3.2 | Không có điểm hỏng đơn lẻ ở tầng API | Tối thiểu 2 instance; mất 1 instance thì tỉ lệ lỗi < 1% và tự thay instance mới trong < 5 phút | Tắt 1 instance trong load test ([ADR-06](../architecture/adr/ADR-06-availability-50-rps.md)) | Không đạt 07/12: thay task 49 s (đạt) nhưng lỗi 7,46% khi 1 task gánh 50 req/s; cần ≥ 3 task hoặc 1 vCPU. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
+| NFR-3.3 | Phát hành phiên bản mới không dừng dịch vụ | Lỗi 5xx < 1% trong lúc deploy; migration tương thích ngược; quay về image trước trong < 15 phút | Deploy giữa load test; thử rollback | Một phần: rollback 3,80 phút trên staging 07/12; chưa đo 5xx khi deploy giữa tải. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
+| NFR-3.4 | Lỗi của queue, email, LLM không làm hỏng nghiệp vụ chính | Tạo, duyệt, hủy đơn vẫn chạy; email gửi bù khi dịch vụ hoạt động lại | Tắt queue rồi tạo đơn | Đạt: local 10/12 tắt notification hoặc RabbitMQ vẫn tạo (201), duyệt (200), email gửi bù không trùng; staging 07/12 LLM sai key trả tài liệu sau 2,68 s. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
 | NFR-3.5 | Gọi hệ thống ngoài có giới hạn thời gian và thử lại | Timeout ≤ 10 s; thử lại tối đa 3 lần, giãn cách tăng dần; hết lượt thì vào DLQ | Unit test; tắt SMTP trong test | Có (26/11): email do notification service gửi, chờ ≤ 10 s mỗi lần, thử tối đa 3 lần chờ 1 s, 2 s, rồi DLQ (`services/notification/src/mail/retry.spec.ts`, `sender.spec.ts`); database có `statement_timeout` 5 s và chờ kết nối 5 s rồi trả 503 (25/11); IdP thử lại giãn cách (`IDP_SYNC_*`); LLM timeout 10 s không thử lại (trả về danh sách tài liệu) |
 | NFR-3.6 | Load balancer biết instance nào hỏng | `GET /api/v1/health` trả 200 khi API và database sẵn sàng, không cần đăng nhập | e2e test | Đã có |
 
@@ -374,9 +375,9 @@ khi instance vừa khởi động.
 
 | Mã | Yêu cầu | Ngưỡng | Kiểm chứng | Trạng thái |
 |---|---|---|---|---|
-| NFR-4.1 | Mất dữ liệu tối đa (RPO) | ≤ 1 giờ: backup tự động mỗi ngày và khôi phục theo thời điểm | Cấu hình database managed | Một phần: Terraform đặt backup 7 ngày, chưa apply |
-| NFR-4.2 | Thời gian khôi phục (RTO) | ≤ 4 giờ từ lúc phát hiện tới lúc dùng lại được | Diễn tập khôi phục database về một thời điểm, có ghi lại thời gian | Kế hoạch tuần 12 |
-| NFR-4.3 | Không mất đơn đã được hệ thống nhận | Đơn và event outbox ghi trong cùng giao dịch trước khi trả 201 | e2e test; tắt queue khi tạo đơn | Đã có |
+| NFR-4.1 | Mất dữ liệu tối đa (RPO) | ≤ 1 giờ: backup tự động mỗi ngày và khôi phục theo thời điểm | Cấu hình database managed | Đạt trên staging 07/12: PITR, RPO ≈ 6 phút. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
+| NFR-4.2 | Thời gian khôi phục (RTO) | ≤ 4 giờ từ lúc phát hiện tới lúc dùng lại được | Diễn tập khôi phục database về một thời điểm, có ghi lại thời gian | Đạt trên staging 07/12: PITR sang instance mới, RTO 28 phút 08 giây. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
+| NFR-4.3 | Không mất đơn đã được hệ thống nhận | Đơn và event outbox ghi trong cùng giao dịch trước khi trả 201 | e2e test; tắt queue khi tạo đơn | Đã có; local 10/12 sau 15 phút tải: 2.431 lần `201` = 2.431 đơn trong database. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
 | NFR-4.4 | Giữ và bảo vệ bản sao lưu | Giữ 7 ngày; mã hóa; người có quyền xóa database không tự xóa được backup | Review cấu hình | Một phần |
 | NFR-4.5 | Message không mất khi worker dừng | Queue giữ 4 ngày, DLQ giữ 14 ngày | Review cấu hình | Một phần: Terraform đã khai báo, chưa apply |
 
@@ -391,10 +392,10 @@ Nhóm tham khảo OWASP ASVS 4.0 (mức 2) và NIST SP 800-63B cho phần mật 
 | Mã | Yêu cầu | Ngưỡng | Kiểm chứng | Trạng thái |
 |---|---|---|---|---|
 | NFR-5.1 | Chỉ đăng nhập qua identity provider (OIDC, Authorization Code + PKCE S256); ứng dụng không nhận, không lưu mật khẩu | Không API nào nhận mật khẩu | Review code; e2e | Đã có ở local; staging cần sửa `callback_urls` và bỏ `ALLOW_USER_PASSWORD_AUTH` (`infra/idp-hardening`, [ADR-17](../architecture/adr/ADR-17-authentication.md)) |
-| NFR-5.2 | Chính sách mật khẩu | Tối thiểu 8 ký tự, có chữ hoa, chữ thường và số; không trùng email; không bắt đổi định kỳ (theo NIST SP 800-63B) | Thử đặt mật khẩu yếu | Một phần: Cognito chưa bắt chữ hoa, Keycloak chưa đặt chính sách. Sửa tuần 10 (`infra/idp-hardening`) |
-| NFR-5.3 | Chống dò mật khẩu | Sai 5 lần liên tiếp trong 15 phút thì khóa tạm tài khoản 15 phút; thông báo lỗi không cho biết sai email hay sai mật khẩu | Thử sai 6 lần | Một phần: Keycloak bật chống dò nhưng chưa đặt ngưỡng 5 lần. Sửa tuần 10 (`infra/idp-hardening`) |
-| NFR-5.4 | Xác thực hai lớp (MFA) cho tài khoản đặc quyền | Bắt buộc với HR và ADMIN (ứng dụng TOTP); nhân viên tự chọn. Trên Cognito bắt buộc cho mọi tài khoản vì Cognito không bắt theo nhóm ([ADR-17](../architecture/adr/ADR-17-authentication.md)) | Đăng nhập bằng tài khoản HR | Kế hoạch tuần 11 (`infra/idp-mfa`) |
-| NFR-5.5 | Thời hạn phiên | Access token ≤ 15 phút; phiên hết sau 30 phút không thao tác; tối đa 10 giờ thì phải đăng nhập lại; token tự gia hạn khi đang dùng | Review cấu hình IdP | Một phần: Keycloak đúng 15 và 30 phút; Cognito đang để mặc định. Sửa tuần 10 (`infra/idp-hardening`) |
+| NFR-5.2 | Chính sách mật khẩu | Tối thiểu 8 ký tự, có chữ hoa, chữ thường và số; không trùng email; không bắt đổi định kỳ (theo NIST SP 800-63B) | Thử đặt mật khẩu yếu | Keycloak đạt (local 10/12: từ chối 4/4 mật khẩu yếu); Cognito theo #150. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
+| NFR-5.3 | Chống dò mật khẩu | Sai 5 lần liên tiếp trong 15 phút thì khóa tạm tài khoản 15 phút; thông báo lỗi không cho biết sai email hay sai mật khẩu | Thử sai 6 lần | Keycloak đạt (local 10/12: sai 5 lần khóa 900 s, thông báo lỗi giống nhau cho sai email và sai mật khẩu). [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
+| NFR-5.4 | Xác thực hai lớp (MFA) cho tài khoản đặc quyền | Bắt buộc với HR và ADMIN (ứng dụng TOTP); nhân viên tự chọn. Trên Cognito bắt buộc cho mọi tài khoản vì Cognito không bắt theo nhóm ([ADR-17](../architecture/adr/ADR-17-authentication.md)) | Đăng nhập bằng tài khoản HR | Keycloak đạt (local 10/12: tài khoản `hr` bị bắt cài TOTP khi đăng nhập); Cognito bắt buộc mọi tài khoản. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
+| NFR-5.5 | Thời hạn phiên | Access token ≤ 15 phút; phiên hết sau 30 phút không thao tác; tối đa 10 giờ thì phải đăng nhập lại; token tự gia hạn khi đang dùng | Review cấu hình IdP | Keycloak đạt (local 10/12: access token 900 s, refresh 1.800 s, phiên tối đa 10 giờ). [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
 | NFR-5.6 | Đăng xuất | Kết thúc phiên ở identity provider và xóa token ở trình duyệt | Đăng xuất rồi bấm Back | Đã có |
 | NFR-5.7 | Giữ token an toàn ở trình duyệt | Token chỉ trong `sessionStorage` (đóng tab là mất), không trong `localStorage`, URL hay log | Review code | Đã có |
 | NFR-5.8 | API kiểm token ở mọi request | Kiểm chữ ký (JWKS), issuer, hạn dùng, client (`azp`/`aud`); sai thì 401 | e2e test token giả, token hết hạn | Đã có |
@@ -414,7 +415,7 @@ Nhóm tham khảo OWASP ASVS 4.0 (mức 2) và NIST SP 800-63B cho phần mật 
 
 | Mã | Yêu cầu | Ngưỡng | Kiểm chứng | Trạng thái |
 |---|---|---|---|---|
-| NFR-5.15 | Mã hóa khi truyền | TLS 1.2 trở lên cho trình duyệt → hệ thống, API → database, worker → SMTP; bật HSTS | Kiểm tra bằng trình duyệt và SSL Labs trên staging | Một phần: staging có HTTPS; local dùng HTTP |
+| NFR-5.15 | Mã hóa khi truyền | TLS 1.2 trở lên cho trình duyệt → hệ thống, API → database, worker → SMTP; bật HSTS | Kiểm tra bằng trình duyệt và SSL Labs trên staging | Không đạt ở CloudFront (10/12): cạnh CloudFront còn nhận TLS 1.0, 1.1 vì dùng chứng chỉ mặc định `*.cloudfront.net`; CloudFront → ALB chỉ TLS 1.2; local dùng HTTP. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
 | NFR-5.16 | Mã hóa khi lưu | Database, object storage, backup, queue mã hóa bằng khóa KMS | Review Terraform | Một phần: đã khai báo, chưa apply |
 | NFR-5.17 | Mã hóa trường nhạy cảm ở tầng ứng dụng | CCCD, số tài khoản, lương dùng AES-256-GCM; khóa trong secret manager, có quy trình xoay khóa ([ADR-08](../architecture/adr/ADR-08-field-encryption.md)) | Đọc thẳng bảng trong database thấy dữ liệu đã mã hóa | Một phần: mã hóa đã có, khóa ở local còn giá trị mặc định |
 | NFR-5.18 | Không lộ dữ liệu nhạy cảm qua kênh phụ | Không ghi giá trị nhạy cảm, token vào log, audit, email; email không nêu loại phép ốm, thai sản (T-16) | Review log, email mẫu | Một phần |
@@ -426,7 +427,7 @@ Nhóm tham khảo OWASP ASVS 4.0 (mức 2) và NIST SP 800-63B cho phần mật 
 |---|---|---|---|---|
 | NFR-5.20 | Kiểm tra đầu vào ở server | Từ chối trường không khai báo; truy vấn database tham số hóa qua ORM, không ghép chuỗi SQL | e2e gửi trường lạ; review code | Đã có |
 | NFR-5.21 | Giới hạn tần suất gọi (chống lạm dụng, T-05, T-11) | 100 request/phút cho mỗi người dùng, 20 request/phút cho tìm kiếm; trợ lý: 10 câu/phút, 100 câu/ngày, cấu hình trợ lý (tải model, kiểm tra kết nối): 20 lượt/giờ (UC6, [ADR-16](../architecture/adr/ADR-16-policy-assistant.md)); hồ sơ: 30 lệnh ghi/phút, 10 URL tải lên/giờ, 100 lượt xem nhạy cảm/giờ (UC1 FR-1.14); vượt thì 429 | Load test vượt ngưỡng | Đã có (#85) |
-| NFR-5.22 | Header bảo mật và CORS | CSP, HSTS, `X-Content-Type-Options: nosniff`, chặn nhúng iframe; CORS chỉ cho domain web | Quét header trên staging | Đã có (#85): header API và web |
+| NFR-5.22 | Header bảo mật và CORS | CSP, HSTS, `X-Content-Type-Options: nosniff`, chặn nhúng iframe; CORS chỉ cho domain web | Quét header trên staging | Một phần: local đạt cho API và web (10/12); web staging trên CloudFront không có header bảo mật (thiếu response headers policy). [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
 | NFR-5.23 | Kiểm soát file tải lên | Tài liệu chính sách (UC5): PDF, DOCX, tối đa 20 MiB. File hồ sơ (UC1): PDF, DOCX, JPG, PNG, tối đa 10 MiB, ảnh đại diện 2 MiB. Kiểm tra loại file theo nội dung, không chỉ theo đuôi | Thử tải file `.exe` đổi đuôi | Đã có: tài liệu (UC5), file hồ sơ (#87) |
 | NFR-5.24 | Thông báo lỗi không lộ thông tin nội bộ | Chỉ trả `{ code, message, traceId }`, không trả stack trace hay câu SQL | e2e test lỗi 500 | Đã có |
 
@@ -460,7 +461,7 @@ Nhóm tham khảo OWASP ASVS 4.0 (mức 2) và NIST SP 800-63B cho phần mật 
 | Mã | Yêu cầu | Ngưỡng | Kiểm chứng | Trạng thái |
 |---|---|---|---|---|
 | NFR-8.1 | Log tập trung | Log dạng JSON, có traceId, giữ 14 ngày, tìm được theo traceId | Tìm một request trên CloudWatch | Một phần (25/11): log JSON có traceId và access log (`LOG_FORMAT`, mặc định ở production); giữ 14 ngày đặt ở log group (Terraform) |
-| NFR-8.2 | Metric chính | Request/giây, p95, tỉ lệ 5xx, độ dài queue, số message trong DLQ, số event outbox chưa gửi, CPU và kết nối database | Dashboard | Một phần (25/11): metric `OutboxPending`, `OutboxOldestAgeSeconds` (CloudWatch EMF); request/giây, p95, 5xx đo từ access log; dashboard chưa có (N5b) |
+| NFR-8.2 | Metric chính | Request/giây, p95, tỉ lệ 5xx, độ dài queue, số message trong DLQ, số event outbox chưa gửi, CPU và kết nối database | Dashboard | Đã có trên staging: dashboard CloudWatch (PR #187, 5 ảnh 07/12). [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
 | NFR-8.3 | Cảnh báo | Báo khi tỉ lệ 5xx > 1% trong 5 phút, p95 > 1 s trong 10 phút, DLQ có message, outbox tồn quá 15 phút | Kích hoạt thử từng cảnh báo | Kế hoạch tuần 11 |
 | NFR-8.4 | Sổ tay xử lý sự cố (runbook) | Có runbook cho từng tình huống ở mục 6.14 | Review tài liệu | Kế hoạch tuần 12 |
 | NFR-8.5 | Thông tin phiên bản đang chạy | Biết được commit hoặc tag đang chạy ở mỗi môi trường | Gọi health check | Đã có (25/11): `GET /health` trả `version` = commit SHA build vào image |
@@ -471,9 +472,9 @@ Nhóm tham khảo OWASP ASVS 4.0 (mức 2) và NIST SP 800-63B cho phần mật 
 |---|---|---|---|---|
 | NFR-9.1 | Mọi PR qua kiểm tra tự động | Lint, unit test, build và quét image phải đạt trước khi merge | Rule bảo vệ nhánh `dev`, `main` | Đã có |
 | NFR-9.2 | Mọi PR được review | Ít nhất 1 người duyệt (CODEOWNERS) | Ruleset GitHub | Đã có |
-| NFR-9.3 | Độ phủ test của logic nghiệp vụ | ≥ 70% dòng code ở thư mục `modules/leave`, `modules/employee` | Báo cáo coverage trong CI | Chưa đo |
+| NFR-9.3 | Độ phủ test của logic nghiệp vụ | ≥ 70% dòng code ở thư mục `modules/leave`, `modules/employee` | Báo cáo coverage trong CI | Không đạt (10/12): unit test phủ 34,67% dòng (leave 42,90%, employee 28,73%); e2e chưa xuất coverage. [Báo cáo đo NFR](../testing/nfr-measurement-report.md) |
 | NFR-9.4 | Thay đổi database có kiểm soát | Migration có phiên bản, chạy được nhiều lần, không sửa tay database | Review PR | Đã có |
-| NFR-9.5 | Tài liệu API khớp code | `openapi.yaml` sinh từ code; CI báo khi file chưa cập nhật | `npm run openapi` | Một phần: sinh được, CI chưa kiểm |
+| NFR-9.5 | Tài liệu API khớp code | `openapi.yaml` sinh từ code; CI báo khi file chưa cập nhật | `npm run openapi` | Đã có: CI chạy `npm run openapi` và báo lỗi khi `docs/openapi.yaml` lệch code |
 
 ### 6.11 NFR-10 – Khả dụng và tương thích
 

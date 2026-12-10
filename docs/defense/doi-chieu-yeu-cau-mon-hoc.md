@@ -290,14 +290,16 @@ thời. Về dữ liệu, mỗi ngày có khoảng 100 đơn (25.000/năm), mỗ
 
 | Nhóm | Ngưỡng | Đã đo |
 |---|---|---|
-| Hiệu năng (NFR-1) | API đọc p95 < 300 ms, ghi p95 < 500 ms tại 50 request/giây; trợ lý p95 ≤ 6 s | Local 21/11: đọc 39 ms, ghi 124 ms *(cần đo trên staging)* |
-| Chịu tải (NFR-2) | 50 request/giây trong 15 phút, lỗi < 0,1%; 5× chỉ bằng thêm tài nguyên | Local: **chưa đạt** (16,5% lỗi do Keycloak) *(cần đo lại)* |
-| Sẵn sàng (NFR-3) | 99,5%/tháng (≈ 3,6 giờ dừng), mất 1 instance lỗi < 1% | *(cần đo)* |
-| Phục hồi (NFR-4) | RPO ≤ 1 giờ, RTO ≤ 4 giờ, không mất đơn đã trả 201 | Không mất đơn: e2e ✅; RPO/RTO *(cần diễn tập)* |
-| Bảo mật (NFR-5) | MFA cho HR/ADMIN, token 15 phút, phiên 30 phút, 100 request/phút/người, AES-256-GCM, TLS 1.2+ | Phần ứng dụng ✅ e2e; phần IdP 🟡 |
-| Chi phí (NFR-7) | Staging < 100 USD/tháng, cảnh báo 80%, 100% | Dự toán 56,8 USD *(cần chi phí thật)* |
+| Hiệu năng (NFR-1) | API đọc p95 < 300 ms, ghi p95 < 500 ms tại 50 request/giây; trang đầu < 3 s trên 4G; email < 1 phút; trợ lý p95 ≤ 6 s | Staging 07/12 (X-Ray): đọc p95 **48 ms**, ghi p95 **164 ms** ✅. Trang đăng nhập LCP **2,13 s** (Lighthouse 4G, 10/12) ✅. Email p95 **0,97 s** ở local (staging bị SES sandbox chặn) 🟡. Trợ lý chưa đo ⬜ |
+| Chịu tải (NFR-2) | 50 request/giây trong 15 phút, lỗi < 0,1%; 5× chỉ bằng thêm tài nguyên | 50 req/s staging: 0 lỗi 5xx tại ALB, nhưng 3,43% lỗi `400` do dữ liệu thử hết số dư (bỏ ra còn 0,02%) 🟡. 5×: **không đạt**, bão hòa ở ~82 req/s với 2 task 0,5 vCPU ❌ |
+| Sẵn sàng (NFR-3) | 99,5%/tháng (≈ 3,6 giờ dừng), mất 1 instance lỗi < 1% | ALB 100% trong lượt tải; tắt 1/2 task: thay task sau **49 s** nhưng lỗi **7,46%** ❌ (cần ≥ 3 task). Tắt queue hoặc service gửi mail vẫn tạo, duyệt đơn; email gửi bù ✅ |
+| Phục hồi (NFR-4) | RPO ≤ 1 giờ, RTO ≤ 4 giờ, không mất đơn đã trả 201 | PITR staging 07/12: RPO ≈ **6 phút**, RTO **28 phút** ✅; tắt RabbitMQ khi tạo đơn: event chờ outbox rồi gửi đủ ✅ |
+| Bảo mật (NFR-5) | MFA cho HR/ADMIN, token 15 phút, phiên 30 phút, khóa sau 5 lần sai, 100 request/phút/người, AES-256-GCM, TLS 1.2+ | Đo 10/12: MFA bắt cho `hr` ✅, token 900 s ✅, sai 5 lần khóa 900 s ✅, request thứ 101 trả 429 ✅, cột nhạy cảm đã mã hóa ✅. **CloudFront còn nhận TLS 1.0/1.1 và web staging thiếu header bảo mật** ❌ |
+| Chi phí (NFR-7) | Staging ≤ 50 USD/tháng, Budgets 25/40/50 USD | Thật: tháng 11 **3,85 USD**, tháng 12 tới 07/12 **22,58 USD**; ngày tắt 0,94 USD ✅ |
 
-**Chiếu:** [SRS mục 6](../requirements/SRS.md#6-yêu-cầu-phi-chức-năng-nfr), README của PR #121.
+Chi tiết từng NFR, môi trường và file bằng chứng: [báo cáo đo NFR 10/12](../testing/nfr-measurement-report.md).
+
+**Chiếu:** [SRS mục 6](../requirements/SRS.md#6-yêu-cầu-phi-chức-năng-nfr), [báo cáo đo NFR](../testing/nfr-measurement-report.md), [M5 staging](../testing/load-test-staging-report.md), [diễn tập lỗi](../testing/failure-drill-report.md).
 
 ### Câu 4. Why did you choose this architecture?
 
