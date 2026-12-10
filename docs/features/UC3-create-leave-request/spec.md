@@ -58,7 +58,7 @@ sequenceDiagram
   participant Q as Queue + Worker
   NV->>W: Mở "Tạo đơn nghỉ"
   W->>API: GET /leave-balances/me, /leave-types, /leave-holidays
-  NV->>W: Chọn loại phép, ngày, buổi, lý do; bấm Gửi
+  NV->>W: Chọn loại phép, ngày, buổi, lý do, bấm Gửi
   W->>API: POST /leave-requests (Idempotency-Key)
   API->>DB: Giao dịch: khóa theo nhân viên, kiểm số dư, trùng lịch, ghi đơn + pending + lịch sử + audit + outbox
   API-->>W: 201 đơn SUBMITTED
