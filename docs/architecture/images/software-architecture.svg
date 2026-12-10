@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="760" viewBox="0 0 1400 760" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>
+<rect width="1400" height="760" fill="#FFFFFF"/>
+<text x="40" y="44" font-size="24" text-anchor="start" font-weight="700" fill="#1E293B">HRHelper – kiến trúc phần mềm</text>
+<rect x="1010" y="20" width="360" height="36" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+<path d="M1025,38 L1065,38" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="1072" y="43" font-size="12" text-anchor="start" font-weight="normal" fill="#1E293B">gọi trực tiếp</text>
+<path d="M1175,38 L1215,38" fill="none" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1222" y="43" font-size="12" text-anchor="start" font-weight="normal" fill="#1E293B">event qua queue</text>
+<rect x="40" y="250" width="150" height="70" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.4"/>
+<text x="115.0" y="283.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Web SPA</text>
+<text x="115.0" y="303.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">React</text>
+<rect x="40" y="470" width="150" height="60" rx="8" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.4"/>
+<text x="115.0" y="505.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Identity Provider</text>
+<path d="M190,285 L258,285" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M115,320 L115,468" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="123" y="400" font-size="12" text-anchor="start" font-weight="normal" fill="#64748B">đăng nhập</text>
+<rect x="260" y="80" width="700" height="560" rx="8" fill="none" stroke="#1E293B" stroke-width="1.8"/>
+<text x="274" y="104" font-size="14" text-anchor="start" font-weight="700" fill="#1E293B">Backend – Modular Monolith (NestJS)</text>
+<rect x="280" y="115" width="660" height="345" rx="8" fill="none" stroke="#0D9488" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="294" y="139" font-size="14" text-anchor="start" font-weight="700" fill="#0D9488">API</text>
+<rect x="300" y="155" width="200" height="76" rx="8" fill="#E6F6F4" stroke="#0D9488" stroke-width="1.4"/>
+<text x="400.0" y="191.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Identity</text>
+<text x="400.0" y="211.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">xác thực, phân quyền</text>
+<rect x="520" y="155" width="200" height="76" rx="8" fill="#E6F6F4" stroke="#0D9488" stroke-width="1.4"/>
+<text x="620.0" y="191.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Employee</text>
+<text x="620.0" y="211.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">hồ sơ nhân viên</text>
+<rect x="740" y="155" width="200" height="76" rx="8" fill="#E6F6F4" stroke="#0D9488" stroke-width="1.4"/>
+<text x="840.0" y="191.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Organization</text>
+<text x="840.0" y="211.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">sơ đồ tổ chức</text>
+<rect x="300" y="249" width="200" height="76" rx="8" fill="#E6F6F4" stroke="#0D9488" stroke-width="1.4"/>
+<text x="400.0" y="285.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Leave</text>
+<text x="400.0" y="305.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">nghỉ phép, phê duyệt</text>
+<rect x="520" y="249" width="200" height="76" rx="8" fill="#E6F6F4" stroke="#0D9488" stroke-width="1.4"/>
+<text x="620.0" y="285.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Document</text>
+<text x="620.0" y="305.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">kho tài liệu</text>
+<rect x="740" y="249" width="200" height="76" rx="8" fill="#E6F6F4" stroke="#0D9488" stroke-width="1.4"/>
+<text x="840.0" y="285.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Assistant</text>
+<text x="840.0" y="305.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">hỏi đáp chính sách</text>
+<rect x="300" y="349" width="310" height="60" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.4"/>
+<text x="455.0" y="377.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Audit</text>
+<text x="455.0" y="397.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">nhật ký không sửa được</text>
+<rect x="630" y="349" width="290" height="60" rx="8" fill="#FFF4E8" stroke="#C2410C" stroke-width="1.4"/>
+<text x="775.0" y="377.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Outbox</text>
+<text x="775.0" y="397.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">event ghi cùng transaction</text>
+<rect x="280" y="480" width="660" height="140" rx="8" fill="none" stroke="#C2410C" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="294" y="504" font-size="14" text-anchor="start" font-weight="700" fill="#C2410C">Worker</text>
+<rect x="300" y="520" width="300" height="76" rx="8" fill="#FFF4E8" stroke="#C2410C" stroke-width="1.4"/>
+<text x="450.0" y="556.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Đồng bộ tài khoản</text>
+<text x="450.0" y="576.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">sang Identity Provider</text>
+<rect x="620" y="520" width="300" height="76" rx="8" fill="#FFF4E8" stroke="#C2410C" stroke-width="1.4"/>
+<text x="770.0" y="556.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Job định kỳ</text>
+<text x="770.0" y="576.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">điều chuyển, nghỉ phép</text>
+<path d="M280,558 L225,558 L225,515 L192,515" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="1000" y="349" width="120" height="60" rx="8" fill="#FFF4E8" stroke="#C2410C" stroke-width="1.4"/>
+<text x="1060.0" y="384.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Queue</text>
+<path d="M920,379 L998,379" fill="none" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<path d="M1060,409 L1060,558 L942,558" fill="none" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<rect x="1150" y="115" width="220" height="345" rx="8" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="1164" y="139" font-size="14" text-anchor="start" font-weight="700" fill="#7C3AED">Service tách riêng</text>
+<rect x="1170" y="155" width="180" height="76" rx="8" fill="#F5F0FF" stroke="#7C3AED" stroke-width="1.4"/>
+<text x="1260.0" y="191.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Notification</text>
+<text x="1260.0" y="211.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">gửi email</text>
+<rect x="1170" y="300" width="180" height="76" rx="8" fill="#F5F0FF" stroke="#7C3AED" stroke-width="1.4"/>
+<text x="1260.0" y="336.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Assistant</text>
+<text x="1260.0" y="356.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">RAG, gọi LLM</text>
+<path d="M1080,349 L1080,193 L1168,193" fill="none" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<path d="M1120,379 L1145,379 L1145,355 L1168,355" fill="none" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<path d="M940,287 L1133,287 L1133,325 L1168,325" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="1010" y="280" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">HTTP nội bộ</text>
+<rect x="260" y="670" width="460" height="60" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.4"/>
+<text x="490.0" y="698.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">PostgreSQL</text>
+<text x="490.0" y="718.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">mỗi module một schema</text>
+<rect x="760" y="670" width="200" height="60" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.4"/>
+<text x="860.0" y="698.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Object storage</text>
+<text x="860.0" y="718.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">S3</text>
+<path d="M450,640 L450,668" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M860,640 L860,668" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M1260,460 L1260,655 L700,655 L700,668" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M1300,460 L1300,700 L962,700" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
+</svg>
