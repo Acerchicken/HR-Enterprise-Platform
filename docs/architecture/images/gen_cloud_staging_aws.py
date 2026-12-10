@@ -20,7 +20,7 @@ _cache = {}
 def b64(rel):
     if rel not in _cache:
         im = Image.open(R / rel).convert("RGBA")
-        im.thumbnail((128, 128), Image.LANCZOS)
+        im.thumbnail((112, 112), Image.LANCZOS)
         buf = io.BytesIO()
         im.save(buf, "PNG", optimize=True)
         _cache[rel] = base64.b64encode(buf.getvalue()).decode()
@@ -42,14 +42,28 @@ def text(x, y, lines, size=13, anchor="middle", weight="normal", color="#232F3E"
         )
 
 
-def img(rel, cx, cy, size):
+def img(rel, cx, cy, size, opacity=1.0):
     im = Image.open(R / rel)
     w, h = im.size
     iw, ih = (size, size * h / w) if w >= h else (size * w / h, size)
     parts.append(
         f'<image x="{cx - iw / 2:.1f}" y="{cy - ih / 2:.1f}" width="{iw:.1f}" height="{ih:.1f}" '
-        f'href="data:image/png;base64,{b64(rel)}"/>'
+        f'opacity="{opacity}" href="data:image/png;base64,{b64(rel)}"/>'
     )
+
+
+GHOST = "#D13212"
+
+
+def ghost(rel, cx, cy, size):
+    """Thành phần best practice, chưa có trên staging: icon mờ + viền đứt màu đỏ."""
+    pad = 6
+    parts.append(
+        f'<rect x="{cx - size / 2 - pad}" y="{cy - size / 2 - pad}" width="{size + 2 * pad}" '
+        f'height="{size + 2 * pad}" rx="6" fill="#FFFFFF" fill-opacity="0.6" stroke="{GHOST}" '
+        f'stroke-width="1.6" stroke-dasharray="4 3"/>'
+    )
+    img(rel, cx, cy, size, opacity=0.4)
 
 
 def node(rel, cx, cy, label, size=56, side="below", **kw):
@@ -109,6 +123,13 @@ box(645, 350, 330, 150, "#7AA116", fill="#F2F6E8", label="Public subnet 10.0.2.0
 box(245, 530, 330, 460, "#00A4A6", fill="#E6F6F7", label="Private subnet 10.0.11.0/24", icon="network/private-subnet.png")
 box(645, 530, 330, 460, "#00A4A6", fill="#E6F6F7", label="Private subnet 10.0.12.0/24", icon="network/private-subnet.png")
 
+# ---------- chú giải ----------
+box(1000, 14, 540, 40, "#879196", fill="#FFFFFF", rx=6, sw=1)
+img("compute/fargate.png", 1022, 34, 24)
+text(1042, 39, "Đang chạy trên staging", size=12, anchor="start")
+ghost("compute/fargate.png", 1222, 34, 20)
+text(1242, 39, "Best practice, chưa triển khai (đề xuất)", size=12, anchor="start", color=GHOST)
+
 # ---------- hàng trên: dịch vụ ở biên / toàn vùng ----------
 node("general/users.png", 80, 205, "Người dùng\n(trình duyệt)", size=52)
 node("network/cloudfront.png", 330, 200, "CloudFront\n(1 domain cho web + API)")
@@ -126,8 +147,12 @@ text(636, 322, "Internet gateway", size=12, anchor="start", color="#545B64")
 arrow([(330, 262), (330, 278), (560, 278), (588, 290)], "/api/*", 455, 272)
 
 node("network/elb-application-load-balancer.png", 610, 430, "", size=56)
-text(648, 422, "Application Load Balancer", size=13, anchor="start", weight="600")
-text(648, 439, "trải 2 AZ, chỉ nhận từ CloudFront", size=12, anchor="start", color="#545B64")
+text(648, 422, "Application", size=13, anchor="start", weight="600")
+text(648, 439, "Load Balancer", size=13, anchor="start", weight="600")
+
+# Best practice: mỗi AZ một NAT Gateway
+ghost("network/nat-gateway.png", 905, 425, 44)
+text(905, 472, "NAT Gateway", size=12, color=GHOST, weight="600")
 arrow([(610, 320), (610, 400)])
 
 node("compute/ec2-instance.png", 525, 435, "", size=44)
@@ -135,22 +160,18 @@ text(495, 430, "NAT instance", size=13, anchor="end", weight="600")
 text(495, 447, "t4g.nano", size=12, anchor="end", color="#545B64")
 
 # ECS cluster
-box(270, 570, 680, 300, "#ED7100", dash="6 4", label="ECS Fargate – task kèm ADOT",
+box(270, 570, 680, 300, "#ED7100", dash="6 4", label="ECS Fargate",
     icon="compute/elastic-container-service.png", rx=6)
-rows = [
-    ("API", "1–5 task, tự co giãn theo CPU", True),
-    ("worker", "1 task", False),
-    ("notification", "1 task", False),
-    ("assistant", "0–1 task (bật khi demo), Cloud Map", False),
-]
+rows = [("API", True), ("worker", False), ("notification", False), ("assistant", False)]
 y = 608
-for name, sub, two in rows:
+for name, two in rows:
     box(290, y, 640, 56, "#ED7100", fill="#FFF7EF", dash="4 3", rx=6, sw=1.2)
     img("compute/fargate.png", 360, y + 28, 38)
-    if two:
+    if two:  # API tự co giãn 1–5 task, ECS rải task sang AZ b
         img("compute/fargate.png", 860, y + 28, 38)
-    text(610, y + 24, name, size=13, weight="700")
-    text(610, y + 41, sub, size=12, color="#545B64")
+    else:  # best practice: tối thiểu 2 task, mỗi AZ một task
+        ghost("compute/fargate.png", 860, y + 28, 34)
+    text(610, y + 33, name, size=14, weight="700")
     y += 64
 
 # ALB -> API (cả 2 AZ)
@@ -164,13 +185,17 @@ text(533, 552, "ra ngoài", size=12, anchor="start", color="#545B64")
 arrow([(525, 412), (525, 318), (588, 304)])
 
 # RDS
-node("database/rds-postgresql-instance.png", 360, 930, "", size=56)
+node("database/rds.png", 360, 930, "", size=56)
 text(398, 912, "RDS PostgreSQL 16 + pgvector", size=13, anchor="start", weight="600")
 text(398, 929, "db.t4g.micro, Single-AZ", size=12, anchor="start", color="#545B64")
 text(398, 945, "TLS bắt buộc", size=12, anchor="start", color="#545B64")
 arrow([(360, 870), (360, 898)])
-text(810, 925, "Không có bản standby", size=12, color="#879196")
-text(810, 941, "(Single-AZ để tiết kiệm, ADR-12)", size=12, color="#879196")
+ghost("database/rds.png", 880, 925, 48)
+text(840, 917, "RDS standby", size=13, anchor="end", weight="600", color=GHOST)
+text(840, 934, "Multi-AZ, failover tự động", size=12, anchor="end", color=GHOST)
+arrow([(360, 960), (360, 972), (880, 972), (880, 957)], color=GHOST, dash="5 4")
+parts.append('<rect x="538" y="962" width="144" height="18" fill="#FFFFFF"/>')
+text(610, 975, "synchronous replication", size=12, color=GHOST)
 
 # ---------- cột phải: dịch vụ AWS gọi qua API ----------
 box(1040, 330, 345, 700, "#545B64", dash="5 4", label="Dịch vụ AWS mà các task gọi qua API", rx=6,
