@@ -3,13 +3,15 @@
 > Thư mục này thuộc [SAD](../SAD.md). Mục lục bộ tài liệu nằm ở [`docs/README.md`](../../README.md).
 
 ADR (Architecture Decision Record) là bản ghi của một quyết định kiến trúc quan trọng. Mỗi bản ghi gồm:
-- bối cảnh;
-- các phương án đã cân nhắc;
-- tiêu chí so sánh;
-- phương án được chọn và lý do;
-- đánh đổi;
-- tiêu chí nghiệm thu;
-- khi nào xem lại.
+1. bối cảnh;
+2. ràng buộc và yếu tố quyết định;
+3. các phương án đã cân nhắc, mỗi phương án có ưu điểm và nhược điểm cụ thể cho dự án;
+4. bảng so sánh theo tiêu chí, có căn cứ cho từng điểm;
+5. phương án được chọn, lý do chọn so với từng phương án còn lại, và chi tiết;
+6. hệ quả (tích cực, tiêu cực và đánh đổi);
+7. rủi ro và cách giảm thiểu;
+8. tiêu chí nghiệm thu;
+9. khi nào xem lại.
 
 Thư mục này giữ **mỗi ADR một file**, theo cách làm của Michael Nygard và mẫu MADR.
 
@@ -59,5 +61,7 @@ sau theo cùng khung. ADR tiếp theo là **ADR-20**.
    bởi ADR-nn" và thêm một dòng vào mục "Lịch sử thay đổi".
 4. **Thay đổi nhỏ** không đổi lựa chọn (ví dụ lùi thời điểm, chỉnh tiêu chí nghiệm thu) thì ghi vào mục "Lịch sử thay đổi" kèm ngày
    và link tới nơi quyết định.
+   Bổ sung phân tích (bối cảnh, ưu, nhược điểm, rủi ro) mà không đổi lựa chọn, điểm hay trạng thái cũng thuộc loại này. Ngày
+   10/12/2026 các ADR được viết lại theo mẫu 9 mục ở trên theo cách này.
 5. **Bảng tiêu chí** chấm điểm từ 1 đến 5, không dùng trọng số hay phần trăm.
 6. **Báo cáo tuần** chỉ link tới file ADR, không chép nội dung.
