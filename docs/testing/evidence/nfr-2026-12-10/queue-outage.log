@@ -1,0 +1,14 @@
+21:08:55 dừng notification
+tạo đơn: 201 0.061855
+duy?t don: 200 0.049179
+sau 10 s: email trong Mailpit = 0, outbox chưa gửi = 0
+21:09:08 bật lại notification
+email gửi bù: 2 thư, 3268 ms sau lệnh bật lại; outbox chưa gửi = 0
+sau 5 s nữa (kiểm tra gửi trùng): 2 thư
+21:09:17 dừng rabbitmq
+tạo đơn: 201 0.086281
+duy?t don: 200 0.039049
+sau 10 s: email trong Mailpit = 0, outbox chưa gửi = 2
+21:09:32 bật lại rabbitmq
+email gửi bù: 2 thư, 24423 ms sau lệnh bật lại; outbox chưa gửi = 0
+sau 5 s nữa (kiểm tra gửi trùng): 2 thư

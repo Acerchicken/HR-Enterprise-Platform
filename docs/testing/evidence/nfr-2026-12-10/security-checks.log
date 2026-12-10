@@ -1,0 +1,58 @@
+# Chạy tests/nfr/security-checks.sh trên docker compose local, commit 5dcac89, 10/12/2026 ~21:00 GMT+7.
+# Lưu ý: khối NFR-5.3 đầu tiên trong log gõ sai 6 lần liên tiếp không nghỉ, Keycloak khóa theo cơ chế "đăng nhập quá nhanh"
+# (60 s), không phải ngưỡng 5 lần. Script đã được sửa để gọi lockout-check.sh (mỗi lần sai cách 2 s); kết quả đúng ở cuối log.
+
+== NFR-5.5 thời hạn token (exp - iat) và phiên
+{
+  "access_lifetime_s": 900
+}
+{
+  "expires_in": 900,
+  "refresh_expires_in": 1800
+}
+== NFR-5.11 / 5.24 gọi API không token
+{"code":"UNAUTHENTICATED","message":"Thiếu Bearer token","traceId":"c9a76479-37d8-4e8c-82ba-37bd0e6d5db6"}  HTTP 401
+== NFR-5.8 token bị sửa chữ ký
+HTTP 401
+== NFR-5.20 gửi trường không khai báo
+{"code":"BAD_REQUEST","message":["property isAdmin should not exist"],"fields":{"isAdmin":"property isAdmin should not exist"},"traceId":"e11b6ea7-2311-4e0a-b942-a6358c0141b2"}  HTTP 400
+== NFR-5.22 header API
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+== NFR-5.22 header web
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https: http://localhost:3000 http://localhost:8080 http://localhost:9090; frame-src https: http://localhost:8080; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https: http://localhost:8080
+== NFR-5.2 đặt mật khẩu yếu qua Keycloak admin API
+password         400 {"error":"invalidPasswordMinUpperCaseCharsMessage","error_description":"Invalid password: must contain at least 1 upper case characters."}
+Password         400 {"error":"invalidPasswordMinDigitsMessage","error_description":"Invalid password: must contain at least 1 numerical digits."}
+Passw0r          400 {"error":"invalidPasswordMinLengthMessage","error_description":"Invalid password: minimum length 8."}
+admin@hr.local   400 {"error":"invalidPasswordMinUpperCaseCharsMessage","error_description":"Invalid password: must contain at least 1 upper case characters."}
+== NFR-5.3 sai mật khẩu 6 lần với tài khoản admin, rồi thử mật khẩu đúng
+lần 1: {"error":"invalid_grant","error_description":"Invalid user credentials"}
+lần 2: {"error":"invalid_grant","error_description":"Invalid user credentials"}
+lần 3: {"error":"invalid_grant","error_description":"Invalid user credentials"}
+lần 4: {"error":"invalid_grant","error_description":"Invalid user credentials"}
+lần 5: {"error":"invalid_grant","error_description":"Invalid user credentials"}
+lần 6: {"error":"invalid_grant","error_description":"Invalid user credentials"}
+mật khẩu đúng sau khi bị khóa: {"error":"invalid_grant","error_description":"Invalid user credentials","ok":false}
+sai email (user không tồn tại): {"error":"invalid_grant","error_description":"Invalid user credentials"}
+{"failedLoginNotBefore":1796911304,"numFailures":2,"numTemporaryLockouts":0,"disabled":true,"lastIPFailure":"172.18.0.1","lastFailure":1796911244222}
+mở khóa (dọn sau test): HTTP 204
+== NFR-5.17 đọc thẳng cột nhạy cảm trong database
+== NFR-5.21 giới hạn 100 request/phút: gọi 110 lần GET /me bằng tài khoản manager
+    100 200
+     10 429
+HTTP/1.1 429 Too Many Requests
+Access-Control-Expose-Headers: X-Trace-Id,Retry-After
+Retry-After: 5
+{"code":"TOO_MANY_REQUESTS","message":"Bạn thao tác quá nhanh: tối đa 100 request mỗi phút. Thử lại sau 5 giây.","traceId":"02d5e2d3-77b5-40c8-9c70-937da3a21a03"}
+sai 4 lần rồi nhập đúng: {"ok":true,"error":null}
+{"numFailures":0,"disabled":false,"lock_seconds":0}
+sai 5 lần rồi nhập đúng: {"ok":false,"error":"invalid_grant"}
+{"numFailures":5,"disabled":true,"lock_seconds":900}
+đã mở khóa admin

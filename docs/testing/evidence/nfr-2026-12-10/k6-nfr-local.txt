@@ -1,0 +1,58 @@
+# k6 LOAD_PROFILE=nfr, local docker compose (RATE_LIMIT_OVERRIDES bật), commit 5dcac89, 10/12/2026 21:11:32 → 21:28:01 GMT+7
+  █ THRESHOLDS 
+    http_req_failed
+    ✗ 'rate<0.001' rate=4.55%
+    nfr_1_1_read_ms
+    ✓ 'p(95)<300' p(95)=21.41ms
+    ✓ 'p(99)<1000' p(99)=32.43ms
+    nfr_1_2_write_ms
+    ✓ 'p(95)<500' p(95)=94.17ms
+    ✓ 'p(99)<1500' p(99)=137.3ms
+    nfr_1_3_search_ms
+    ✓ 'p(95)<1000' p(95)=25.57ms
+    nfr_2_4_audit_ms
+    ✓ 'p(95)<1000' p(95)=17.93ms
+  █ TOTAL RESULTS 
+    checks_total.......: 49981  50.477647/s
+    checks_succeeded...: 95.41% 47691 out of 49981
+    checks_failed......: 4.58%  2290 out of 49981
+    ✓ API health 200
+    ✓ read status 200
+    ✓ search status 200
+    ✓ audit status 200
+    ✗ create leave 201
+      ↳  52% — ✓ 2431 / ✗ 2230
+    ✗ cancel leave 200
+      ↳  97% — ✓ 2371 / ✗ 60
+    CUSTOM
+    nfr_1_1_read_ms................: avg=13.13ms min=3.89ms med=12.73ms max=110.09ms p(90)=18.52ms p(95)=21.41ms
+    nfr_1_2_write_ms...............: avg=39.86ms min=8.2ms  med=34.3ms  max=273.74ms p(90)=70.63ms p(95)=94.17ms
+    nfr_1_3_search_ms..............: avg=16.53ms min=6.7ms  med=15.86ms max=94.58ms  p(90)=22.75ms p(95)=25.57ms
+    nfr_2_4_audit_ms...............: avg=12.09ms min=5.91ms med=11.55ms max=115.69ms p(90)=15.75ms p(95)=17.93ms
+    HTTP
+    http_req_duration..............: avg=17.22ms min=3.89ms med=13.74ms max=273.74ms p(90)=29.52ms p(95)=41.32ms
+      { expected_response:true }...: avg=17.08ms min=3.89ms med=13.51ms max=273.74ms p(90)=29.76ms p(95)=41.85ms
+    http_req_failed................: 4.55%  2290 out of 50284
+    http_reqs......................: 50284  50.783658/s
+    EXECUTION
+    iteration_duration.............: avg=18.68ms min=4.11ms med=13.9ms  max=405.7ms  p(90)=23.84ms p(95)=59.4ms 
+    iterations.....................: 47549  48.021481/s
+    vus............................: 0      min=0             max=4  
+    vus_max........................: 100    min=100           max=100
+    NETWORK
+    data_received..................: 317 MB 320 kB/s
+    data_sent......................: 71 MB  71 kB/s
+hr_workload ✓ [ 100% ] 000/100 VUs  16m30s  00.91 iters/s
+time="2026-12-10T14:28:01Z" level=error msg="thresholds on metrics 'http_req_failed' have been crossed"
+
+# Mã trạng thái POST theo log API trong cửa sổ đo
+   2431 "method":"POST","path":"/api/v1/leave-requests","status":201
+   1594 "method":"POST","path":"/api/v1/leave-requests","status":400
+    636 "method":"POST","path":"/api/v1/leave-requests","status":409
+   2371 "method":"POST","path":"/api/v1/leave-requests/:id/cancel","status":200
+     60 "method":"POST","path":"/api/v1/leave-requests/:id/cancel","status":409
+# Số response 5xx trong cửa sổ đo: 0
+# Đối chiếu database (reason='k6 load test'): tổng, theo trạng thái
+2431
+CANCELLED|2027-01-04|2027-12-22|2371
+SUBMITTED|2026-01-09|2026-11-26|60
