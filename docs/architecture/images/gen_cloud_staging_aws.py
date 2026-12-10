@@ -153,7 +153,6 @@ text(648, 439, "Load Balancer", size=13, anchor="start", weight="600")
 # Best practice: mỗi AZ một NAT Gateway
 ghost("network/nat-gateway.png", 905, 425, 44)
 text(905, 472, "NAT Gateway", size=12, color=GHOST, weight="600")
-text(905, 487, "(mỗi AZ một cái)", size=11, color=GHOST)
 arrow([(610, 320), (610, 400)])
 
 node("compute/ec2-instance.png", 525, 435, "", size=44)
@@ -195,8 +194,8 @@ ghost("database/rds.png", 880, 925, 48)
 text(840, 917, "RDS standby", size=13, anchor="end", weight="600", color=GHOST)
 text(840, 934, "Multi-AZ, failover tự động", size=12, anchor="end", color=GHOST)
 arrow([(360, 960), (360, 972), (880, 972), (880, 957)], color=GHOST, dash="5 4")
-parts.append('<rect x="558" y="962" width="104" height="18" fill="#FFFFFF"/>')
-text(610, 975, "sao chép đồng bộ", size=12, color=GHOST)
+parts.append('<rect x="538" y="962" width="144" height="18" fill="#FFFFFF"/>')
+text(610, 975, "synchronous replication", size=12, color=GHOST)
 
 # ---------- cột phải: dịch vụ AWS gọi qua API ----------
 box(1040, 330, 345, 700, "#545B64", dash="5 4", label="Dịch vụ AWS mà các task gọi qua API", rx=6,
