@@ -2,7 +2,7 @@
 
 Tài liệu này đi sâu vào cấu trúc **bên trong** các khối của hệ thống: cách tổ chức mã nguồn, phân chia module, luồng xử lý một request, tổ chức dữ liệu, các pattern đảm bảo tính đúng đắn của nghiệp vụ, giao diện web và chiến lược kiểm thử. Các thông tin về vị trí triển khai, hạ tầng mạng và vận hành được trình bày ở tài liệu [kiến trúc hệ thống](SAD-1-system-architecture.md).
 
-Cập nhật: 3/12/2026 (tuần 13, sau khi hoàn thiện UC1 → UC8, notification service, assistant service và hệ thống tracing). Nội dung bám sát mã nguồn trên nhánh `dev`.
+Cập nhật: 10/12/2026 (tuần 13, sau khi hoàn thiện UC1 → UC8, notification service, assistant service, tracing và các đợt kiểm thử tải/sự cố). Nội dung bám sát mã nguồn trên nhánh `dev`.
 Trạng thái: ✅ đã có trên `dev` · 🟡 đang review · ⬜ chưa thực hiện.
 
 ## 1. Kiểu kiến trúc
@@ -37,6 +37,8 @@ Trạng thái: ✅ đã có trên `dev` · 🟡 đang review · ⬜ chưa thực
 backend/src/
 ├── main.ts, bootstrap.ts      khởi động API; cấu hình chung (prefix, CORS, pipe, filter, Swagger)
 ├── app.module.ts              ghép các module
+├── health.controller.ts       endpoint /api/v1/health (trạng thái + version)
+├── export-openapi.ts          sinh đặc tả docs/openapi.yaml từ code
 ├── config/                    đọc biến môi trường (12-factor), kiểm tra cấu hình khi khởi động
 ├── common/                    lỗi chuẩn, traceId, phân trang, cache TTL, mã hóa trường (FieldCrypto), rate-limit/
 ├── database/                  data-source, migrations/, seed.ts
@@ -54,15 +56,16 @@ backend/src/
 backend/test/                  e2e test
 
 services/
-├── notification/src/          nhận event, mẫu email (templates.ts), chống trùng, gửi SMTP/SES
-└── assistant/src/             ingest/ (trích text, chia đoạn, embedding), rag/ (truy hồi lai), llm/ (adapter), answer/, guardrails/
+├── notification/src/          nhận event (messaging/), mẫu email (templates.ts), gửi & thử lại SMTP/SES (mail/), chống trùng
+└── assistant/src/             messaging/, ingest/ (trích text, chia đoạn, embedding), rag/ (truy hồi lai), llm/ (adapter), answer/, guardrails/, cli/
 
 frontend/src/
 ├── main.tsx, App.tsx          router, phân tách đã/chưa đăng nhập
-├── auth/                      oidc-client-ts, giữ token
+├── auth/                      oidc-client-ts, giữ token, IdleGuard, RequireRole
 ├── api/                       client gọi REST, hook useApi, kiểu dữ liệu
-├── components/                Layout (menu theo vai trò), ErrorBox
-└── pages/                     hồ sơ, danh bạ, nhân viên, tổ chức, leave/
+├── components/                Layout (menu theo vai trò), ShellProvider, ErrorBox
+├── profile/                   popup hồ sơ theo mục (ProfilePanel, SectionPage, RowSectionPage, FilesSectionPage, ComputedSectionPage)
+└── pages/                     trang chủ, danh bạ, duyệt việc, hợp đồng sắp hết hạn, audit, employee/, org/, leave/, documents/, admin/
 ```
 
 Cấu trúc chuẩn bên trong một module (ví dụ module `employee`) gồm: `*.entity.ts` (định nghĩa bảng), `*.dto.ts` (dữ liệu vào/ra kèm rule validate), `*-access.ts` hoặc `*-rules.ts` (các quy tắc nghiệp vụ viết dưới dạng hàm thuần có kèm file test `*.spec.ts`), `*.service.ts` (xử lý logic, quản lý transaction và gọi ghi audit), `*.controller.ts` (chỉ tiếp nhận request và điều hướng gọi service), và `*.module.ts` (khai báo module).
@@ -75,7 +78,7 @@ Cấu trúc chuẩn bên trong một module (ví dụ module `employee`) gồm: 
 | Employee | Quản lý hồ sơ theo từng mục (`summary`, API riêng cho từng mục, phân quyền chi tiết tới cả quản lý gián tiếp), luồng yêu cầu cập nhật và HR phê duyệt, các mục do HR quản lý, thông tin tự động tính toán, file hồ sơ, nhật ký thay đổi, danh bạ nhân viên, quy trình điều chuyển có ngày hiệu lực và quá trình công tác (UC2). | `employee`: `employee`, `employee_sensitive`, `profile_item`, `profile_change_request`, `profile_file`, `employment_assignment` | `EmployeeService` (`managerIdOf`, `directReportIds`, `namesOf`, `contactOf`, `hasDirectReports`, `placementOf`); `TransferService.applyDue` (dùng cho worker) | Organization, Audit, RateLimit | 31 (chia làm 3 controller: `EmployeeController`, `ProfileChangeController`, `ProfileFileController`) |
 | Organization | Quản lý các đơn vị tổ chức có phân loại ([ADR-14](adr/ADR-14-org-unit-types.md)), gán trưởng/phó đơn vị, ngừng hoạt động đơn vị; quản lý danh mục chức danh, cây tổ chức và cache dữ liệu tham chiếu. | `org`: `department`, `department_deputy`, `position` | `OrganizationService` (`lookups`, `descendantIds`, `rolesOf`, `removeRolesOf`, `headRolesBrokenByMove`, `applyMove`) | Audit | 8 |
 | Audit | Ghi nhận audit log ngay trong transaction của module gọi (tự động lấy `traceId` và IP từ ngữ cảnh request); hỗ trợ tra cứu log có lọc theo vai trò người xem (UC7 D1). | `audit`: `audit_log` (có trigger chặn sửa/xóa và index BRIN theo cột `at`) | `AuditService.record(entry, manager)` | – | 1 |
-| Leave | Quản lý đơn nghỉ phép, số dư phép (bao gồm chuyển phép năm), ngày lễ, người duyệt thay, quy trình HR duyệt bổ sung, hủy đơn đã duyệt theo đề nghị, tính lại số ngày nghỉ theo lịch lễ và các tác vụ định kỳ; đồng thời quản lý bảng outbox dùng chung và publisher (tự động gắn email người nhận vào event qua `NotificationRecipients`). | `leave`: `leave_type`, `leave_balance`, `leave_request`, `leave_request_allocation`, `leave_request_history`, `approval_delegation`, `holiday`, `outbox` | `LeaveService`, `LeaveBalanceService`, `LeaveCalendar`, `LeaveJobsService` | Employee, Audit | 27 |
+| Leave | Quản lý đơn nghỉ phép, số dư phép (bao gồm chuyển phép năm), ngày lễ, người duyệt thay, quy trình HR duyệt bổ sung, hủy đơn đã duyệt theo đề nghị, tính lại số ngày nghỉ theo lịch lễ và các tác vụ định kỳ; đồng thời quản lý bảng outbox dùng chung và publisher (tự động gắn email người nhận vào event qua `NotificationRecipients`). | `leave`: `leave_type`, `leave_balance`, `leave_request`, `leave_request_allocation`, `leave_request_history`, `approval_delegation`, `holiday`, `outbox` | `LeaveService`, `LeaveBalanceService`, `LeaveCalendar`, `LeaveJobsService` | Employee, Audit | 28 (2 controller: `LeaveController`, `TodoCountsController`) |
 | Document | Quản lý kho tài liệu: tạo mới, quản lý phiên bản (tải lên qua presigned PUT và xác nhận hoàn tất), tải xuống qua API, lọc phạm vi xem trực tiếp trong SQL ([ADR-13](adr/ADR-13-document-storage.md)), ẩn/khôi phục tài liệu, tìm kiếm theo tiêu đề (FR-5.4); ghi event `document.*` vào outbox để assistant xử lý. | `document`: `document`, `document_scope`, `document_version` | `DocumentService` (cung cấp phạm vi tài liệu của người dùng cho trợ lý) | Employee, Organization, Audit | 12 |
 | Assistant (BFF) | Tiếp nhận câu hỏi từ người dùng, tính toán phạm vi tài liệu được phép xem tại thời điểm hỏi rồi gọi nội bộ sang assistant service (`/internal/answers`); cho phép ADMIN cấu hình nhà cung cấp, model và API key (API key chỉ đi qua BFF chứ không lưu tại backend). | – (dữ liệu lưu tại schema `assistant` do assistant service quản lý) | – | Document, Audit | 5 |
 | Worker (`IdentityWorker`, `TransferJob`, `LeaveJob`) | Tiếp nhận event tài khoản để đồng bộ sang IdP và chống xử lý trùng (riêng phần gửi email đã chuyển sang notification service từ 26/11); chạy định kỳ 5 phút/lần để áp dụng các quyết định điều chuyển tới ngày (`TransferJob`); chạy 5 phút/lần để hủy đơn của nhân viên đã nghỉ việc và nhắc duyệt đơn chờ (BR-17); chạy mỗi ngày một lần theo giờ Việt Nam để tính lại số dư phép năm và chuyển phép (`LeaveJob`, dùng khóa advisory để tránh chạy trùng giữa nhiều worker và đánh dấu ngày hoàn thành vào `processed_event`). | `notification`: `processed_event` | – | Employee, Leave, Identity (IdP admin) | – |
@@ -88,8 +91,9 @@ Danh sách operation đầy đủ nằm ở [`openapi.yaml`](../openapi.yaml); q
 ```mermaid
 flowchart LR
   identity[Identity] --> employee[Employee]
+  identity --> audit[Audit]
   employee --> org[Organization]
-  employee --> audit[Audit]
+  employee --> audit
   org --> audit
   leave[Leave] --> employee
   leave --> audit
@@ -168,7 +172,7 @@ sequenceDiagram
 - **Trường nhạy cảm** (CCCD, tài khoản, lương) nằm ở bảng riêng `employee_sensitive`, mã hóa AES-256-GCM bằng `FieldCrypto`
   trước khi ghi ([ADR-08](adr/ADR-08-field-encryption.md)); audit chỉ ghi tên trường.
 - **Audit** là append-only: trigger chặn UPDATE/DELETE ([ADR-09](adr/ADR-09-append-only-audit.md)).
-- **Số dư phép** có ràng buộc `used + pending <= entitled` ở database, là chốt chặn cuối nếu code sai.
+- **Số dư phép** có ràng buộc `used + pending <= entitled + carried_in` ở database, là chốt chặn cuối nếu code sai.
 - **Mô hình dữ liệu chi tiết** (sơ đồ ERD từng schema, mô tả bảng, cột, khóa, index, tham chiếu chéo schema):
   [database-schema.md](database-schema.md). Bản thiết kế ban đầu ở tuần 6 nằm ở [TV2_Thanh](../progress/tuan-06/TV2_Thanh.md#2-data-model--data-ownership).
 
@@ -218,7 +222,7 @@ Tên event, payload, exchange/queue và cách chống trùng được mô tả �
 | Xử lý file | Thành phần `FileUpload` kiểm tra định dạng, dung lượng và tính mã băm SHA-256 ngay trên trình duyệt, sau đó tải thẳng (PUT) lên storage kèm thanh tiến độ; thao tác tải file xuống và lấy ảnh đại diện đi qua API có đính kèm token. |
 | Giao diện & Trải nghiệm | Viết bằng CSS thuần với bộ biến màu chủ đạo cyan (xem mục 5.1 của `frontend.md`) và bộ icon `lucide-react`; khi gặp lỗi 429 (quá giới hạn tần suất), giao diện sẽ tự động khóa nút bấm cho đến khi hết thời gian `Retry-After`. |
 | Thao tác ghi dữ liệu | Khóa nút bấm trong lúc đang gửi request để tránh bấm đúp, luôn gửi kèm `version` để chống xung đột; riêng thao tác tạo đơn sẽ giữ cố định một `Idempotency-Key` cho mỗi lần gửi. |
-| Phân quyền hiển thị | Việc ẩn/hiện nút bấm trên giao diện chỉ nhằm mục đích cải thiện trải nghiệm; quyền hạn thực tế luôn được backend kiểm tra chặt chẽ. |
+| Phân quyền hiển thị | Sử dụng `RequireRole` để chặn truy cập trực tiếp các route HR/ADMIN ở tầng giao diện và ẩn/hiện nút bấm nhằm cải thiện trải nghiệm; quyền hạn thực tế luôn được backend kiểm tra chặt chẽ. |
 
 Form để HR tạo và sửa hồ sơ được dựng từ `employee-fields.ts`; các mục hồ sơ được dựng từ `fields` mà API trả về (`profile-schema.ts`), nên
 khi thêm mục mới, nhóm không phải sửa giao diện.
@@ -228,19 +232,20 @@ khi thêm mục mới, nhóm không phải sửa giao diện.
 - Mọi cấu hình được đọc từ biến môi trường qua `loadConfig()` (12-factor) tại một chỗ duy nhất, có giá trị mặc định cho local.
   Danh sách từng biến, giá trị mặc định và giá trị staging nằm ở [biến môi trường](../development/configuration.md).
 - `AUTH_MODE=dev` (token giả cho test) bị chặn khi `NODE_ENV=production`.
-- Khi chạy production (`NODE_ENV=production`) mà thiếu secret hoặc dùng khóa dev, ứng dụng không khởi động (`assertProductionSecrets`); TLS tới
+- Khi chạy production (`NODE_ENV=production`) mà thiếu secret hoặc dùng khóa dev, ứng dụng không khởi động (`assertValid`); TLS tới
   database được cấu hình qua `DB_SSL=off|require|verify`.
 - Identity provider cấu hình được (Keycloak ở local, Cognito ở staging) qua claim client, issuer, JWKS; việc quản trị tài khoản đi qua
   `IDP_ADMIN_DRIVER` (`keycloak` | `cognito`).
 
 ## 11. Kiểm thử
 
-| Loại kiểm thử | Phạm vi bao phủ | Số lượng (đếm theo ca `it` trên nhánh `dev`, ngày 3/12) | Nơi thực thi |
+| Loại kiểm thử | Phạm vi bao phủ | Số lượng (đếm trên nhánh `dev`, ngày 10/12) | Nơi thực thi |
 |---|---|---|---|
-| Unit test | Kiểm thử các hàm thuần: state machine, business rule, quy tắc đơn vị, điều chuyển, quyền theo mục, mô tả mục hồ sơ, quy tắc file, thông tin tự tính, audit theo nhóm, rate limit, mã hóa, cache, mẫu email và worker. | ≈ 200 ca (backend) + 27 ca (notification) + 74 ca (assistant) | Chạy tự động trên CI cho mọi PR |
-| Kiểm thử E2E | Chạy với API thật và database thật, sử dụng token giả `dev:<email>`: kiểm tra phân quyền, hồ sơ theo mục, yêu cầu cập nhật, file hồ sơ và kho tài liệu (dùng bucket giả lập trong bộ nhớ `test/fake-storage.ts`), rate limit, quy trình nghỉ phép, audit và outbox. | ≈ 155 ca | Chạy tự động trên CI cho mọi PR (job "Backend (E2E & OpenAPI)" dùng PostgreSQL thật) |
-| Kiểm thử chức năng | Kiểm thử thủ công trên giao diện web theo các kịch bản kiểm thử. | 21 bước (tuần 7), 22 ca nghỉ phép | TV4 thực hiện định kỳ hằng tuần |
-| Kiểm thử phân quyền | Đảm bảo mỗi dòng trong ma trận phân quyền đều có ít nhất 1 ca được phép và 1 ca bị chặn. | 58 ca tại tuần 9 ([security-test-cases](../business/security-test-cases.md)); các API bổ sung sau tuần 9 hiện chưa có đủ ca | Kết hợp giữa E2E test và TV4 |
+| Unit & Integration test | Kiểm thử các hàm thuần (state machine, business rule, quy tắc đơn vị, điều chuyển, quyền theo mục, mô tả mục hồ sơ, quy tắc file, thông tin tự tính, audit theo nhóm, rate limit, mã hóa, cache, mẫu email, worker) và integration của assistant/notification. | 202 ca (backend) + 27 ca (notification) + 76 ca (assistant) trên 55 file | Chạy tự động trên CI cho mọi PR |
+| Kiểm thử E2E | Chạy với API thật và database thật, sử dụng token giả `dev:<email>`: kiểm tra phân quyền, hồ sơ theo mục, yêu cầu cập nhật, file hồ sơ và kho tài liệu (dùng bucket giả lập trong bộ nhớ `test/fake-storage.ts`), rate limit, quy trình nghỉ phép, audit và outbox. | 155 ca (2 file) | Chạy tự động trên CI cho mọi PR (job "Backend (E2E & OpenAPI)" dùng PostgreSQL thật) |
+| Kiểm thử chức năng & tổng hợp cuối kỳ | Đối chiếu 310 tiêu chí chấp nhận (`UC1` → `UC8`) và kiểm thử thủ công trên giao diện web (local & staging). | 286/310 AC đạt đầy đủ ([final-test-report](../testing/final-test-report.md)) | TV4 |
+| Kiểm thử phân quyền | Đảm bảo mỗi dòng trong ma trận phân quyền đều có ít nhất 1 ca được phép và 1 ca bị chặn. | 146 ca ([security-test-cases](../business/security-test-cases.md): 58 ca tuần 9 đã chạy + 88 ca `SEC-59` → `SEC-146` mới bổ sung cho các API sau tuần 9, chưa chạy hết) | Kết hợp giữa E2E test và TV4 |
+| Kiểm thử hiệu năng, chịu tải & diễn tập sự cố | Chịu tải k6 `50 req/s × 15 phút` trên local & staging, đo tải audit 3 năm (`3,75 triệu` bản ghi), diễn tập sự cố hạ tầng (M4). | Đã đo và lập biên bản: [tests/load/README.md](../../tests/load/README.md), [load-test-staging-report](../testing/load-test-staging-report.md), [audit-volume-report](../testing/audit-volume-report.md), [failure-drill-report](../testing/failure-drill-report.md) | Local & Staging (AWS) |
 
 ## 12. Hướng dẫn mở rộng
 
