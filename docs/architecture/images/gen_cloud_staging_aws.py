@@ -203,8 +203,7 @@ box(1040, 330, 345, 700, "#545B64", dash="5 4", label="Dịch vụ AWS mà các 
 items = [
     ("integration/simple-queue-service-sqs.png", "SQS: notification,\nidentity, assistant\n(mỗi queue 1 DLQ)"),
     ("engagement/simple-email-service-ses.png", "Amazon SES\n(email, sandbox)"),
-    ("storage/simple-storage-service-s3-bucket.png", "S3 – tài liệu\n(SSE-KMS)"),
-    ("storage/simple-storage-service-s3-bucket.png", "S3 – file hồ sơ\n(SSE-KMS)"),
+    ("storage/simple-storage-service-s3-bucket.png", "Amazon S3\ntài liệu, file hồ sơ"),
     ("security/secrets-manager.png", "Secrets Manager"),
     ("security/key-management-service.png", "KMS"),
     ("management/cloudwatch.png", "CloudWatch\nLogs, dashboard, alarm"),
@@ -214,6 +213,8 @@ items = [
 ]
 for i, (ic, lb) in enumerate(items):
     cx = 1130 if i % 2 == 0 else 1300
+    if i == len(items) - 1 and i % 2 == 0:  # ô lẻ cuối cùng đặt giữa cột
+        cx = 1215
     cy = 410 + (i // 2) * 128
     node(ic, cx, cy, lb, size=52)
 
