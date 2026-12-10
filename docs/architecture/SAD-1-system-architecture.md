@@ -314,6 +314,14 @@ flowchart TB
   api & worker & notif & asst --> nat
 ```
 
+Cùng kiến trúc đó, vẽ theo bố cục mạng AWS (Region, VPC, AZ, subnet) với icon của từng dịch vụ:
+
+![Sơ đồ cloud staging trên AWS: CloudFront, ALB, ECS Fargate, RDS trong VPC 2 AZ](images/cloud-staging-aws.svg)
+
+VPC không có VPC endpoint, nên mọi lời gọi từ task ra dịch vụ AWS (SQS, SES, S3, Secrets Manager, KMS, CloudWatch, X-Ray, ECR) và ra LLM API đều đi qua NAT instance rồi Internet gateway.
+
+Ảnh được sinh bằng [images/gen_cloud_staging_aws.py](images/gen_cloud_staging_aws.py) từ bộ icon AWS của thư viện `diagrams`; sửa sơ đồ thì sửa script rồi chạy lại.
+
 Về chi phí, dự toán danh định là ~94 USD/tháng nếu mọi thứ chạy 24/7, vượt ngân sách; thực tế nhóm giữ ở ~36–40 USD/tháng nhờ chỉ bật
 compute và RDS khi kiểm thử hoặc demo (chi tiết và hóa đơn từng ngày nằm ở [cloud/mapping.md mục 3](../cloud/mapping.md)).
 
