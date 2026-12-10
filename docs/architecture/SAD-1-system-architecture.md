@@ -7,7 +7,7 @@ Tài liệu được chia làm hai phần chính:
 - **Phần I – Kiến trúc tổng quan:** Chỉ mô tả chức năng của từng khối và **không gắn với công cụ cụ thể**. Phần này có tính ổn định cao; khi thay đổi công cụ (ví dụ: đổi nhà cung cấp cloud), nhóm không cần chỉnh sửa phần này.
 - **Phần II – Kiến trúc hiện tại:** Mô tả chi tiết từng khối đang sử dụng **công cụ, framework và phiên bản** nào trên cả môi trường local lẫn cloud.
 
-Cập nhật: 3/12/2026 (tuần 13). Nội dung đã được đối chiếu với `docker-compose.yml`, `infra/staging/*.tf` và workflow CI/CD trên `dev`.
+Cập nhật: 10/12/2026 (tuần 13). Nội dung đã được đối chiếu với `docker-compose.yml`, `infra/staging/*.tf`, workflow CI/CD và các biên bản kiểm thử trên `dev`.
 Trạng thái: ✅ đã chạy · 🟡 một phần / đang review · ⬜ chưa làm.
 
 ---
@@ -206,16 +206,16 @@ Toàn bộ hạ tầng staging nằm trong Terraform `infra/staging/`.
 | Đăng nhập trên web | Dùng `oidc-client-ts` 3 (luồng Authorization Code + PKCE, lưu token trong `sessionStorage`). | Tương tự môi trường local, nhưng cấu hình trỏ sang Cognito Managed Login. | ✅ · ✅ |
 | Ứng dụng API | Node.js 20 (alpine), NestJS 10 + Express, TypeORM 0.3, `class-validator`, `@nestjs/swagger` và `jose` 5 (xác thực JWT). | ECS Fargate (0,5 vCPU, 1 GB RAM, tự động co giãn 1–5 task theo ngưỡng CPU 70%) phía sau Application Load Balancer; CloudFront định tuyến `/api/*` về ALB, và ALB chỉ nhận lưu lượng từ prefix list của CloudFront ([ADR-19](adr/ADR-19-api-compute-ecs-alb.md)). | ✅ · ✅ |
 | Worker | Dùng chung image với API, chạy bằng lệnh `node dist/worker/main.js`. | ECS Fargate (1 task 0,25 vCPU, 0,5 GB RAM); đọc queue `identity` + DLQ; gọi API quản trị của Cognito. | ✅ · ✅ |
-| Notification service | Đặt tại `services/notification/` (Node 20, image riêng), dùng `nodemailer` để gửi SMTP tới Mailpit. | ECS Fargate (1 task 0,25 vCPU, 0,5 GB RAM), đọc queue SQS + DLQ và gửi email qua Amazon SES API v2 (`MAIL_DRIVER=ses`). | ✅ · 🟡 SES đang ở chế độ sandbox, địa chỉ gửi chưa được xác minh nên email chưa gửi được (DLQ đã có cảnh báo) |
+| Notification service | Đặt tại `services/notification/` (Node 20, image riêng), dùng `nodemailer` để gửi SMTP tới Mailpit. | ECS Fargate (1 task 0,25 vCPU, 0,5 GB RAM), đọc queue SQS + DLQ và gửi email qua Amazon SES API v2 (`MAIL_DRIVER=ses`). | ✅ · 🟡 Đã xác minh địa chỉ gửi và gửi email end-to-end thành công (03/12); SES còn ở chế độ sandbox nên chỉ gửi tới người nhận đã xác minh (DLQ đã có cảnh báo) |
 | Assistant service | Đặt tại `services/assistant/` (Node 20, image riêng), chạy cổng 3100; mô hình embedding EmbeddingGemma chạy trực tiếp trong process. | ECS Fargate (0,5 vCPU, 2 GB RAM), mặc định chạy 0 task và bật lên khi demo; API gọi tới qua Cloud Map (DNS nội bộ); đọc queue SQS + DLQ (lưu giữ event 14 ngày). | ✅ · ✅ (bật thủ công) |
-| Database quan hệ | PostgreSQL 16 tích hợp sẵn pgvector (`infra/postgres-pgvector`). | Amazon RDS for PostgreSQL 16 (`db.t4g.micro`, 20 GB gp3 tự động mở rộng tới 50 GB, triển khai 1 AZ, sao lưu 7 ngày, bắt buộc TLS qua `DB_SSL=require`); cài đặt các extension `vector`, `pg_trgm`, `unaccent`. | ✅ · ✅ |
+| Database quan hệ | PostgreSQL 16 tích hợp sẵn pgvector (`infra/postgres-pgvector`). | Amazon RDS for PostgreSQL 16 (`db.t4g.micro`, 20 GB gp3 tự động mở rộng tới 50 GB, triển khai 1 AZ, sao lưu 7 ngày, bắt buộc TLS qua `DB_SSL=require`); cài đặt các extension `pgcrypto`, `pg_trgm`, `vector`, `unaccent`. | ✅ · ✅ |
 | Message queue | RabbitMQ 3 (`rabbitmq:3-management-alpine`), sử dụng exchange `hr.events`. | Amazon SQS với mỗi đích một queue + DLQ riêng (`notification`, `identity`, `assistant`). Hiện chưa dùng SNS fan-out: API gửi thẳng vào từng queue đích (`src/messaging/sqs.ts`). | ✅ · ✅ |
 | Identity provider | Keycloak 26.0.7, realm `hr`, client `hr-web`; bắt buộc OTP với vai trò `hr` và `admin`. | Amazon Cognito User Pool, Managed Login, bắt buộc MFA TOTP cho mọi tài khoản (do Cognito không hỗ trợ ép MFA theo nhóm, [ADR-17](adr/ADR-17-authentication.md)); phân nhóm `employee`, `hr`, `admin` (vai trò MANAGER được suy diễn, không tạo nhóm). | ✅ · ✅ |
-| Dịch vụ gửi email | Mailpit v1.21 (hộp thư giả lập, SMTP cổng 1025, giao diện web cổng 8025). | Amazon SES (đang ở chế độ sandbox). | ✅ · 🟡 |
+| Dịch vụ gửi email | Mailpit v1.21 (hộp thư giả lập, SMTP cổng 1025, giao diện web cổng 8025). | Amazon SES (đã xác minh địa chỉ gửi; còn ở chế độ sandbox). | ✅ · 🟡 |
 | Object storage | S3Mock 3.3.0 (`adobe/s3mock`, cổng 9090). | Amazon S3: tách riêng bucket tài liệu và bucket hồ sơ nhân viên, chặn truy cập công khai, mã hóa SSE-KMS; riêng bucket web mã hóa SSE-S3. | ✅ · ✅ |
 | Secret manager | Dùng biến môi trường trong `docker-compose.yml` (sử dụng khóa dev). | AWS Secrets Manager + AWS KMS (lưu mật khẩu DB của từng service, khóa mã hóa trường nhạy cảm, khóa mã hóa API key trợ lý và token nội bộ assistant); nếu thiếu secret hoặc dùng khóa dev, môi trường production sẽ từ chối khởi động. | ✅ · ✅ |
-| Logging & metrics | Xuất log JSON từ container kèm `traceId` và `otelTraceId`. | CloudWatch Logs (lưu giữ 14 ngày), dashboard gồm 7 biểu đồ SLI, hệ thống cảnh báo DLQ, CPU và số kết nối RDS gửi qua SNS email. | ✅ · ✅ |
-| Truy vết phân tán | OpenTelemetry → Jaeger 1.62 (`docker compose --profile observability`, giao diện cổng 16686). | AWS X-Ray thông qua container phụ ADOT collector gắn trong mỗi task ECS. | ✅ · ✅ (đang tối ưu giảm số trace của vòng lặp poll outbox để tiết kiệm chi phí) |
+| Logging & metrics | Xuất log JSON từ container kèm `traceId` và `otelTraceId`. | CloudWatch Logs (lưu giữ 14 ngày), dashboard gồm 8 biểu đồ SLI, hệ thống 6 cảnh báo (API 5xx, độ trễ p95, CPU/kết nối RDS, DLQ) gửi qua SNS email. | ✅ · ✅ |
+| Truy vết phân tán | OpenTelemetry → Jaeger 1.62 (`docker compose --profile observability`, giao diện cổng 16686). | AWS X-Ray thông qua container phụ ADOT collector gắn trong mỗi task ECS. | ✅ · ✅ (đã bỏ root trace nền của vòng poll outbox và bật lấy mẫu 10% trong `tracing.tf`) |
 | Cổng ra internet cho mạng riêng | – | NAT instance `t4g.nano` (dùng thay cho NAT Gateway nhằm tối ưu chi phí). | ✅ |
 | CDN + WAF | – | CloudFront; **hiện chưa bật WAF** trên môi trường staging. | 🟡 |
 | LLM API | Tương tự cloud, API key do ADMIN nhập trực tiếp trong ứng dụng. | Claude, Google Gemini, DeepSeek thông qua adapter ([ADR-16](adr/ADR-16-policy-assistant.md)); API key được mã hóa và lưu trong bảng `assistant.llm_config`. | ✅ |
@@ -324,7 +324,7 @@ Luồng đầy đủ kèm sơ đồ, cách rollback và vị trí của Terrafor
 | Bước | Công cụ & Quy trình | Trạng thái |
 |---|---|---|
 | Bảo vệ nhánh `dev`, `main` | Thiết lập GitHub ruleset (bắt buộc qua Pull Request, cần ít nhất 1 phê duyệt từ code owner, chỉ nhóm trưởng có quyền bỏ qua) kết hợp file `CODEOWNERS`. | ✅ |
-| Kiểm tra CI cho mọi PR (`ci.yml`) | Chạy trên GitHub Actions với Node 20: `npm ci`, kiểm tra lint, chạy unit test (backend); chạy E2E test với PostgreSQL thật và đối chiếu `docs/openapi.yaml` khớp với mã nguồn; chạy test cho notification và assistant (đồng thời kiểm tra không import mã nguồn từ `backend/`); build frontend; build và quét bảo mật bằng Trivy cho 3 container image (chặn nếu phát hiện lỗ hổng mức CRITICAL). | ✅ |
+| Kiểm tra CI cho mọi PR (`ci.yml`) | Chạy trên GitHub Actions với Node 20: `npm ci`, kiểm tra lint, chạy unit test (backend); chạy E2E test với PostgreSQL thật và đối chiếu `docs/openapi.yaml` khớp với mã nguồn; chạy test cho notification và assistant (đồng thời kiểm tra không import mã nguồn từ `backend/`); build frontend; build và quét bảo mật bằng Trivy cho 4 container image (`backend`, `assistant`, `notification`, `frontend`, chặn nếu phát hiện lỗ hổng mức CRITICAL). | ✅ |
 | Deploy môi trường staging (`deploy-staging.yml`) | Tự động kích hoạt khi merge vào nhánh `dev` (bỏ qua nếu commit chỉ sửa tài liệu): xác thực vào AWS qua OIDC, đẩy 3 image lên ECR, chạy migration thông qua một task ECS, cập nhật 4 service ECS, tải mã nguồn web lên S3 và kiểm tra endpoint `/api/v1/health` qua CloudFront. Hỗ trợ chạy thủ công với `image_tag` cũ để rollback khi cần. | ✅ |
 | Phát hành (Release) | Đánh tag theo định dạng `week-NN` và tạo GitHub Release trên nhánh `main`. | ✅ |
 
@@ -332,21 +332,21 @@ Luồng đầy đủ kèm sơ đồ, cách rollback và vị trí của Terrafor
 
 | Hạng mục | Giải pháp đang áp dụng | Phần còn thiếu / cần bổ sung |
 |---|---|---|
-| Đăng nhập | Sử dụng OIDC + PKCE (Keycloak ở local, Cognito ở staging); API xác thực chữ ký bằng `jose`, kiểm tra issuer và client; bắt buộc MFA TOTP (đối với HR, ADMIN ở local và mọi tài khoản trên Cognito); tự động khóa tài khoản, thu hồi phiên khi nhân viên nghỉ việc và gửi lời mời cho tài khoản mới (UC8). | Cần bổ sung bằng chứng kiểm thử (kèm ảnh chụp) trên môi trường staging cho các yêu cầu FR-8.1 → FR-8.5, FR-8.7 (trong SRS đang ghi nhận "Một phần", đang chờ smoke test). |
-| Phân quyền | Kết hợp `AuthGuard` toàn cục, decorator `@Roles` và kiểm tra ràng buộc dữ liệu tại tầng service; vai trò HR/ADMIN được lấy từ database và đồng bộ sang nhóm của IdP ([ADR-18](adr/ADR-18-authorization.md)); chi tiết xem tại [ma trận phân quyền](../security/access-control-matrix.md). | Cần bổ sung thêm các ca kiểm thử cho những API được thêm mới sau tuần 9 ([security-test-cases](../business/security-test-cases.md)). |
+| Đăng nhập | Sử dụng OIDC + PKCE (Keycloak ở local, Cognito ở staging); API xác thực chữ ký bằng `jose`, kiểm tra issuer và client; bắt buộc MFA TOTP (đối với HR, ADMIN ở local và mọi tài khoản trên Cognito); tự động khóa tài khoản, thu hồi phiên khi nhân viên nghỉ việc và gửi lời mời cho tài khoản mới (UC8). | FR-8.5 (MFA trên Cognito) đã đạt và có ảnh kiểm chứng; còn chờ đồng bộ hạ tầng/smoke test trên staging cho FR-8.1 → FR-8.4 và FR-8.7 ([final-test-report](../testing/final-test-report.md)). |
+| Phân quyền | Kết hợp `AuthGuard` toàn cục, decorator `@Roles` và kiểm tra ràng buộc dữ liệu tại tầng service; vai trò HR/ADMIN được lấy từ database và đồng bộ sang nhóm của IdP ([ADR-18](adr/ADR-18-authorization.md)); chi tiết xem tại [ma trận phân quyền](../security/access-control-matrix.md). | Đã bổ sung 88 ca kiểm thử cho các API thêm sau tuần 9 (`SEC-59` → `SEC-146`, tổng 146 ca trong [security-test-cases](../business/security-test-cases.md)); cần hoàn tất chạy kiểm chứng 88 ca mới này. |
 | Dữ liệu nhạy cảm | Mã hóa bằng thuật toán AES-256-GCM (`FieldCrypto`) với khóa lấy từ Secrets Manager, ghi audit log sự kiện `VIEW_SENSITIVE`; API key của LLM được lưu mã hóa và chỉ hiển thị 4 ký tự cuối trên giao diện. | – |
 | Bảo mật đường truyền (TLS) | Bật HTTPS tại CloudFront; bắt buộc kết nối TLS tới RDS (`DB_SSL=require`); ALB chỉ tiếp nhận kết nối HTTP nội bộ từ CloudFront. | Cấu hình custom domain kèm chứng chỉ ACM (chỉ áp dụng cho production). |
-| Bảo mật Container Image | Các image của API và web đều chạy dưới quyền non-root; được quét lỗ hổng tự động bằng Trivy trong pipeline CI. | – |
+| Bảo mật Container Image | Cả 4 container image (API/worker, notification, assistant, web) đều chạy dưới quyền non-root; được quét lỗ hổng tự động bằng Trivy trong pipeline CI. | – |
 | Chống lạm dụng (Rate limiting) | Giới hạn tần suất gọi API theo từng người dùng (100 request/phút chung, tìm kiếm 20/phút, trợ lý 10/phút và 100/ngày, cập nhật hồ sơ 30/phút và 300/ngày, xem thông tin nhạy cảm 100/giờ, tải file); giới hạn kích thước request body tối đa 64 KiB. | Chưa bật WAF; cần bổ sung cảnh báo trên dashboard dựa theo các log `rate_limit_abuse` và `sensitive_scrape_suspected` (AC-1.14.5). |
 | Header bảo mật | API thiết lập sẵn CSP, `nosniff`, chặn nhúng iframe và bật HSTS ở môi trường production; Web (nginx) thiết lập CSP, `nosniff` và chặn iframe. | – |
 | Quản lý file hồ sơ | Lưu trữ trong bucket riêng, kiểm tra đúng định dạng file dựa trên nội dung thực tế, tải xuống qua API trung gian, không ghi tên file gốc vào log và mã hóa bằng SSE-KMS. | – |
-| Log, Metric và Trace | Lưu log trên CloudWatch Logs, xây dựng dashboard SLI (theo dõi ALB 5xx, độ trễ, độ dài queue, DLQ, RDS, ECS, lượng outbox tồn đọng), gửi cảnh báo qua SNS email và theo dõi trace qua X-Ray. | Cần bổ sung ảnh chụp dashboard khi có tải thực tế (tuần 13); lưu ý email cảnh báo chỉ gửi được sau khi người nhận đã xác nhận đăng ký SNS. |
+| Log, Metric và Trace | Lưu log trên CloudWatch Logs, xây dựng dashboard SLI (theo dõi ALB 5xx, độ trễ, độ dài queue, DLQ, RDS, ECS, lượng outbox tồn đọng), gửi cảnh báo qua SNS email và theo dõi trace qua X-Ray (lấy mẫu 10%). | Đã có ảnh chụp dashboard khi chịu tải 50 RPS thực tế ngày 07/12 ([slo-dashboard-cost.md](../cloud/slo-dashboard-cost.md)); lưu ý email cảnh báo chỉ gửi được sau khi người nhận đã xác nhận đăng ký SNS. |
 
 ## 11. Năng lực và chi phí
 
 | Chỉ số | Mức ước tính | Đánh giá khả năng đáp ứng |
 |---|---|---|
-| Lưu lượng truy cập | Thiết kế chịu tải 50 request/giây, mức sử dụng thực tế khoảng 10 request/giây | Sử dụng ECS Fargate 0,5 vCPU, tự động co giãn 1–5 task phía sau ALB ([ADR-19](adr/ADR-19-api-compute-ecs-alb.md)); số liệu đo thực tế sẽ có sau đợt load test tuần 13. |
+| Lưu lượng truy cập | Thiết kế chịu tải 50 request/giây, mức sử dụng thực tế khoảng 10 request/giây | Sử dụng ECS Fargate 0,5 vCPU, tự động co giãn 1–5 task phía sau ALB ([ADR-19](adr/ADR-19-api-compute-ecs-alb.md)); đã kiểm chứng k6 `50 req/s × 15 phút` trên cả local ([tests/load/README.md](../../tests/load/README.md)) và staging ngày 07/12 (ALB availability 100%, X-Ray GET p95 = 48 ms, POST p95 = 164 ms; [load-test-staging-report.md](../testing/load-test-staging-report.md)). |
 | Dung lượng Database | Phát sinh khoảng 25.000 đơn/năm và khoảng 1,25 triệu dòng audit log/năm ([audit-volume-report](../testing/audit-volume-report.md)) | Dùng gói `db.t4g.micro` với dung lượng 20 GB tự động mở rộng tối đa tới 50 GB là hoàn toàn đủ. |
 | Dung lượng File | Khoảng 2 GB tài liệu chung; file hồ sơ cá nhân giới hạn tối đa 200 MiB/người (thực tế chỉ vài MB) | Lưu trữ trên S3 gói tiêu chuẩn (Standard tier). |
 | Chi phí môi trường Staging | Khoảng 94 USD/tháng theo giá danh định nếu vận hành 24/7; thực tế duy trì ở mức ~36–40 USD/tháng nhờ tắt hệ thống ngoài giờ ([mapping.md](../cloud/mapping.md)) | Đảm bảo nằm dưới trần ngân sách ≤ 50 USD/tháng (NFR-7.1); đã cấu hình AWS Budgets cảnh báo ở các mốc 25, 40 và 50 USD. |
@@ -355,10 +355,10 @@ Luồng đầy đủ kèm sơ đồ, cách rollback và vị trí của Terrafor
 
 | Hạng mục / Chức năng | Công việc cần thực hiện | Người phụ trách & Thời hạn |
 |---|---|---|
-| Gửi email trên Staging | Xác minh địa chỉ email gửi trên SES (và cả địa chỉ người nhận khi còn ở chế độ sandbox) để email có thể gửi tới hộp thư thực tế. | TV3, hoàn thành trước buổi demo |
+| Gửi email trên Staging | Địa chỉ gửi SES đã xác minh và gửi email thành công (03/12); hiện còn ở chế độ sandbox nên chỉ gửi tới các địa chỉ người nhận đã xác minh (ra khỏi sandbox áp dụng cho production). | TV3 |
 | Tường lửa ứng dụng (WAF) | Quyết định có bật WAF trên môi trường staging hay chỉ áp dụng cho production (hiện tại chưa bật). | TV3 |
 | Cơ chế Fan-out event | Bổ sung SNS topic `hr-events` đứng trước các queue SQS (theo [ADR-15](adr/ADR-15-service-extraction.md) mục 3); hiện tại API đang gửi trực tiếp vào từng queue. | Triển khai sau giai đoạn MVP |
-| Tối ưu chi phí X-Ray | Giảm bớt các trace gốc phát sinh từ vòng lặp poll bảng outbox (cấu hình instrumentation `pg` chỉ tạo span khi đã có span cha). | TV1, tuần 13 |
+| ~~Tối ưu chi phí X-Ray~~ | Đã hoàn thành: bỏ root trace nền của vòng lặp poll outbox (PR #177, 03/12) và bật lấy mẫu 10% (`parentbased_traceidratio`) trong `infra/staging/tracing.tf` (07/12). | – |
 | ~~Cloud provider và dịch vụ cụ thể~~ | Đã chốt: Sử dụng AWS ([ADR-12](adr/ADR-12-cloud-provider.md)) và triển khai API trên ECS Fargate + ALB ([ADR-19](adr/ADR-19-api-compute-ecs-alb.md)). | – |
 | ~~Dịch vụ gửi email trên cloud~~ | Đã chốt: Sử dụng Amazon SES. | – |
 | ~~Logging & metrics~~ | Đã triển khai hoàn chỉnh dashboard và hệ thống cảnh báo trong Terraform (`dashboard.tf`, `ses_alarms.tf`). | – |
