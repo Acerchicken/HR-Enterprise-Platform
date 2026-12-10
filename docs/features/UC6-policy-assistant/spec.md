@@ -332,7 +332,9 @@ phạm vi → gửi LLM với đoạn đã bọc (**G3**) → kiểm trích dẫ
   mã hóa, lưu và giải mã ở mỗi câu hỏi. Nếu mất `ASSISTANT_CONFIG_KEY` thì hệ thống coi như chưa cấu hình (log `LLM_CONFIG_DECRYPT_FAILED`).
 - Registry nhà cung cấp trong `services/assistant/src/llm/providers.ts`: mỗi mục có `id`, tên hiển thị, adapter, `baseUrl` mặc
   định (nếu có), nước nhận dữ liệu. Ba mục đầu: `anthropic` (adapter Claude), `google` (adapter Gemini), `deepseek` (adapter
-  `openai-compatible`, `baseUrl` của DeepSeek).
+  `openai-compatible`, `baseUrl` của DeepSeek). Mục `deepseek` gửi thêm `thinking: { type: "disabled" }` (tham số `extraBody` của
+  adapter) vì DeepSeek V4 bật chế độ suy luận mặc định: câu trả lời chậm hơn, `temperature` bị bỏ qua và phần suy luận có thể dùng hết
+  `max_tokens`, làm câu trả lời rỗng. Model khuyên dùng khi demo: `deepseek-flash` (rẻ, nhanh; 9/12).
 - Để thêm nhà cung cấp tương thích OpenAI (OpenAI, Groq, Ollama…), chỉ cần thêm một mục registry. Với nhà cung cấp có API riêng, người làm viết một
   file adapter cài `LlmProvider` (`answer`, `testConnection`, `listModels`) rồi thêm mục registry. Không cần sửa API, giao diện,
   truy hồi; giao diện lấy danh sách nhà cung cấp từ `GET /admin/assistant-config`.
