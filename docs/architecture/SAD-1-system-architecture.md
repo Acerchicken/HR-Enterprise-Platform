@@ -279,40 +279,16 @@ Môi trường local chạy bằng `docker compose up -d --build` (project `hr-p
 Web và API dùng chung một domain CloudFront, nên không có CORS và không lỗi mixed content ([ADR-19](adr/ADR-19-api-compute-ecs-alb.md)). Địa chỉ và cách đăng nhập nằm ở
 [deploy của từng tính năng](../features/README.md), [staging-readiness](../cloud/staging-readiness.md).
 
-```mermaid
-flowchart TB
-  user([Trình duyệt]) --> cf[CloudFront]
-  cf -- mặc định --> s3web[(S3 – web tĩnh)]
-  cf -- /api/* --> alb
-  user -- đăng nhập, MFA --> cog[Cognito User Pool]
-  subgraph vpc[VPC 10.0.0.0/16 – ap-southeast-1, 2 AZ]
-    subgraph pub[Subnet public]
-      alb[ALB – chỉ nhận từ CloudFront]
-      nat[NAT instance t4g.nano]
-    end
-    subgraph priv[Subnet private]
-      api[ECS – API 1–5 task<br/>+ ADOT]
-      worker[ECS – worker<br/>+ ADOT]
-      notif[ECS – notification<br/>+ ADOT]
-      asst[ECS – assistant<br/>+ ADOT, Cloud Map]
-      rds[(RDS PostgreSQL 16<br/>+ pgvector)]
-    end
-  end
-  alb --> api
-  api & worker & notif & asst --> rds
-  api -- gửi thẳng từng queue --> sqs[[SQS: notification, identity, assistant<br/>mỗi queue một DLQ]]
-  sqs --> notif -- SES API --> ses[Amazon SES]
-  sqs --> worker -- API quản trị --> cog
-  sqs --> asst
-  api -- hỏi đáp --> asst -- qua NAT --> llm[LLM API]
-  api -- tài liệu --> s3doc[(S3 – tài liệu, SSE-KMS)]
-  api -- file hồ sơ --> s3prof[(S3 – hồ sơ, SSE-KMS)]
-  asst -- đọc file --> s3doc
-  api & worker & notif & asst -.-> sm[Secrets Manager + KMS]
-  api & worker & notif & asst -.-> cw[CloudWatch Logs, dashboard, alarm]
-  api & worker & notif & asst -.-> xr[X-Ray]
-  api & worker & notif & asst --> nat
-```
+![Sơ đồ cloud staging trên AWS: CloudFront, ALB, ECS Fargate, RDS trong VPC 2 AZ](images/cloud-staging-aws.svg)
+
+Các luồng chính trên sơ đồ:
+
+- Trình duyệt gọi CloudFront: đường dẫn mặc định lấy web tĩnh từ S3, `/api/*` đi qua Internet gateway tới ALB rồi tới task API. Đăng nhập và MFA đi thẳng tới Cognito.
+- ALB nằm ở 2 public subnet; các task ECS Fargate (API, worker, notification, assistant, mỗi task kèm sidecar ADOT) và RDS nằm ở private subnet.
+- API gửi thẳng event vào từng queue SQS (notification, identity, assistant, mỗi queue một DLQ); notification gửi email qua SES, worker gọi API quản trị Cognito, assistant đọc file từ S3 tài liệu và gọi LLM API bên ngoài.
+- VPC không có VPC endpoint, nên mọi lời gọi từ task ra dịch vụ AWS (SQS, SES, S3, Secrets Manager, KMS, CloudWatch, X-Ray, ECR) và ra LLM API đều đi qua NAT instance rồi Internet gateway.
+
+Ảnh được sinh bằng [images/gen_cloud_staging_aws.py](images/gen_cloud_staging_aws.py) từ bộ icon AWS của thư viện `diagrams`; sửa sơ đồ thì sửa script rồi chạy lại.
 
 Về chi phí, dự toán danh định là ~94 USD/tháng nếu mọi thứ chạy 24/7, vượt ngân sách; thực tế nhóm giữ ở ~36–40 USD/tháng nhờ chỉ bật
 compute và RDS khi kiểm thử hoặc demo (chi tiết và hóa đơn từng ngày nằm ở [cloud/mapping.md mục 3](../cloud/mapping.md)).
