@@ -75,7 +75,7 @@ group(280, 115, 660, 345, "API", BIZ, dash="6 4")
 cw, ch, gx = 200, 76, 20
 mods = [
     [("Identity", "xác thực, phân quyền"), ("Employee", "hồ sơ nhân viên"), ("Organization", "sơ đồ tổ chức")],
-    [("Leave", "nghỉ phép, phê duyệt"), ("Document", "kho tài liệu"), ("Assistant", "hỏi đáp chính sách")],
+    [("Leave", "nghỉ phép, phê duyệt"), ("Document", "kho tài liệu"), ("Policy Q&A", "kiểm quyền, chuyển câu hỏi")],
 ]
 for r, row in enumerate(mods):
     for c, (t, s) in enumerate(row):
@@ -84,8 +84,8 @@ card(300, 349, 310, 60, "Audit", "nhật ký không sửa được", CORE, CORE_
 card(630, 349, 290, 60, "Outbox", "event ghi cùng transaction", EVT, EVT_F)
 
 group(280, 480, 660, 140, "Worker", EVT, dash="6 4")
-card(300, 520, 300, 76, "Đồng bộ tài khoản", "sang Identity Provider", EVT, EVT_F)
-card(620, 520, 300, 76, "Job định kỳ", "điều chuyển, nghỉ phép", EVT, EVT_F)
+card(300, 520, 300, 76, "Account Sync", "to Identity Provider", EVT, EVT_F)
+card(620, 520, 300, 76, "Scheduled Jobs", "transfers, leave", EVT, EVT_F)
 
 arrow([(280, 558), (225, 558), (225, 515), (192, 515)])
 
@@ -96,7 +96,7 @@ arrow([(1060, 409), (1060, 558), (942, 558)], dash="6 4")
 
 group(1150, 115, 220, 345, "Service tách riêng", SVC, dash="6 4")
 card(1170, 155, 180, 76, "Notification", "gửi email", SVC, SVC_F)
-card(1170, 300, 180, 76, "Assistant", "RAG, gọi LLM", SVC, SVC_F)
+card(1170, 300, 180, 76, "AI Assistant", "RAG, gọi LLM", SVC, SVC_F)
 arrow([(1080, 349), (1080, 193), (1168, 193)], dash="6 4")
 arrow([(1120, 379), (1145, 379), (1145, 355), (1168, 355)], dash="6 4")
 arrow([(940, 287), (1133, 287), (1133, 325), (1168, 325)], "HTTP nội bộ", 1010, 280)

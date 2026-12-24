@@ -35,8 +35,8 @@
 <text x="620.0" y="285.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Document</text>
 <text x="620.0" y="305.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">kho tài liệu</text>
 <rect x="740" y="249" width="200" height="76" rx="8" fill="#E6F6F4" stroke="#0D9488" stroke-width="1.4"/>
-<text x="840.0" y="285.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Assistant</text>
-<text x="840.0" y="305.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">hỏi đáp chính sách</text>
+<text x="840.0" y="285.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Policy Q&amp;A</text>
+<text x="840.0" y="305.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">kiểm quyền, chuyển câu hỏi</text>
 <rect x="300" y="349" width="310" height="60" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.4"/>
 <text x="455.0" y="377.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Audit</text>
 <text x="455.0" y="397.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">nhật ký không sửa được</text>
@@ -46,11 +46,11 @@
 <rect x="280" y="480" width="660" height="140" rx="8" fill="none" stroke="#C2410C" stroke-width="1.8" stroke-dasharray="6 4"/>
 <text x="294" y="504" font-size="14" text-anchor="start" font-weight="700" fill="#C2410C">Worker</text>
 <rect x="300" y="520" width="300" height="76" rx="8" fill="#FFF4E8" stroke="#C2410C" stroke-width="1.4"/>
-<text x="450.0" y="556.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Đồng bộ tài khoản</text>
-<text x="450.0" y="576.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">sang Identity Provider</text>
+<text x="450.0" y="556.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Account Sync</text>
+<text x="450.0" y="576.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">to Identity Provider</text>
 <rect x="620" y="520" width="300" height="76" rx="8" fill="#FFF4E8" stroke="#C2410C" stroke-width="1.4"/>
-<text x="770.0" y="556.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Job định kỳ</text>
-<text x="770.0" y="576.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">điều chuyển, nghỉ phép</text>
+<text x="770.0" y="556.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Scheduled Jobs</text>
+<text x="770.0" y="576.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">transfers, leave</text>
 <path d="M280,558 L225,558 L225,515 L192,515" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#ah)"/>
 <rect x="1000" y="349" width="120" height="60" rx="8" fill="#FFF4E8" stroke="#C2410C" stroke-width="1.4"/>
 <text x="1060.0" y="384.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Queue</text>
@@ -62,7 +62,7 @@
 <text x="1260.0" y="191.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Notification</text>
 <text x="1260.0" y="211.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">gửi email</text>
 <rect x="1170" y="300" width="180" height="76" rx="8" fill="#F5F0FF" stroke="#7C3AED" stroke-width="1.4"/>
-<text x="1260.0" y="336.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">Assistant</text>
+<text x="1260.0" y="336.0" font-size="15" text-anchor="middle" font-weight="700" fill="#1E293B">AI Assistant</text>
 <text x="1260.0" y="356.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#64748B">RAG, gọi LLM</text>
 <path d="M1080,349 L1080,193 L1168,193" fill="none" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ah)"/>
 <path d="M1120,379 L1145,379 L1145,355 L1168,355" fill="none" stroke="#475569" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ah)"/>
