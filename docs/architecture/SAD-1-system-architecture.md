@@ -334,8 +334,7 @@ Cùng kiến trúc đó, vẽ theo bố cục mạng AWS (Region, VPC, AZ, subne
 | RDS PostgreSQL 16 + pgvector | Cơ sở dữ liệu chính (hồ sơ, đơn nghỉ phép, tài liệu, audit log, outbox) và lưu vector embedding cho trợ lý; Single-AZ, bắt buộc TLS. |
 | SQS (+ DLQ) | Hàng đợi event giữa các service: queue notification (gửi email), identity (đồng bộ tài khoản Cognito), assistant (event `document.*` để lập chỉ mục tài liệu, giữ 14 ngày khi assistant đang tắt); message lỗi nhiều lần chuyển sang DLQ để xử lý sau. |
 | Amazon SES | Gửi email thông báo (đơn nghỉ phép, lời mời tài khoản); đang ở chế độ sandbox nên chỉ gửi tới địa chỉ đã xác minh. |
-| S3 – tài liệu | Kho tài liệu nội bộ (UC5), mã hóa SSE-KMS; API phát URL để tải lên, assistant đọc file để lập chỉ mục. |
-| S3 – file hồ sơ | File đính kèm hồ sơ nhân viên (UC1) ở bucket riêng, mã hóa SSE-KMS, chỉ tải xuống qua API sau khi kiểm quyền. |
+| Amazon S3 (tài liệu, file hồ sơ) | Hai bucket riêng, cùng mã hóa SSE-KMS: kho tài liệu nội bộ (UC5), API phát URL để tải lên, assistant đọc file để lập chỉ mục; file đính kèm hồ sơ nhân viên (UC1), chỉ tải xuống qua API sau khi kiểm quyền. |
 | Secrets Manager | Giữ mật khẩu database và bí mật của ứng dụng (khóa `FIELD_ENCRYPTION_KEY` cho `FieldCrypto`), ECS nạp vào task khi khởi động. |
 | KMS | Một khóa mã hóa dùng chung cho S3 (SSE-KMS), Secrets Manager và các queue SQS. |
 | CloudWatch | Lưu log của các service (giữ 14 ngày), dashboard SLI (5xx, độ trễ, độ dài queue, DLQ, RDS, ECS, outbox) và alarm. |

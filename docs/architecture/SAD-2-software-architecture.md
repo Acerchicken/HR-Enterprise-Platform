@@ -109,6 +109,13 @@ flowchart LR
   leave -. event qua outbox .-> svcN[[notification service]]
 ```
 
+Tổng quan các module chức năng chính, backend và các service tách riêng:
+
+![Kiến trúc phần mềm HRHelper: backend modular monolith (API, worker), queue, service Notification và AI Assistant, PostgreSQL, object storage](images/software-architecture.svg)
+
+Ảnh được sinh bằng [images/gen_software_architecture.py](images/gen_software_architecture.py); sửa sơ đồ thì sửa script rồi chạy lại.
+Trong ảnh, **Policy Q&A** là module Assistant (BFF) ở `backend/src/modules/assistant`, còn **AI Assistant** là assistant service ở `services/assistant`.
+
 Mũi tên liền là "gọi service được export", mũi tên đứt là ra ngoài process. Mọi module còn dùng `@Roles`, `@CurrentUser` của
 Identity (sơ đồ không vẽ phần này). Sơ đồ không có vòng phụ thuộc; Audit không phụ thuộc module nào (khi tra cứu, tên người thực hiện được
 đọc thẳng từ `employee.employee` bằng một câu SQL, không gọi module Employee).
