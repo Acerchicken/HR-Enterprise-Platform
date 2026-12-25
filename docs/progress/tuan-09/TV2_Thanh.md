@@ -37,7 +37,7 @@ Output: `docs/security/access-control-matrix.md` (tạo thư mục `docs/securit
    | Tài nguyên | Thao tác | API | EMPLOYEE | MANAGER | HR | ADMIN | Nguồn |
    |---|---|---|---|---|---|---|---|
    | Đơn nghỉ phép | Duyệt | `POST /leave-requests/{id}/approve` | ✗ | ✓ nếu là quản lý trực tiếp của người tạo đơn và đơn đang `SUBMITTED` | ✗ | ✗ | BR-05 |
-   | Hồ sơ | Xem trường nhạy cảm | `GET /employees/{id}?include=sensitive` | ✗ | ✗ | ✓ (ghi audit) | ✗ | UC1.3, ADR-08 |
+   | Hồ sơ | Xem trường nhạy cảm | `GET /employees/{id}?include=sensitive` | ✗ | ✗ | ✓ (ghi audit) | ✗ | UC1.3, [ADR-08](../../architecture/adr/ADR-08-field-encryption.md) |
 
 3. Cột "Nguồn": FR tuần 5, BR trong `leave-rules.md`, ADR, hoặc "chỉ có trong code" (code làm nhưng chưa có yêu cầu nào nói).
 4. Đối chiếu với code (`@Roles(...)` trong `*.controller.ts`, kiểm tra theo dữ liệu trong `*.service.ts`, `employee-access.ts`,

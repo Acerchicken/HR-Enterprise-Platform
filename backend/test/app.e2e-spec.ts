@@ -2139,7 +2139,7 @@ describe('HRHelper API (e2e)', () => {
       await post(short.id, 'cancel-request/approve', MANAGER, { version: s2.version + 1 }).expect(200);
     });
 
-    it('nghỉ theo sự kiện: cần ngày sự kiện, tối đa theo loại, mỗi sự kiện một đơn, không trừ phép năm (AC-3.1.4, AC-3.2.6)', async () => {
+    it('nghỉ theo sự kiện: cần ngày sự kiện, hạn mức cộng dồn mỗi sự kiện, không trừ phép năm (AC-3.1.4, AC-3.2.6)', async () => {
       const start = wd(50);
       const before = await bal(start);
       await create({ leaveType: 'MARRIAGE', startDate: start, endDate: start }).expect(400);
@@ -2147,11 +2147,17 @@ describe('HRHelper API (e2e)', () => {
       await create({ leaveType: 'MARRIAGE', startDate: start, endDate: wd(53), eventDate: start }).expect(400);
       const r = (await create({ leaveType: 'MARRIAGE', startDate: start, endDate: wd(52), eventDate: start }).expect(201)).body;
       expect(r).toMatchObject({ days: 3, eventDate: start, allocations: [] });
-      await create({ leaveType: 'MARRIAGE', startDate: wd(55), endDate: wd(55), eventDate: start }).expect(409);
+      // Đã dùng đủ 3 ngày của sự kiện: đơn thêm cùng eventDate bị từ chối, không giữ chỗ phép năm.
+      await create({ leaveType: 'MARRIAGE', startDate: wd(55), endDate: wd(55), eventDate: start }).expect(400);
       expect(await bal(start)).toMatchObject({ pending: before.pending });
       await post(r.id, 'cancel', EMPLOYEE, { version: r.version }).expect(200);
-      const again = (await create({ leaveType: 'MARRIAGE', startDate: wd(55), endDate: wd(55), eventDate: start }).expect(201)).body;
-      await post(again.id, 'cancel', EMPLOYEE, { version: again.version }).expect(200);
+      // Hạn mức cộng dồn theo sự kiện: 1 ngày + 1 ngày hợp lệ, thêm 2 ngày vượt (còn 1), thêm 1 ngày vẫn hợp lệ.
+      const a = (await create({ leaveType: 'MARRIAGE', startDate: wd(55), endDate: wd(55), eventDate: start }).expect(201)).body;
+      const b = (await create({ leaveType: 'MARRIAGE', startDate: wd(58), endDate: wd(58), eventDate: start }).expect(201)).body;
+      const over = await create({ leaveType: 'MARRIAGE', startDate: wd(60), endDate: wd(61), eventDate: start }).expect(400);
+      expect(JSON.stringify(over.body)).toContain('còn 1 ngày');
+      const c = (await create({ leaveType: 'MARRIAGE', startDate: wd(60), endDate: wd(60), eventDate: start }).expect(201)).body;
+      for (const x of [a, b, c]) await post(x.id, 'cancel', EMPLOYEE, { version: x.version }).expect(200);
     });
 
     it('đơn qua hai năm: một đơn, giữ chỗ từng năm; chuyển phép sang năm sau (AC-3.2.4, AC-3.1.8)', async () => {

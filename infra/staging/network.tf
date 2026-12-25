@@ -47,7 +47,7 @@ resource "aws_subnet" "private" {
 }
 
 # NAT Instance t4g.nano (ADR-12, phương án B2) thay cho NAT Gateway (~32 USD/tháng)
-# Cung cấp đường ra Internet cho App Runner VPC Connector (Cognito JWKS, Secrets Manager, SQS) và ECS worker.
+# Cung cấp đường ra Internet cho các task ECS trong private subnet (Cognito JWKS, Secrets Manager, SQS, SES, LLM API).
 # Dùng public IP tự cấp (không dùng Elastic IP) để khi stop instance ngoài giờ demo thì không bị tính phí IPv4.
 
 # Amazon Linux 2023 ARM64 (Graviton) mới nhất
@@ -61,7 +61,7 @@ resource "aws_security_group" "nat" {
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    description = "All traffic from private subnets (App Runner connector, worker)"
+    description = "All traffic from private subnets (ECS tasks: API, worker, notification, assistant)"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"

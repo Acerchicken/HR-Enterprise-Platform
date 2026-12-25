@@ -15,7 +15,7 @@ Theo [ADR-11](../../architecture/adr/ADR-11-role-adjustment.md), TV3 chịu trá
 
 | Việc | Output |
 |---|---|
-| So sánh 2–3 cloud provider (credit sinh viên, chi phí, dịch vụ managed cần dùng), viết ADR-12 theo khung quyết định | ADR-12 trong báo cáo tuần 8 |
+| So sánh 2–3 cloud provider (credit sinh viên, chi phí, dịch vụ managed cần dùng), viết [ADR-12](../../architecture/adr/ADR-12-cloud-provider.md) theo khung quyết định | ADR-12 trong báo cáo tuần 8 |
 | Map 7 capability của kiến trúc v1 sang dịch vụ cụ thể, ước tính chi phí/tháng | Bảng mapping + bảng chi phí |
 | CI trên GitHub Actions: mỗi PR chạy lint + unit test backend và build frontend | `.github/workflows/ci.yml` |
 | Thêm RabbitMQ và Mailpit vào docker-compose cho worker thông báo | `docker-compose.yml` cập nhật |

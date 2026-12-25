@@ -8,7 +8,7 @@ Vai trò: code chính, review trên nhánh và ghi góp ý vào file cá nhân c
 |---|---|
 | Trong 24 giờ kể từ khi PR mở | Review PR của TV2, TV3, TV4, góp ý ngay trên PR |
 | **T4 (4/11)** | Mở PR nhánh `feat/secret-config` cho TV3 review |
-| **T5 (5/11)** | Mở PR nhánh `feat/auth-cognito` (sau khi ADR-12 chốt Cognito) |
+| **T5 (5/11)** | Mở PR nhánh `feat/auth-cognito` (sau khi [ADR-12](../../architecture/adr/ADR-12-cloud-provider.md) chốt Cognito) |
 | **T6 (6/11)** | Mở PR nhánh `feat/queue-adapter` và `test/access-control-e2e` (sau khi ma trận của TV2 merge T5) |
 | **T7 (7/11)** | Duyệt `terraform plan` của TV3 trước khi `apply` |
 | **T2 (9/11)** | Báo cáo tuần 9 (mục 1–3 `README.md`), tạo thư mục tuần 10, PR `dev` → `main` (merge commit), tag `week-09` |
@@ -24,7 +24,7 @@ Vai trò: code chính, review trên nhánh và ghi góp ý vào file cá nhân c
 - `docker-compose.yml` giữ secret dev như cũ (chỉ cho local); ghi trong `README.md` secret production lấy từ Secrets Manager
   (TV3 nạp qua Terraform).
 - Unit test cho `loadConfig()` với từng trường hợp thiếu/sai.
-- Ghi quyết định thành ADR-13 (quản lý secret) trong mục 3 `README.md` tuần 9 nếu đổi cách làm so với ADR-08.
+- Ghi quyết định thành [ADR-13](../../architecture/adr/ADR-13-document-storage.md) (quản lý secret) trong mục 3 `README.md` tuần 9 nếu đổi cách làm so với [ADR-08](../../architecture/adr/ADR-08-field-encryption.md).
 
 ### 2. `feat/auth-cognito` – xác thực token Cognito
 
@@ -34,7 +34,7 @@ Vai trò: code chính, review trên nhánh và ghi góp ý vào file cá nhân c
   ghi lại: gọi endpoint `userInfo` của Cognito rồi cache theo `sub`, hoặc khớp tài khoản theo `sub`/`username` (đặt username =
   email công ty khi TV3 tạo user), hoặc thêm email vào access token bằng Lambda pre-token-generation (tốn thêm hạ tầng).
 - Map nhóm Cognito `employee`, `manager`, `hr`, `admin` sang role như Keycloak; giữ nguyên quy tắc MANAGER suy ra từ sơ đồ tổ
-  chức (ADR-10) và role HR/ADMIN từ `iam.role_assignment`.
+  chức ([ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md)) và role HR/ADMIN từ `iam.role_assignment`.
 - Frontend: `oidc-client-ts` trỏ được sang Cognito Hosted UI qua `VITE_OIDC_AUTHORITY`, `VITE_OIDC_CLIENT_ID`; kiểm tra logout
   của Cognito (khác endpoint của Keycloak).
 - Unit test với token mẫu kiểu Keycloak và kiểu Cognito (ký bằng khóa test).

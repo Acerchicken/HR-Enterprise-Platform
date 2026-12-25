@@ -3,7 +3,7 @@
 Vai trò: cloud, IaC, CI/CD. Tuần này vẫn không `terraform apply`; staging tạo T3 (24/11), nên mọi Terraform cần cho staging phải
 merge trước CN (22/11).
 
-> **Cập nhật 16/11:** thêm `infra/service-extraction` theo ADR-15 (#92); `infra/idp-hardening` chưa mở PR, hạn mới T3 (17/11);
+> **Cập nhật 16/11:** thêm `infra/service-extraction` theo [ADR-15](../../architecture/adr/ADR-15-service-extraction.md) (#92); `infra/idp-hardening` chưa mở PR, hạn mới T3 (17/11);
 > #69 đã merge; #68 đang conflict.
 
 ## Hạn chót
@@ -52,7 +52,7 @@ viết. Chỉ `fmt`, `validate`, `plan`; ghi dòng `Plan:` vào mô tả PR.
 Keycloak: luồng đăng nhập bắt OTP với role `hr`, `admin`. Cognito: bật TOTP, MFA bắt buộc cho HR, ADMIN. Ghi cách đăng ký OTP cho
 tài khoản demo vào `infra/README.md`.
 
-**Sửa 17/11 (ADR-17 mục 2):** Cognito không bắt MFA theo nhóm, nên đặt `mfa_configuration = "ON"` (bắt buộc mọi tài khoản), chỉ
+**Sửa 17/11 ([ADR-17](../../architecture/adr/ADR-17-authentication.md) mục 2):** Cognito không bắt MFA theo nhóm, nên đặt `mfa_configuration = "ON"` (bắt buộc mọi tài khoản), chỉ
 TOTP, không SMS. Cognito chỉ cho đặt `ON` lúc tạo pool: phải có trong Terraform trước lần `apply` đầu (T3 24/11). Tiêu chí: AC-8.5.x.
 
 ### 5. `infra/service-extraction` (ADR-15)
@@ -68,7 +68,7 @@ Theo [ADR-15](../../architecture/adr/ADR-15-service-extraction.md) mục "Giải
 
 ### 6. `docs/slo-dashboard-cost` (P4)
 
-Dashboard CloudWatch theo SLI ở SRS mục 6.13; chi phí/tháng theo kết quả load test của TV4, cộng task thêm của ADR-15 (ADR-15
+Dashboard CloudWatch theo SLI ở SRS mục 6.13; chi phí/tháng theo kết quả load test của TV4, cộng task thêm của [ADR-15](../../architecture/adr/ADR-15-service-extraction.md) (ADR-15
 ước khoảng 9 USD/tháng nếu chạy 24/7) và lịch tắt ngoài giờ demo.
 
 ## Góp ý review

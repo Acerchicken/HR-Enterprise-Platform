@@ -7,7 +7,7 @@ Tuần 7 chỉ TV1 tham gia code; TV2, TV4, TV3 chưa có công việc hoàn th�
 
 | Phần | Việc | Output | Trạng thái |
 |---|---|---|---|
-| A | Chốt tech stack (ADR-04); khung modular monolith; quy ước code + quy trình PR; module Leave: entity + state machine | `backend/src/common/`, `docs/CONVENTIONS.md`, `.github/pull_request_template.md`, `backend/src/modules/leave/` | Xong (API Leave ở tuần 8) |
+| A | Chốt tech stack ([ADR-04](../../architecture/adr/ADR-04-tech-stack.md)); khung modular monolith; quy ước code + quy trình PR; module Leave: entity + state machine | `backend/src/common/`, `docs/CONVENTIONS.md`, `.github/pull_request_template.md`, `backend/src/modules/leave/` | Xong (API Leave ở tuần 8) |
 | B | Migration đầu tiên (5 schema, 11 bảng); module Employee, Organization, Audit; mã hóa trường nhạy cảm; OpenAPI | `backend/src/database/migrations/`, `backend/src/modules/`, `docs/openapi.yaml` | Xong |
 | C | Frontend React + Vite: đăng nhập, hồ sơ, danh bạ, chi tiết nhân viên, sơ đồ tổ chức | `frontend/` | Xong |
 | D | docker-compose; realm Keycloak; tích hợp OIDC; seed 2,000 nhân viên; README | `docker-compose.yml`, `keycloak/realm-hr.json`, `backend/src/database/seed.ts` | Xong |
@@ -85,7 +85,7 @@ unique `employee_id + idempotency_key`), `leave_request_history`. Hai API đọc
 | audit | audit_log |
 
 Ràng buộc đặt trong database:
-- `audit_log`: trigger chặn UPDATE và DELETE (ADR-09).
+- `audit_log`: trigger chặn UPDATE và DELETE ([ADR-09](../../architecture/adr/ADR-09-append-only-audit.md)).
 - `leave_balance`: `used + pending ≤ entitled`.
 - `leave_request`: unique `(employee_id, idempotency_key)`; `end_date ≥ start_date`.
 - `employee`: không tự làm quản lý của chính mình; `status` chỉ nhận ACTIVE, ON_LEAVE, TERMINATED.
@@ -227,7 +227,7 @@ curl -s -d client_id=hr-api-test -d grant_type=password -d username=hr -d passwo
 1. Đọc `Authorization: Bearer <token>`.
 2. Kiểm tra chữ ký bằng JWKS của Keycloak, issuer, hạn dùng, và client (`azp`) thuộc danh sách `OIDC_ALLOWED_CLIENTS`.
 3. Tìm tài khoản theo `sub`, không có thì theo email công ty; lần đầu thì tự tạo và gắn với hồ sơ nhân viên cùng email.
-4. Role = role trong token + role trong `role_assignment` + EMPLOYEE (có hồ sơ) + MANAGER (có nhân viên trực thuộc, ADR-10).
+4. Role = role trong token + role trong `role_assignment` + EMPLOYEE (có hồ sơ) + MANAGER (có nhân viên trực thuộc, [ADR-10](../../architecture/adr/ADR-10-manager-role-derived.md)).
 
 API gọi Keycloak qua mạng nội bộ Docker (`keycloak:8080`) nhưng token có issuer `localhost:8080`, nên cấu hình tách riêng
 `OIDC_ISSUER` và `OIDC_JWKS_URI`. Khi lên cloud chỉ đổi hai biến này.

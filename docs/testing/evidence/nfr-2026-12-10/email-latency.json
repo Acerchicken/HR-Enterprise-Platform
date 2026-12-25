@@ -1,0 +1,31 @@
+{
+  "measuredAt": "2026-12-10T14:00:04.072Z",
+  "sequential": {
+    "n": 40,
+    "p50": 947,
+    "p95": 968,
+    "max": 1068
+  },
+  "byStep": {
+    "LeaveRequested→quản lý": {
+      "n": 20,
+      "p50": 951,
+      "p95": 988,
+      "max": 1068
+    },
+    "LeaveApproved→nhân viên": {
+      "n": 20,
+      "p50": 945,
+      "p95": 959,
+      "max": 963
+    }
+  },
+  "burst": {
+    "sent": 50,
+    "created201": 6,
+    "mails": 8,
+    "p50": 25409,
+    "p95": 25479,
+    "max": 25479
+  }
+}

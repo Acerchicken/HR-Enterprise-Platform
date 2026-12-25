@@ -17,7 +17,7 @@ TV1 nhận thêm từ TV3: hạ tầng trợ lý (F4) và e2e trong CI (N9), đ�
 | 4 | N9 | `ci/e2e` | e2e chạy trong CI; kiểm `openapi.yaml` khớp code | Automated deployment, CI/CD | TV3 |
 | 5 | F4 | `infra/assistant-staging` | Terraform và workflow cho assistant service | Real cloud deployment (AI) | TV3 |
 | 6 | – | `fix/auth-email-verified` | Chỉ liên kết tài khoản với hồ sơ khi `email_verified` (threat model T-02, tồn từ tuần 11) | Security controls | TV3, TV4 |
-| 7 | N12 | `docs/adr-status` | ADR-15 → ADR-18 "Đã chấp nhận" | Meaningful architecture decisions | – |
+| 7 | N12 | `docs/adr-status` | [ADR-15](../../architecture/adr/ADR-15-service-extraction.md) → [ADR-18](../../architecture/adr/ADR-18-authorization.md) "Đã chấp nhận" | Meaningful architecture decisions | – |
 | 8 | – | cập nhật PR #139 | Cột trạng thái ở [đối chiếu yêu cầu](../../defense/doi-chieu-yeu-cau-mon-hoc.md), kế hoạch tổng mục 8.1, README thư mục này | – | – |
 
 <a id="n2"></a>
@@ -64,7 +64,7 @@ API, IAM App Runner `sqs:SendMessage`; IAM task assistant. Workflow build và pu
 <a id="n12"></a>
 ## N12 – Trạng thái ADR
 
-ADR-15 (#92), ADR-16 (#128), ADR-17 (#99), ADR-18 (#100) đã merge: đổi "Đề xuất" thành "Đã chấp nhận" trong file và
+[ADR-15](../../architecture/adr/ADR-15-service-extraction.md) (#92), [ADR-16](../../architecture/adr/ADR-16-policy-assistant.md) (#128), [ADR-17](../../architecture/adr/ADR-17-authentication.md) (#99), [ADR-18](../../architecture/adr/ADR-18-authorization.md) (#100) đã merge: đổi "Đề xuất" thành "Đã chấp nhận" trong file và
 [danh sách ADR](../../architecture/adr/README.md), ghi một dòng "Lịch sử thay đổi".
 
 ## Việc đã làm
@@ -73,8 +73,8 @@ ADR-15 (#92), ADR-16 (#128), ADR-17 (#99), ADR-18 (#100) đã merge: đổi "Đ�
 |---|---|---|---|
 | 25/11 | Đối chiếu yêu cầu môn học, phân việc bổ sung | #139 | Đã merge |
 | 25/11 | N2, N3, N5a, T-02, N9, F4, N12 | #140 → #146 | Đã merge |
-| 26/11 | Tách notification service (ADR-15 bước 1) | #148 | Đã merge |
+| 26/11 | Tách notification service ([ADR-15](../../architecture/adr/ADR-15-service-extraction.md) bước 1) | #148 | Đã merge |
 | 26/11 | Hạ tầng notification trên staging (F6) | #149 | Đã merge |
-| 26/11 | Tracing OpenTelemetry, Jaeger local (ADR-15 bước 4) | #152 | Đã merge; X-Ray staging chưa nối |
+| 26/11 | Tracing OpenTelemetry, Jaeger local ([ADR-15](../../architecture/adr/ADR-15-service-extraction.md) bước 4) | #152 | Đã merge; X-Ray staging chưa nối |
 | 26/11 | Review #150, #151, #153, #154, #155; sửa `terraform fmt` và ghi chú apply cho #150, #151 | – | Đăng trên GitHub |
 | 26/11 | Số việc chờ trên chuông, trang chủ, tab Việc cần duyệt (AC-0.2.2, AC-0.6.x) | `feat/approvals-todo-counts` | Mở PR |

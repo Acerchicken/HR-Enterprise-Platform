@@ -169,7 +169,9 @@ export function NewLeavePage() {
         <h3>Số dư {balance?.leaveTypeName ?? type?.name ?? leaveType} năm {year}{ownerId ? ` của ${ownerName}` : ''}</h3>
         {type?.quotaKind === 'PER_EVENT' ? (
           <p>
-            Nghỉ theo sự kiện, không trừ phép năm. Tối đa {type.maxDaysPerEvent != null ? `${type.maxDaysPerEvent} ngày làm việc` : `${type.maxMonthsPerEvent} tháng`} mỗi sự kiện; mỗi sự kiện một đơn.
+            Nghỉ theo sự kiện, không trừ phép năm. {type.maxDaysPerEvent != null
+              ? `Tối đa ${type.maxDaysPerEvent} ngày làm việc mỗi sự kiện, cộng dồn các đơn cùng ngày sự kiện.`
+              : `Tối đa ${type.maxMonthsPerEvent} tháng mỗi sự kiện; mỗi sự kiện một đơn.`}
             {type.requiresDocument && ' HR kiểm giấy tờ khi hoàn tất.'}
           </p>
         ) : balance ? (

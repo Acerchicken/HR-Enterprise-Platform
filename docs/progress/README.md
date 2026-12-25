@@ -20,13 +20,13 @@ Thư mục này lưu kế hoạch tổng ([`ke-hoach-tong.md`](ke-hoach-tong.md)
 
 ## Cách tổ chức
 
-- `ke-hoach-tong.md`: kế hoạch tổng của cả dự án (phân vai, phạm vi MVP, lịch 10 tuần) và từ 14/11 là lịch hoàn thành từng
-  chức năng UC1 → UC7 ở mục 7. Mục 1 và 6 là báo cáo tuần 4, giữ làm lịch sử. Tên cũ `tuan-04-ke-hoach-tong.md` (đổi 14/11).
-- Mỗi tuần từ tuần 5 là một thư mục:
+- `ke-hoach-tong.md`: kế hoạch tổng của cả dự án (phân vai, phạm vi MVP, lịch 10 tuần) và từ 14/11 có thêm lịch hoàn thành từng
+  chức năng UC1 → UC7 ở mục 7. Mục 1 và 6 là báo cáo tuần 4, được giữ làm lịch sử. Tên cũ của file là `tuan-04-ke-hoach-tong.md` (đổi ngày 14/11).
+- Từ tuần 5, mỗi tuần là một thư mục gồm:
   - `README.md`: bảng tóm tắt việc đã hoàn thành, tóm tắt kế hoạch tuần sau, các quyết định quan trọng của tuần.
   - `TV1_Duong.md` … `TV4_Duy.md`: chi tiết phần việc và output của từng thành viên. Từ tuần 9 mỗi file có thêm mục
     "Góp ý review" để ghi góp ý trước khi mở PR.
-- Mỗi quyết định quan trọng ghi theo cùng một khung:
+- Mỗi quyết định quan trọng được ghi theo cùng một khung:
   1. **Bối cảnh**: vấn đề và ràng buộc.
   2. **Các giải pháp** đã cân nhắc.
   3. **Tiêu chí lựa chọn**: bảng chấm điểm 1–5 cho từng phương án theo từng tiêu chí (5 = tốt nhất). Điểm là đánh giá của nhóm dựa trên NFR và ràng buộc của đồ án.
@@ -37,7 +37,7 @@ Thư mục này lưu kế hoạch tổng ([`ke-hoach-tong.md`](ke-hoach-tong.md)
 
 ## Phân vai
 
-Tuần 4–6 theo phân vai ban đầu (bảng dưới). Từ tuần 7 điều chỉnh theo [ADR-11](../architecture/adr/ADR-11-role-adjustment.md):
+Tuần 4–6 theo phân vai ban đầu (bảng dưới). Từ tuần 7, phân vai được điều chỉnh theo [ADR-11](../architecture/adr/ADR-11-role-adjustment.md):
 
 | Mã | Thành viên (từ tuần 7) | Vai trò từ tuần 8 |
 |---|---|---|
@@ -59,6 +59,6 @@ Phân vai ban đầu (tuần 4–6):
 
 ## Danh sách quyết định (ADR)
 
-ADR (Architecture Decision Record) là bản ghi một quyết định kiến trúc: bối cảnh, phương án, tiêu chí, lựa chọn, lý do, đánh đổi.
-Từ 13/11/2026 mỗi ADR là một file riêng trong [`docs/architecture/adr/`](../architecture/adr/README.md). Danh sách, trạng thái,
+ADR (Architecture Decision Record) là bản ghi của một quyết định kiến trúc, gồm bối cảnh, phương án, tiêu chí, lựa chọn, lý do, đánh đổi.
+Từ 13/11/2026, mỗi ADR là một file riêng trong [`docs/architecture/adr/`](../architecture/adr/README.md). Danh sách, trạng thái,
 mẫu và quy tắc viết đều nằm ở đó. Báo cáo tuần chỉ link tới file ADR.

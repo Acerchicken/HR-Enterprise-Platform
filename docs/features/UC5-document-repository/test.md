@@ -1,15 +1,15 @@
 # UC5 – Kho tài liệu chính sách: kiểm thử
 
-> Tiêu chí: [requirements.md](requirements.md). Cách chạy chung, tài khoản mẫu: [README](../README.md#kiểm-thử).
-> Ca kiểm thử tay: [progress tuần 10 của TV4](../../progress/tuan-10/TV4_Duy.md); ca bổ sung ở nhánh `docs/test-cases-uc2-uc5-uc7` (#123).
+> Tiêu chí chấp nhận nằm ở [requirements.md](requirements.md). Cách chạy chung và tài khoản mẫu nằm ở [README](../README.md#kiểm-thử).
+> Ca kiểm thử tay nằm ở [progress tuần 10 của TV4](../../progress/tuan-10/TV4_Duy.md); ca bổ sung ở nhánh `docs/test-cases-uc2-uc5-uc7` (#123).
 
 ## 1. Chiến lược
 
 Rủi ro chính là **lộ tài liệu ngoài phạm vi**, kể cả gián tiếp qua tiêu đề, số lượng, mã lỗi khác nhau (DR-08), và file độc hại
-đổi đuôi. Vì vậy:
+đổi đuôi. Vì vậy nhóm kiểm thử như sau:
 
 - Unit test kiểm hàm phạm vi và kiểm loại file theo nội dung.
-- e2e chạy với object storage S3 tương thích (S3Mock ở local): đăng, tải lên, xác nhận, tải xuống, ẩn, đổi phòng ban.
+- e2e test chạy với object storage S3 tương thích (S3Mock ở local): đăng, tải lên, xác nhận, tải xuống, ẩn, đổi phòng ban.
 - Ca tay bắt buộc có: phòng ban con, nhiều phạm vi theo phép OR, đổi phòng ban rồi tải ngay, tài liệu ẩn, đoán ID tài liệu
   ngoài phạm vi, file đổi đuôi.
 
@@ -45,7 +45,7 @@ Rủi ro chính là **lộ tài liệu ngoài phạm vi**, kể cả gián tiế
 ## 4. Dữ liệu và tài khoản
 
 - Test tạo tài liệu có tiêu đề bắt đầu bằng `E2E ` và tự xóa sau khi chạy.
-- File mẫu: PDF nhỏ sinh trong test; ZIP đổi đuôi `.pdf` để thử AC-5.1.6.
+- File mẫu gồm một PDF nhỏ sinh trong test và một ZIP đổi đuôi `.pdf` để thử AC-5.1.6.
 - Ca phòng ban con dùng khối Kỹ thuật và phòng Web trong seed.
 
 ## 5. Cách chạy
@@ -59,19 +59,19 @@ npm test -- document
 npm run test:e2e        # test tự tạo bucket nếu chưa có
 ```
 
-Không đặt `STORAGE_BUCKET` thì nhóm "kho tài liệu" chạy với bucket giả trong bộ nhớ (`test/fake-storage.ts`); đặt thì chạy với
+Nếu không đặt `STORAGE_BUCKET` thì nhóm test "kho tài liệu" chạy với bucket giả trong bộ nhớ (`test/fake-storage.ts`); nếu đặt thì nhóm test chạy với
 S3Mock/MinIO thật. CI chạy e2e với bucket giả ở mọi PR (job `Backend (E2E & OpenAPI)`, từ 25/11); biên bản ghi rõ đã chạy với loại nào.
 
 ## 6. Kiểm thử phi chức năng
 
-- NFR-5.19: mở URL object không chữ ký trên staging bị từ chối; URL tải lên hết hạn sau 10 phút (E8 trong spec).
+- NFR-5.19: khi mở URL object không chữ ký trên staging, S3 từ chối; URL tải lên hết hạn sau 10 phút (E8 trong spec).
 - NFR-5.23: thử `.exe` đổi đuôi `.pdf`.
-- Băng thông tải xuống qua API (đánh đổi ADR-13): đo trong load test tuần 11.
+- Băng thông tải xuống qua API (đánh đổi [ADR-13](../../architecture/adr/ADR-13-document-storage.md)) được đo trong load test tuần 11.
 
 ## 7. Ca còn thiếu (TV4)
 
 - AC-5.1.7 (503 khi chưa cấu hình kho).
-- URL tải lên quá 10 phút bị storage từ chối.
-- Giao diện (AC-5.1.8, AC-5.2.7) khi `feat/document-ui` xong.
-- Chạy lại toàn bộ trên staging tuần 12.
-- Ngoại lệ bổ sung [spec mục 6.1](spec.md#61-ngoại-lệ-bổ-sung-rà-24112026) (E9 → E16): mỗi mã ít nhất một ca e2e hoặc unit. ca của E9, E11, E12, E13, E14 xác nhận code đã đúng, sai thì chuyển sang "Chưa đạt" trong spec.
+- Ca URL tải lên quá 10 phút bị storage từ chối.
+- Ca giao diện (AC-5.1.8, AC-5.2.7), viết khi `feat/document-ui` xong.
+- Chạy lại toàn bộ ca trên staging ở tuần 12.
+- Ngoại lệ bổ sung [spec mục 6.1](spec.md#61-ngoại-lệ-bổ-sung-rà-24112026) (E9 → E16): mỗi mã có ít nhất một ca e2e hoặc unit. Ca của E9, E11, E12, E13, E14 xác nhận code đã đúng; nếu sai thì chuyển sang "Chưa đạt" trong spec.

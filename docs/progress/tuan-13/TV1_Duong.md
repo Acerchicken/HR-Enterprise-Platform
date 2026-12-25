@@ -50,7 +50,7 @@ Script đo, không phải tính năng. Nhánh `test/audit-volume`:
 
 Sửa [doi-chieu-yeu-cau-mon-hoc.md](../../defense/doi-chieu-yeu-cau-mon-hoc.md) theo hiện trạng:
 
-- App Runner → ECS Fargate + ALB sau CloudFront (ADR-19) ở mục 2.2, 3.2 (P3 IaC), 4.1, câu 4, 6, 7, 8, 10, 11.
+- App Runner → ECS Fargate + ALB sau CloudFront ([ADR-19](../../architecture/adr/ADR-19-api-compute-ecs-alb.md)) ở mục 2.2, 3.2 (P3 IaC), 4.1, câu 4, 6, 7, 8, 10, 11.
 - Trạng thái ❌/🟡 → ✅ chỗ nào đã có bằng chứng (staging, MFA, dashboard, chi phí, load test, diễn tập, N7b); giữ 🟡 và ghi thật
   chỗ nào chưa.
 - Câu 3, 6, 11, 12: thay "*(cần đo)*" bằng số đo có link biên bản.
@@ -78,3 +78,6 @@ Tổng hợp từ đối chiếu bản cuối, ADR, các biên bản. Mỗi thà
 
 | Ngày | Việc |
 |---|---|
+| T4 2/12 | M1: #165, #163, #164, #168 đã merge; PR #170 bật lại tự deploy staging khi merge vào `dev` (L4) |
+| T4 2/12 | M6: script `tools/assistant-eval` (chạy 39 lượt, ghép token theo trace id, tổng hợp kết quả chấm), PR #171 |
+| T4 2/12 | M15: seed 3,75 triệu bản ghi audit, đo NFR-2.4 qua API: đạt ở local, p95 chậm nhất 404 ms; rủi ro trên RDS `db.t4g.micro` ghi trong [biên bản](../../testing/audit-volume-report.md). PR `test/audit-volume` |

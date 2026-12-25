@@ -49,7 +49,7 @@ resource "aws_iam_role" "github_actions_deploy" {
   }
 }
 
-# Least-privilege policy for GitHub Actions: ECR push, App Runner deploy, ECS update, S3 sync, CloudFront invalidation
+# Least-privilege policy for GitHub Actions: ECR push, ECS update, S3 sync, CloudFront invalidation
 resource "aws_iam_policy" "github_actions_deploy_policy" {
   name        = "${var.project_name}-${var.environment}-gh-deploy-policy"
   description = "Scoped deploy permissions for GitHub Actions pipeline"

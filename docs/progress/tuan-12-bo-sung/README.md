@@ -71,7 +71,7 @@ Cập nhật 26/11 chiều: #148, #149, #150, #151, #152 đã merge vào `dev`.
 | F4 | Hạ tầng trợ lý trên staging (Terraform + workflow) | TV1 | `infra/assistant-staging` | T5 (26/11) | T6 (27/11) | TV3 | [TV1](TV1_Duong.md#f4) |
 | N9 | 150 ca e2e chạy trong CI | TV1 | `ci/e2e` | T5 (26/11) | T5 (26/11) | TV3 | [TV1](TV1_Duong.md#n9) |
 | – | Chỉ liên kết tài khoản khi `email_verified` (threat model T-02, tồn tuần 11) | TV1 | `fix/auth-email-verified` | T5 (26/11) | T5 (26/11) | TV3, TV4 | [TV1](TV1_Duong.md) |
-| N12 | ADR-15 → ADR-18 "Đã chấp nhận" | TV1 | `docs/adr-status` | T5 (26/11) | T5 (26/11) | – | [TV1](TV1_Duong.md#n12) |
+| N12 | [ADR-15](../../architecture/adr/ADR-15-service-extraction.md) → [ADR-18](../../architecture/adr/ADR-18-authorization.md) "Đã chấp nhận" | TV1 | `docs/adr-status` | T5 (26/11) | T5 (26/11) | – | [TV1](TV1_Duong.md#n12) |
 | N1 | Cognito, Keycloak (B1), bucket hồ sơ (F3), quyền Cognito cho worker (F2); `apply` staging; Deploy Staging | TV3 | `infra/idp-hardening`, `infra/profile-files`, rồi `apply` | T5 (26/11), 21:00 | `apply` T6 (27/11), 21:00 | TV1 | [TV3](TV3_Bao.md#n1) |
 | N8 | MFA TOTP cho HR, ADMIN | TV3 | `infra/idp-mfa` | T7 (28/11), 21:00 | CN (29/11) | TV1 | [TV3](TV3_Bao.md#n8) |
 | N5b | Dashboard CloudWatch, chi phí thật, sửa NFR-7.1 | TV3 | `docs/slo-dashboard-cost` | CN (29/11), 12:00 | T2 (30/11) | TV1 | [TV3](TV3_Bao.md#n5b) |
@@ -104,7 +104,7 @@ Người làm cập nhật cột này khi mở PR, khi merge.
 | Mã | Trạng thái | PR |
 |---|---|---|
 | N2, N3, N5a, F4, N9, N12, `fix/auth-email-verified` | Đã merge vào `dev` | #140, #141, #142, #143, #144, #145, #146, #148, #149, #152 |
-| N1 | Đã apply staging thành công trên AWS (ECS Fargate + ALB, ADR-19), Deploy Staging xanh, API health 200 OK; #165 đã merge 2/12 | #150, #151, [#165](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/165) |
+| N1 | Đã apply staging thành công trên AWS (ECS Fargate + ALB, [ADR-19](../../architecture/adr/ADR-19-api-compute-ecs-alb.md)), Deploy Staging xanh, API health 200 OK; #165 đã merge 2/12 | #150, #151, [#165](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/165) |
 | N4 | #121 Request changes chưa sửa | #121 |
 | N7a | ✅ Đã merge (26/11, trễ từ 24/11) | [#153](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/153) |
 | N8 | Đã cấu hình luồng Conditional OTP cho Keycloak (composite role `mfa-required`), tài liệu AC-8.5.x; #163 đã merge 2/12 | [#163](https://github.com/Acerchicken/HR-Enterprise-Platform/pull/163) |

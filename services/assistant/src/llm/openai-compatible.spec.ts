@@ -44,6 +44,17 @@ describe('OpenAiCompatibleProvider', () => {
     expect(call.body.messages[1].content).toContain('Câu hỏi của nhân viên: nghỉ cưới?');
   });
 
+  it('mặc định không gửi trường riêng; extraBody (vd. tắt thinking của DeepSeek) có trong cả answer và testConnection', async () => {
+    await provider().answer({ system: 'S', question: 'q', passages: [passage] }, opts());
+    expect(srv.calls[0].body.thinking).toBeUndefined();
+    const deepseek = new OpenAiCompatibleProvider('http://unused', { thinking: { type: 'disabled' } });
+    await deepseek.answer({ system: 'S', question: 'q', passages: [passage] }, opts());
+    await deepseek.testConnection(opts());
+    expect(srv.calls[1].body.thinking).toEqual({ type: 'disabled' });
+    expect(srv.calls[1].body.model).toBe('deepseek-chat');
+    expect(srv.calls[2].body.thinking).toEqual({ type: 'disabled' });
+  });
+
   it('quá thời gian thì LlmError timeout, không thử lại', async () => {
     mode = 'slow';
     await expect(provider().answer({ system: 'S', question: 'q', passages: [passage] }, opts())).rejects.toMatchObject({ kind: 'timeout' });

@@ -8,7 +8,14 @@ import { errorFromStatus, fetchWithTimeout, LlmAnswer, LlmCallOptions, LlmError,
 export const MAX_OUTPUT_TOKENS = 1024;
 
 export class OpenAiCompatibleProvider implements LlmProvider {
-  constructor(private readonly defaultBaseUrl: string) {}
+  /**
+   * @param extraBody trường riêng của từng nhà cung cấp, gộp vào mọi request Chat Completions. DeepSeek (V4) bật chế độ
+   * thinking mặc định: chậm hơn, bỏ qua `temperature` và phần suy luận có thể dùng hết `max_tokens` khiến câu trả lời rỗng.
+   */
+  constructor(
+    private readonly defaultBaseUrl: string,
+    private readonly extraBody: Record<string, unknown> = {},
+  ) {}
 
   private url(opts: { baseUrl?: string | null }, path: string) {
     return `${(opts.baseUrl || this.defaultBaseUrl).replace(/\/+$/, '')}${path}`;
@@ -20,7 +27,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${opts.apiKey}` },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ ...this.extraBody, ...(body as object) }),
       },
       opts.timeoutMs,
     );

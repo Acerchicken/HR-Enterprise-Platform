@@ -18,10 +18,15 @@ export function startTracing(env: NodeJS.ProcessEnv = process.env): NodeSDK | nu
     metricReaders: [],
     logRecordProcessors: [],
     instrumentations: [
-      new HttpInstrumentation({ ignoreIncomingRequestHook: (req) => (req.url ?? '').includes('/health') }),
+      new HttpInstrumentation({
+        ignoreIncomingRequestHook: (req) => (req.url ?? '').includes('/health'),
+        // Gọi ra ngoài không nằm trong request/event nào (long-poll SQS 20 s, lấy JWKS…) không thành trace gốc riêng.
+        requireParentforOutgoingSpans: true,
+      }),
       new UndiciInstrumentation(),
       // Không ghi giá trị tham số câu lệnh (có thể là dữ liệu cá nhân).
-      new PgInstrumentation({ enhancedDatabaseReporting: false }),
+      // requireParentSpan: câu SQL ngoài request/event không thành trace gốc riêng (giống backend/src/tracing/start.ts).
+      new PgInstrumentation({ enhancedDatabaseReporting: false, requireParentSpan: true }),
     ],
   });
   sdk.start();

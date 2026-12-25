@@ -8,7 +8,7 @@ pipeline**, không bấm tay trên AWS console (trừ bước tạo tài khoản
 | Hạn | Việc |
 |---|---|
 | **T4 (4/11), 21:00** | Mở PR nhánh `docs/adr-12-cloud-provider` đã sửa 2 điểm review (việc đầu tiên, tồn từ tuần 8) |
-| T5 (5/11) | Sửa theo góp ý trên PR ADR-12, được merge |
+| T5 (5/11) | Sửa theo góp ý trên PR [ADR-12](../../architecture/adr/ADR-12-cloud-provider.md), được merge |
 | **T5 (5/11), 21:00** | Mở PR nhánh `ci/docker-images` |
 | T6 (6/11) | Sửa theo góp ý trên PR, được merge |
 | **T7 (7/11), 12:00** | Mở PR nhánh `infra/terraform-staging` kèm kết quả `terraform plan` |
@@ -30,7 +30,7 @@ git checkout docs/adr-12-cloud-provider
 git pull origin dev        # sẽ xung đột ở docs/progress/tuan-08/README.md
 ```
 
-1. **Chuyển nội dung ADR-12 sang `docs/progress/tuan-09/README.md` mục 3** (thay dòng "_TV3 viết theo khung…_"). Với
+1. **Chuyển nội dung [ADR-12](../../architecture/adr/ADR-12-cloud-provider.md) sang `docs/progress/tuan-09/README.md` mục 3** (thay dòng "_TV3 viết theo khung…_"). Với
    `docs/progress/tuan-08/README.md`, giữ bản của `dev` (`git checkout origin/dev -- docs/progress/tuan-08/README.md`).
 2. **Mạng ra của App Runner:** khi gắn VPC Connector, *toàn bộ* lưu lượng ra của API đi qua VPC. API cần gọi Cognito (JWKS),
    Secrets Manager, SQS → chọn một trong hai và ghi trade-off:
@@ -55,12 +55,12 @@ git pull origin dev        # sẽ xung đột ở docs/progress/tuan-08/README.m
 
 ### 3. `infra/terraform-staging` – hạ tầng staging bằng Terraform
 
-Theo ADR-12 sau khi sửa. Thư mục `infra/` (đặt tên theo `CONVENTIONS.md`: nhánh `infra/...`).
+Theo [ADR-12](../../architecture/adr/ADR-12-cloud-provider.md) sau khi sửa. Thư mục `infra/` (đặt tên theo `CONVENTIONS.md`: nhánh `infra/...`).
 
 1. **State:** S3 bucket + DynamoDB table để lock (tạo một lần bằng tay hoặc thư mục `infra/bootstrap/`), ghi cách tạo vào
    `infra/README.md`.
 2. **Tài nguyên** (`infra/staging/`, chia file theo nhóm):
-   - mạng: VPC, subnet public/private, security group; NAT hoặc VPC endpoint theo ADR-12;
+   - mạng: VPC, subnet public/private, security group; NAT hoặc VPC endpoint theo [ADR-12](../../architecture/adr/ADR-12-cloud-provider.md);
    - RDS PostgreSQL 16 `db.t4g.micro` trong private subnet, backup 7 ngày;
    - Secrets Manager: mật khẩu DB, `FIELD_ENCRYPTION_KEY` (sinh bằng `random_password`/`random_bytes`, **không ghi giá trị vào
      code hay output**); KMS key;
@@ -138,7 +138,7 @@ _Chốt ngày 9/11/2026, TV1 tổng hợp từ các PR và issue trên GitHub._
 
 | Việc | Output | Tình trạng |
 |---|---|---|
-| ADR-12 chọn AWS, mapping dịch vụ, dự toán ~56,80 USD/tháng, NAT instance | PR #52, `docs/cloud/mapping.md` | Đã merge 8/11 (hạn 5/11); PR đầu #30 đã đóng |
+| [ADR-12](../../architecture/adr/ADR-12-cloud-provider.md) chọn AWS, mapping dịch vụ, dự toán ~56,80 USD/tháng, NAT instance | PR #52, `docs/cloud/mapping.md` | Đã merge 8/11 (hạn 5/11); PR đầu #30 đã đóng |
 | CI build và quét image bằng Trivy; frontend chạy bằng user không phải root | PR #51 | Đã merge 8/11 (hạn 6/11); PR đầu #31 đã đóng |
 | Terraform staging và bootstrap trên AWS | PR #53, `infra/` | Đã merge 9/11 (hạn 7/11); PR đầu #32 đã đóng. TV1 sửa nốt 1 góp ý |
 | Pipeline deploy staging, rollback theo image SHA | PR #50, `.github/workflows/deploy-staging.yml` | Đã merge 9/11 (hạn 8/11); PR đầu #33 đã đóng |

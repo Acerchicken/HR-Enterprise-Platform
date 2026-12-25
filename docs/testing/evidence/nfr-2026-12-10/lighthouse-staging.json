@@ -1,0 +1,21 @@
+{
+ "url": "https://d2lu1u91xvflv5.cloudfront.net/",
+ "fetchTime": "2026-12-10T13:56:47.560Z",
+ "lighthouse": "12.8.2",
+ "formFactor": "mobile",
+ "throttlingMethod": "simulate",
+ "throttling": {
+  "rttMs": 150,
+  "throughputKbps": 1638.4,
+  "requestLatencyMs": 562.5,
+  "downloadThroughputKbps": 1474.5600000000002,
+  "uploadThroughputKbps": 675,
+  "cpuSlowdownMultiplier": 4
+ },
+ "performanceScore": 0.95,
+ "LCP_ms": 2128,
+ "FCP_ms": 2128,
+ "TBT_ms": 0,
+ "CLS": 0,
+ "lcpElement": "<p>"
+}

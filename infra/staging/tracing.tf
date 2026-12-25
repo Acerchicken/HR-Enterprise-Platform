@@ -1,8 +1,6 @@
 # ADR-15 bước 4: truy vết phân tán trên staging bằng AWS X-Ray.
 #
-# - API (App Runner): bật observability của App Runner (vendor AWSXRAY). App Runner tự chạy collector ADOT, chỉ nhận OTLP gRPC
-#   ở localhost:4317, nên API đặt OTEL_EXPORTER_OTLP_PROTOCOL=grpc.
-# - Worker, notification, assistant (ECS Fargate): mỗi task thêm container phụ ADOT collector nhận OTLP/HTTP ở 127.0.0.1:4318
+# - API, worker, notification, assistant (ECS Fargate; API chuyển từ App Runner sang ECS theo ADR-19): mỗi task thêm container phụ ADOT collector nhận OTLP/HTTP ở 127.0.0.1:4318
 #   (cùng network namespace awsvpc) rồi gửi sang X-Ray. Cấu hình collector truyền qua biến AOT_CONFIG_CONTENT.
 # - Trace ID W3C (traceparent qua outbox và queue) giữ nguyên; X-Ray nhận trace ID W3C.
 # Tắt cả hai phần: xray_tracing_enabled = false (không đặt OTEL_EXPORTER_OTLP_ENDPOINT thì SDK trong code không chạy).
@@ -11,6 +9,12 @@ variable "xray_tracing_enabled" {
   description = "Bật truy vết X-Ray cho API và các service (ADR-15 bước 4)"
   type        = bool
   default     = true
+}
+
+variable "xray_traces_sampler_arg" {
+  description = "Tỉ lệ lấy mẫu trace gốc khi dùng parentbased_traceidratio (hạ xuống 0.1 trước M5 để kiểm soát chi phí X-Ray)"
+  type        = string
+  default     = "0.1"
 }
 
 variable "adot_collector_image" {
@@ -35,7 +39,9 @@ locals {
     for k, svc in { api = "hr-api", worker = "hr-worker", notification = "hr-notification", assistant = "hr-assistant" } : k => (
       var.xray_tracing_enabled ? [
         { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = "http://127.0.0.1:4318" },
-        { name = "OTEL_SERVICE_NAME", value = svc }
+        { name = "OTEL_SERVICE_NAME", value = svc },
+        { name = "OTEL_TRACES_SAMPLER", value = "parentbased_traceidratio" },
+        { name = "OTEL_TRACES_SAMPLER_ARG", value = var.xray_traces_sampler_arg }
       ] : []
     )
   }

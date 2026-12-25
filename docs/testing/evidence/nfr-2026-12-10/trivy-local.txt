@@ -1,0 +1,4 @@
+# trivy 0.76.2, --severity CRITICAL --ignorefile .trivyignore, image build local tu commit 5dcac89, 10/12/2026 21:30 GMT+7
+hr-platform-api: CRITICAL=0
+hr-platform-notification: CRITICAL=0
+hr-platform-web: CRITICAL=0
