@@ -344,6 +344,7 @@ Phần này được rà theo các nhóm ở [README](../README.md#rà-ngoại-l
 | E30 | Vòng đời dữ liệu | Chọn quản lý trực tiếp là người đã nghỉ việc | 400 `BAD_REQUEST`, như E5 | Cần kiểm |
 | E31 | Hệ thống ngoài | URL PUT hết hạn trước khi tải xong (mạng chậm) | Storage từ chối; file ở `PENDING`, tự `REJECTED` sau 24 giờ; giao diện cho tải lại | Có |
 | E32 | Vòng đời dữ liệu | Tải xuống file `PENDING`, `REJECTED`, hoặc đã xóa quá 30 ngày | 404 `NOT_FOUND`, như E7 | Cần kiểm |
+| E33 | Dữ liệu vào | Hợp đồng lao động xác định thời hạn dài hơn 36 tháng, hợp đồng thử việc dài hơn 180 ngày (AC-1.12.7) | 400 `BAD_REQUEST` kèm `fields.endDate` | Có |
 
 ## 7. Quy tắc áp dụng
 
@@ -438,9 +439,52 @@ Cột "Mức" dùng ký hiệu ở mục 2. "Tối đa" là số dòng tối đa
 | Mục | Trường | Nhập | Mức | Kiểm tra |
 |---|---|---|---|---|
 | Quá trình công tác | Từ ngày, đến ngày, phòng ban, chức danh, quản lý trực tiếp, lý do | Lấy từ quá trình công tác của [UC2 FR-2.8](../UC2-organization/requirements.md) (mỗi lần tuyển mới, điều chuyển là một dòng); HR thêm dòng điều chỉnh có lý do | QL | Dòng HR nhập: ngày không ở tương lai |
-| Diện đối tượng (hợp đồng) | Loại (thử việc, học việc, xác định thời hạn, không xác định thời hạn), số hợp đồng, ngày bắt đầu, ngày kết thúc (bỏ trống nếu không xác định thời hạn), file đã ký | HR | CN (đầu trang hiện loại ở mức QL) | Không trùng khoảng ngày (E18); ngày kết thúc sau ngày bắt đầu |
+| Diện đối tượng (hợp đồng) | Các trường ở mục 8.3.1 và file đã ký | HR | CN (đầu trang hiện loại ở mức QL) | Không trùng khoảng ngày (E18); ngày kết thúc sau ngày bắt đầu |
 | Ngày nghỉ dài | Loại phép, từ ngày, đến ngày, số ngày | Tự tính từ đơn nghỉ ≥ 14 ngày làm việc đã duyệt hoặc hoàn tất (UC3) và khoảng `ON_LEAVE` | QL | – |
 | Các mốc trong công ty | Ngày vào làm, thâm niên, các mốc 5 năm, số ngày phép cộng thêm | Tự tính từ `hireDate` | QL | – |
+
+#### 8.3.1 Diện đối tượng: các trường hợp đồng
+
+"Diện đối tượng" cho biết nhân viên đang làm việc theo loại hợp đồng nào. "Hợp đồng lao động" là **loại** hợp đồng, không phải một
+trường riêng; thông tin chi tiết nằm ở các trường của từng hợp đồng. Một nhân viên có nhiều hợp đồng nối tiếp nhau (thử việc → xác định
+thời hạn → không xác định thời hạn), nên mục này là danh sách và hệ thống tự tìm hợp đồng đang hiệu lực theo ngày.
+
+**Các loại** (Bộ luật Lao động 2019, [văn bản hợp nhất tháng 12/2026](https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/12/221-vbhn-vpqh.signed.pdf)):
+
+| Mã | Tên hiện trên giao diện | Căn cứ và giới hạn |
+|---|---|---|
+| `PROBATION` | Hợp đồng thử việc | Điều 24, 25. Tối đa 180 ngày (người quản lý doanh nghiệp), 60 ngày (cần trình độ cao đẳng trở lên), 30 ngày (trung cấp, nhân viên nghiệp vụ), 6 ngày làm việc (việc khác). Nếu thử việc ghi ngay trong hợp đồng lao động thì không tạo dòng riêng |
+| `APPRENTICE` | Hợp đồng học nghề, tập nghề | Điều 61. Đây là hợp đồng đào tạo, chưa phải hợp đồng lao động; tập nghề tối đa 3 tháng |
+| `FIXED_TERM` | Hợp đồng lao động xác định thời hạn | Điều 20 khoản 1b: tối đa 36 tháng. Khoản 2c: chỉ được ký thêm một lần, sau đó phải ký không xác định thời hạn (có ngoại lệ) |
+| `INDEFINITE` | Hợp đồng lao động không xác định thời hạn | Điều 20 khoản 1a: không có ngày kết thúc |
+
+**Các trường:**
+
+| Trường | Khóa | Bắt buộc | Kiểm tra, ghi chú |
+|---|---|---|---|
+| Loại hợp đồng | `type` | Có | Một trong bốn loại trên |
+| Số hợp đồng | `number` | Có | Tối đa 50 ký tự |
+| Ngày ký | `signedDate` | Không | Ngày hợp lệ |
+| Ngày hiệu lực | `startDate` | Có | Không trùng khoảng ngày với hợp đồng khác (E18) |
+| Ngày kết thúc | `endDate` | Có, trừ `INDEFINITE` | Sau ngày hiệu lực. `FIXED_TERM` tối đa 36 tháng, `PROBATION` tối đa 180 ngày (E33) |
+| Công việc theo hợp đồng | `jobTitle` | Không | Điều 21 khoản 1c; có thể khác chức danh hiện tại sau khi điều chuyển |
+| Nơi làm việc | `workplace` | Không | Điều 21 khoản 1c |
+| Hình thức làm việc | `workingTime` | Không | Toàn thời gian hoặc không trọn thời gian (Điều 32) |
+| File đã ký | – | Không | Như mục 7 |
+
+Bốn trường mới (`signedDate`, `jobTitle`, `workplace`, `workingTime`) không bắt buộc để hợp đồng nhập trước đây vẫn sửa được. Dữ liệu nằm
+trong `data` jsonb nên không cần migration.
+
+Ảnh chụp từ ứng dụng với dữ liệu mẫu: có dữ liệu và chưa có dữ liệu.
+
+![mục Diện đối tượng có hợp đồng](mockups/contracts-desktop.png)
+
+![mục Diện đối tượng khi chưa có dữ liệu](mockups/contracts-empty-desktop.png)
+
+**Cố ý không đưa vào mục này:** tiền lương, phụ cấp, bảo hiểm (đã có mục riêng ở 8.4, 8.5, mức xem chặt hơn) và lý do chấm dứt hợp đồng.
+
+**Hệ thống không tự chặn:** mức thử việc 60, 30, 6 ngày (hệ thống không biết trình độ công việc yêu cầu), tập nghề 3 tháng (loại này gộp cả học
+nghề, vốn theo chương trình đào tạo) và số lần ký hợp đồng xác định thời hạn (luật có ngoại lệ). Form chỉ nhắc, HR tự kiểm.
 
 ### 8.4 Tài chính
 
@@ -509,6 +553,9 @@ HR duyệt yêu cầu).
 - **Tải theo nhu cầu:** trang mặc định chỉ gọi `GET /employees/{id}/summary`. Dữ liệu của mỗi mục chỉ được lấy khi người dùng
   bấm vào mục đó; giá trị nhạy cảm chỉ được lấy khi bấm mắt. Giao diện không gọi trước, không tải sẵn các mục chưa mở, để không kéo
   dữ liệu thừa và để mỗi lượt đọc dữ liệu cá nhân gắn với một thao tác thật của người dùng.
+- **Mục đã làm nhưng chưa có dữ liệu** (AC-1.8.10): không dùng màu đỏ. Hàng ở trang hồ sơ hiện bình thường; trang con liệt kê đủ tên các
+  trường với giá trị "Chưa cập nhật", kèm câu "HR sẽ cập nhật mục này." hoặc hướng dẫn nhân viên tự khai, để người xem biết mục gồm những gì.
+- **Cuộn:** thanh tiêu đề popup đứng yên, phần thân cuộn riêng ở mọi chiều cao màn hình (AC-1.8.9).
 - Giá trị nhạy cảm hiện dạng `********` kèm biểu tượng mắt; chỉ khi bấm mắt, giao diện mới gọi API và hệ thống mới ghi audit.
 - Mục có yêu cầu đang chờ có nhãn "Chờ HR xác nhận"; trong trang con, giá trị đề xuất hiện trong khung riêng dưới giá trị hiện
   tại. Yêu cầu bị từ chối hiện lý do cho tới khi nhân viên đóng thông báo.
@@ -519,37 +566,37 @@ HR duyệt yêu cầu).
 
 | Thành phần | Nội dung | Mức | Trạng thái |
 |---|---|---|---|
-| Ảnh đại diện | Ảnh nhân viên tải lên; chưa có thì hiện chữ cái đầu của tên | DB | **Chưa có** |
+| Ảnh đại diện | Ảnh nhân viên tải lên; chưa có thì hiện chữ cái đầu của tên | DB | Đã có (#87) |
 | Mã nhân viên | Nhãn nền cyan dưới ảnh | DB | Đã có |
 | Họ tên, chức danh | | DB | Đã có |
 | Thẻ "Quản lý trực tiếp" | Ảnh, tên quản lý trực tiếp, bấm mở hồ sơ người đó | DB | Đã có (ảnh: chưa có) |
 | Thẻ "Xem sơ đồ tổ chức" | Đường dẫn đơn vị (ví dụ Trung tâm Công nghệ › Phòng Công nghệ › Nhóm Backend, [ADR-14](../../architecture/adr/ADR-14-org-unit-types.md)), bấm mở `/org` tại đơn vị đó | DB | Đã có tên phòng ban; đường dẫn đơn vị: **chưa có** (cùng nhánh loại đơn vị UC2) |
-| Hàng "Lương mục tiêu" | `********` + mắt | NC | HR: đã có. Chủ hồ sơ: **chưa có** |
-| Hàng "Hệ số lương bảo hiểm" | `********` + mắt | NC | **Chưa có** |
-| Hàng "Diện đối tượng" | Loại hợp đồng đang hiệu lực | QL | **Chưa có** |
+| Hàng "Lương mục tiêu" | `********` + mắt | NC | Đã có |
+| Hàng "Hệ số lương bảo hiểm" | `********` + mắt | NC | Đã có (#89) |
+| Hàng "Diện đối tượng" | Loại hợp đồng đang hiệu lực; không có thì ghi "Chưa cập nhật" (AC-1.12.6) | QL | Đã có (#89) |
 
 **Các nhóm** (mỗi mục là một hàng có biểu tượng và mũi tên, bấm mở trang con; dữ liệu từng mục ở mục 8):
 
 | Nhóm | Mục | Nhập | Mức | Trạng thái |
 |---|---|---|---|---|
 | Thông tin cá nhân | Thông tin cá nhân (8.1) | NV sửa điện thoại, địa chỉ; HR phần còn lại | QL (điện thoại, email: DB; CCCD: HR) | Đã có |
-| | Thông tin liên hệ khẩn cấp | NV | CN | **Chưa có** |
-| | Thân nhân và người phụ thuộc | NV | CN | **Chưa có** |
+| | Thông tin liên hệ khẩn cấp | NV | CN | Đã có (#86) |
+| | Thân nhân và người phụ thuộc | NV | CN | Đã có (#86) |
 | Công việc | Quá trình công tác | Tự tính (bảng quá trình công tác UC2 FR-2.8), HR | QL | Đã có (#90; đọc bảng mới từ `feat/employee-transfer`) |
-| | Diện đối tượng | HR | CN | **Chưa có** |
+| | Diện đối tượng | HR | CN | Đã có (#89) |
 | | Ngày nghỉ dài | Tự tính | QL | Đã có (#90) |
 | | Các mốc trong công ty | Tự tính | QL | Đã có (#90) |
-| Tài chính | Lương mục tiêu | HR | NC | HR: đã có một mức. Chủ hồ sơ xem, lịch sử: **chưa có** |
-| | Hệ số lương bảo hiểm | HR | NC | **Chưa có** |
-| | Thông tin tài khoản ngân hàng | NV | NC | Số tài khoản (HR nhập): đã có. NV tự khai, ngân hàng, chủ tài khoản: **chưa có** |
-| | Thông tin thuế TNCN | HR, tự tính | NC | **Chưa có** |
-| Phúc lợi | Bảo hiểm xã hội | HR | CN | **Chưa có** |
-| | Bảo hiểm y tế | HR, NV | CN | **Chưa có** |
-| | Phụ cấp | HR | NC | **Chưa có** |
-| Khác | Khen thưởng kỷ luật | HR | CN | **Chưa có** |
-| | Chuyên môn | NV | QL | **Chưa có** |
-| | Sơ yếu lý lịch | NV | CN | **Chưa có** |
-| | Lịch sử thay đổi (thêm so với ảnh mẫu) | Tự tính | CN | **Chưa có** |
+| Tài chính | Lương mục tiêu | HR | NC | Đã có (#89) |
+| | Hệ số lương bảo hiểm | HR | NC | Đã có (#89) |
+| | Thông tin tài khoản ngân hàng | NV | NC | Đã có (#86) |
+| | Thông tin thuế TNCN | HR, tự tính | NC | Đã có (#89) |
+| Phúc lợi | Bảo hiểm xã hội | HR | CN | Đã có (#89) |
+| | Bảo hiểm y tế | HR, NV | CN | Đã có (#89) |
+| | Phụ cấp | HR | NC | Đã có (#89) |
+| Khác | Khen thưởng kỷ luật | HR | CN | Đã có (#89) |
+| | Chuyên môn | NV | QL | Đã có (#86) |
+| | Sơ yếu lý lịch | NV | CN | Đã có (#87) |
+| | Lịch sử thay đổi (thêm so với ảnh mẫu) | Tự tính | CN | Đã có (#86) |
 
 **Theo người xem:**
 
@@ -596,6 +643,7 @@ Quyết định 14/11/2026 (rà soát trước khi làm UC1):
 | File hồ sơ, CV, ảnh đại diện, hạn mức, xóa mềm | Đã có (e2e dùng bucket giả trong bộ nhớ) | #87 |
 | Mục HR quản lý, thuế TNCN, hợp đồng sắp hết hạn | Đã có | #89 |
 | Quá trình công tác, các mốc, ngày nghỉ dài | Đã có | #90 |
+| Diện đối tượng: thêm trường hợp đồng, trang chờ điền cho mục trống, popup cuộn được (AC-1.8.9, AC-1.8.10, AC-1.12.6 → AC-1.12.8) | Đã có | nhánh `feat/uc1-employment-type-section` |
 
 | Còn lại | Ai | Ghi chú |
 |---|---|---|

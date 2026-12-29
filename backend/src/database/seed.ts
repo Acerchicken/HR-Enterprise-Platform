@@ -12,6 +12,7 @@ import { fakerVI as faker } from '@faker-js/faker';
 import { randomUUID } from 'crypto';
 import { FieldCrypto } from '../common/field-crypto';
 import { loadConfig } from '../config/config';
+import { EntityManager } from 'typeorm';
 import dataSource from './data-source';
 import { seniority } from '../modules/employee/profile-computed';
 import { annualEntitlement } from '../modules/leave/leave-rules';
@@ -128,6 +129,65 @@ function slug(s: string) {
 
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 
+/** Cộng tháng rồi lùi một ngày: ngày cuối của hợp đồng dài `months` tháng tính từ `start`. */
+function lastDay(start: string, months: number): string {
+  const d = new Date(`${start}T00:00:00Z`);
+  const day = d.getUTCDate();
+  d.setUTCMonth(d.getUTCMonth() + months);
+  d.setUTCDate(d.getUTCDate() === day ? d.getUTCDate() - 1 : 0);
+  return isoDate(d);
+}
+const nextDay = (d: string) => isoDate(new Date(Date.parse(d) + 86_400_000));
+
+/**
+ * Hợp đồng mẫu (UC1 spec 8.3.1), suy từ ngày vào làm: thử việc 2 tháng (thực tập: tập nghề 3 tháng) → xác định thời hạn 12 tháng →
+ * 36 tháng → không xác định thời hạn. Không dùng faker để dữ liệu seed khác không đổi.
+ */
+function sampleContracts(e: { code: string; hireDate: string; intern: boolean; jobTitle: string; workplace: string }, today: string) {
+  const steps: { type: string; prefix: string; months: number | null }[] = [
+    e.intern ? { type: 'APPRENTICE', prefix: 'HĐTN', months: 3 } : { type: 'PROBATION', prefix: 'HĐTV', months: 2 },
+    { type: 'FIXED_TERM', prefix: 'HĐLĐ1', months: 12 },
+    { type: 'FIXED_TERM', prefix: 'HĐLĐ2', months: 36 },
+    { type: 'INDEFINITE', prefix: 'HĐLĐ3', months: null },
+  ];
+  const out: Record<string, unknown>[] = [];
+  let start = e.hireDate;
+  for (const s of steps) {
+    if (start > today) break;
+    const endDate = s.months === null ? null : lastDay(start, s.months);
+    out.push({
+      type: s.type, number: `${s.prefix}-${e.code}/${start.slice(0, 4)}`, signedDate: start, startDate: start, endDate,
+      jobTitle: e.jobTitle, workplace: e.workplace, workingTime: 'FULL_TIME',
+    });
+    if (!endDate) break;
+    start = nextDay(endDate);
+  }
+  return out;
+}
+
+/** Thêm hợp đồng mẫu cho nhân viên seed (mã tới E02000, email @hr.local) đang làm việc mà chưa có hợp đồng nào. Trả số người được thêm. */
+async function seedContracts(m: EntityManager): Promise<number> {
+  const rows: { id: string; code: string; hire: string; pos: string; title: string; office: string | null }[] = await m.query(
+    `SELECT e.id, e.employee_code AS code, to_char(e.hire_date, 'YYYY-MM-DD') AS hire, p.code AS pos, p.title, d.office
+       FROM employee.employee e JOIN org.position p ON p.id = e.position_id JOIN org.department d ON d.id = e.department_id
+      WHERE e.status <> 'TERMINATED' AND e.work_email LIKE '%@hr.local' AND e.employee_code <= $1
+        AND NOT EXISTS (SELECT 1 FROM employee.profile_item i WHERE i.employee_id = e.id AND i.section = 'contracts')`,
+    [`E${String(TOTAL_EMPLOYEES).padStart(5, '0')}`],
+  );
+  const today = isoDate(new Date());
+  const items = rows.flatMap((e) =>
+    sampleContracts({ code: e.code, hireDate: e.hire, intern: e.pos === 'INT', jobTitle: e.title, workplace: e.office ?? 'Hà Nội' }, today).map((c) => ({ id: e.id, c })),
+  );
+  for (let i = 0; i < items.length; i += 1000) {
+    const b = items.slice(i, i + 1000);
+    await m.query(
+      `INSERT INTO employee.profile_item (employee_id, section, data) SELECT id, 'contracts', data FROM unnest($1::uuid[], $2::jsonb[]) AS t(id, data)`,
+      [b.map((x) => x.id), b.map((x) => JSON.stringify(x.c))],
+    );
+  }
+  return rows.length;
+}
+
 async function main() {
   const reset = process.argv.includes('--reset');
   faker.seed(2026);
@@ -136,6 +196,13 @@ async function main() {
   await dataSource.initialize();
 
   const [{ count }] = await dataSource.query('SELECT count(*)::int AS count FROM employee.employee');
+  // Database đã seed trước khi có hợp đồng mẫu: chỉ thêm hợp đồng, không đụng dữ liệu khác.
+  if (count > 0 && process.argv.includes('--contracts')) {
+    const n = await dataSource.transaction((m) => seedContracts(m));
+    console.log(`Đã thêm hợp đồng mẫu cho ${n} nhân viên chưa có hợp đồng.`);
+    await dataSource.destroy();
+    return;
+  }
   if (count > 0 && !reset) {
     console.log(`Đã có ${count} nhân viên, bỏ qua. Dùng "npm run seed -- --reset" để tạo lại.`);
     await dataSource.destroy();
@@ -314,6 +381,9 @@ async function main() {
         [0, 1, 2, 3].map((k) => b.map((r) => r[k])),
       );
     }
+
+    // ---- Hợp đồng (mục "Diện đối tượng") ----
+    await seedContracts(m);
 
     // ---- Loại phép & số dư năm hiện tại ----
     const typeId = new Map<string, string>();

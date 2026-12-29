@@ -55,6 +55,14 @@ describe('kiểm dữ liệu đề xuất theo mục (AC-1.9.9, spec mục 8)', 
     expect(validateSection('contracts', { type: 'INDEFINITE', number: 'HĐ-01', startDate: '2026-01-01' }, TODAY).errors).toEqual({});
     expect(validateSection('contracts', { type: 'FIXED_TERM', number: 'HĐ-02', startDate: '2026-01-01' }, TODAY).errors).toHaveProperty('endDate');
     expect(validateSection('contracts', { type: 'FIXED_TERM', number: 'HĐ-02', startDate: '2026-01-01', endDate: '2025-01-01' }, TODAY).errors).toHaveProperty('endDate');
+    const term = (type: string, startDate: string, endDate: string) =>
+      validateSection('contracts', { type, number: 'HĐ-03', startDate, endDate }, TODAY).errors;
+    expect(term('FIXED_TERM', '2026-01-01', '2028-12-31')).toEqual({});
+    expect(term('FIXED_TERM', '2026-01-01', '2029-01-01')).toHaveProperty('endDate');
+    expect(term('FIXED_TERM', '2028-02-29', '2031-02-28')).toEqual({});
+    expect(term('FIXED_TERM', '2028-02-29', '2031-03-01')).toHaveProperty('endDate');
+    expect(term('PROBATION', '2026-01-01', '2026-06-29')).toEqual({});
+    expect(term('PROBATION', '2026-01-01', '2026-06-30')).toHaveProperty('endDate');
     const salary = validateSection('salary', { amount: '25000000', effectiveDate: '2026-01-01' }, TODAY);
     expect(salary).toMatchObject({ errors: {}, sensitive: { amount: '25000000' } });
     expect(validateSection('salary', { amount: '0', effectiveDate: '2026-01-01' }, TODAY).errors).toHaveProperty('amount');

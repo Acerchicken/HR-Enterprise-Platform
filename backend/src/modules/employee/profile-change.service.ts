@@ -237,6 +237,8 @@ export class ProfileChangeService {
         sensitive: Object.fromEntries(keys.map((k) => [k, { hasValue: !!stored[k], value: dec ? (dec[k] ?? null) : null }])),
       };
     });
+    // Hợp đồng mới nhất hiện đầu.
+    if (code === 'contracts') rows.sort((a, b) => String(b.data.startDate).localeCompare(String(a.data.startDate)));
     if (code !== 'bank-account') return rows;
     // Tài khoản ngân hàng: số tài khoản lưu ở employee_sensitive (dữ liệu có từ trước, HR vẫn sửa được ở form hồ sơ).
     const s = await this.items.manager.getRepository(EmployeeSensitive).findOneBy({ employeeId });

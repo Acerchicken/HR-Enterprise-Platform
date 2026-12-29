@@ -113,6 +113,12 @@ Bố cục được mô tả ở [spec mục 9.1](spec.md#91-bố-cục-trang-h�
 - **AC-1.8.8** Khi người dùng bấm vào một mục. Thì trình duyệt mới gửi đúng một request lấy dữ liệu của mục đó; các mục chưa bấm không có
   request nào. Chỉ khi bấm biểu tượng mắt thì trình duyệt mới gửi request lấy giá trị nhạy cảm.
 
+- **AC-1.8.9** Khi cửa sổ thấp hơn nội dung hồ sơ (ví dụ 1536 × 730 px). Thì phần thân popup cuộn được tới mục cuối cùng của nhóm
+  Khác; thanh tiêu đề và nút đóng đứng yên.
+- **AC-1.8.10** Giả sử mục đã làm nhưng nhân viên chưa có dữ liệu. Khi người xem mở mục đó. Thì trang con vẫn liệt kê đủ tên các
+  trường của mục, giá trị ghi "Chưa cập nhật", kèm câu cho biết ai sẽ điền (HR hay chính nhân viên) và nút "Thêm" hoặc "Khai báo" nếu
+  người xem được phép. Nhãn đỏ "Chưa có" chỉ dùng cho chức năng chưa làm (AC-1.8.2), không dùng cho dữ liệu còn trống.
+
 ### FR-1.9 Nhân viên gửi yêu cầu cập nhật, HR xác nhận (S, chưa có)
 
 Nhân viên được sửa các trường và mục có cột "Nhập" là NV (spec mục 8): điện thoại, địa chỉ, liên hệ khẩn cấp, thân nhân và
@@ -190,13 +196,19 @@ nhân viên chỉ tạo một **yêu cầu cập nhật**; HR kiểm tra, nếu 
 Các mục do HR quản lý gồm hợp đồng (diện đối tượng), lương mục tiêu theo thời gian, hệ số lương bảo hiểm, BHXH, số thẻ BHYT, phụ cấp, khen thưởng kỷ
 luật, quá trình công tác trước khi có hệ thống.
 
-- **AC-1.12.1** Khi HR thêm hợp đồng với loại, số, ngày bắt đầu, ngày kết thúc (trừ không xác định thời hạn) và file
-  đã ký. Thì hàng "Diện đối tượng" ở đầu trang hiện loại của hợp đồng đang hiệu lực.
+- **AC-1.12.1** Khi HR thêm hợp đồng với các trường ở spec mục 8.3.1 (loại, số, ngày hiệu lực, ngày kết thúc trừ loại không xác
+  định thời hạn…) và file đã ký. Thì hàng "Diện đối tượng" ở đầu trang hiện loại của hợp đồng đang hiệu lực.
 - **AC-1.12.2** Khi HR thêm hợp đồng trùng khoảng ngày với hợp đồng khác của cùng người. Thì API trả 409.
 - **AC-1.12.3** Khi HR thêm mức lương mới có ngày hiệu lực. Thì mức cũ giữ lại thành lịch sử; "Lương mục tiêu" hiện
   mức đang hiệu lực. Giá trị được mã hóa khi lưu.
 - **AC-1.12.4** Nhân viên xem được mục HR quản lý của chính mình theo quyền ở spec 9.1, không sửa được (AC-1.9.3).
 - **AC-1.12.5** Khi hợp đồng còn 30 ngày nữa hết hạn. Thì HR thấy hồ sơ đó trong danh sách "Hợp đồng sắp hết hạn".
+- **AC-1.12.6** Khi nhân viên không có hợp đồng nào đang hiệu lực. Thì hàng "Diện đối tượng" ở đầu trang ghi "Chưa cập nhật" bằng màu
+  chữ phụ (không đỏ). HR và chủ hồ sơ bấm vào hàng này thì mở mục "Diện đối tượng"; quản lý chỉ xem.
+- **AC-1.12.7** Khi HR nhập hợp đồng lao động xác định thời hạn dài hơn 36 tháng, hoặc hợp đồng thử việc dài hơn 180 ngày. Thì API trả
+  400, lỗi ở ô "Ngày kết thúc".
+- **AC-1.12.8** Khi mở mục "Diện đối tượng" có dữ liệu. Thì mỗi hợp đồng có nhãn "Đang hiệu lực", "Sắp hết hạn" (còn tối đa 30 ngày, kèm
+  số ngày còn lại), "Sắp hiệu lực" hoặc "Đã hết hạn".
 
 ### FR-1.13 Thông tin tự tính (C)
 

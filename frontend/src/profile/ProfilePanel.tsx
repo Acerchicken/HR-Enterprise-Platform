@@ -209,13 +209,7 @@ function ProfileHome({ s }: { s: ProfileSummary }) {
               </span>
             </div>
           )}
-          {s.contractType !== undefined && (
-            <div className={`row static ${s.contractType ? '' : 'no'}`}>
-              <ClipboardList size={18} className="ri" aria-hidden="true" />
-              <span className="t">Diện đối tượng</span>
-              <span className="v">{s.contractType ?? <TodoBadge />}</span>
-            </div>
-          )}
+          {s.contractType !== undefined && <ContractRow s={s} canOpen={!!has('contracts')} />}
         </div>
       )}
 
@@ -254,6 +248,29 @@ function ProfileHome({ s }: { s: ProfileSummary }) {
         ))}
       </div>
     </>
+  );
+}
+
+/**
+ * Hàng "Diện đối tượng": loại hợp đồng đang hiệu lực. Chưa có hợp đồng là thiếu dữ liệu, không phải chức năng chưa làm, nên ghi
+ * "Chưa cập nhật" thay vì nhãn đỏ (AC-1.12.6). HR và chủ hồ sơ bấm để mở mục; quản lý chỉ xem.
+ */
+function ContractRow({ s, canOpen }: { s: ProfileSummary; canOpen: boolean }) {
+  const openProfile = useOpenProfile();
+  const body = (
+    <>
+      <ClipboardList size={18} className="ri" aria-hidden="true" />
+      <span className="t">Diện đối tượng</span>
+      <span className="v wrap">
+        {s.contractType ?? 'Chưa cập nhật'}
+        {canOpen && <ChevronRight size={18} className="ch" aria-hidden="true" />}
+      </span>
+    </>
+  );
+  return canOpen ? (
+    <button type="button" className="row" onClick={() => openProfile(s.id, 'contracts')}>{body}</button>
+  ) : (
+    <div className="row static">{body}</div>
   );
 }
 
