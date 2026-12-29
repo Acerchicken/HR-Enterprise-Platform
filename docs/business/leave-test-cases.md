@@ -23,7 +23,7 @@ dưới đây. Các ca đều dùng ngày năm 2026.
 |---|---|---|---|---|---|
 | TC-01 | Tạo đơn phép năm hợp lệ | BR-01, BR-03 | `employee` | `ANNUAL`, 09/11/2026 (T2) – 10/11/2026 (T3), lý do "Việc gia đình" | 201. Đơn `SUBMITTED`, `days` = 2. Số dư: `pending` +2, `used` không đổi |
 | TC-02 | Gửi lại cùng Idempotency-Key | BR-11 | `employee` | Gửi lại đúng request TC-01, cùng key | Trả về đúng đơn của TC-01 (cùng `id`), không tạo đơn mới, `pending` không tăng thêm |
-| TC-03 | Không đủ số dư | BR-01 | `employee` | `ANNUAL`, 01/12/2026 – 31/12/2026 (23 ngày làm việc) | 400 "Không đủ số dư". Không tạo đơn, số dư không đổi |
+| TC-03 | Không đủ số dư | BR-01 | `employee` | `ANNUAL`, 01/12/2026 – 31/12/2026 (23 ngày làm việc) | 400 "Không đủ số ngày nghỉ…". Không tạo đơn, số dư không đổi |
 | TC-04 | Trùng lịch với đơn đang chờ | BR-02 | `employee` | Sau TC-01: `ANNUAL`, 10/11/2026 – 11/11/2026 | 409. Có chung ngày 10/11 với đơn `SUBMITTED` của TC-01 |
 | TC-05 | Đơn qua kỳ nghỉ lễ 30/4–1/5 | BR-03 | `employee` | `ANNUAL`, 29/04/2026 (T4) – 04/05/2026 (T2) | 201, `days` = 2 (29/4 và 4/5). 30/4, 1/5 là ngày lễ, 2–3/5 là cuối tuần |
 | TC-06 | Đơn chỉ gồm ngày nghỉ bù 27/4 | BR-03 | `employee` | `ANNUAL`, 27/04/2026 – 27/04/2026 | 400 "Khoảng nghỉ không có ngày làm việc nào". Không tạo đơn |

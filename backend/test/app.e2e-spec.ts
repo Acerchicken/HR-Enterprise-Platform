@@ -708,6 +708,7 @@ describe('HRHelper API (e2e)', () => {
     let ds: import('typeorm').DataSource;
     let ceo: { id: string; email: string; positionId: string };
     let terminatedId: string;
+    let leaveDay: string;
 
     beforeAll(async () => {
       const { DataSource } = await import('typeorm');
@@ -717,6 +718,11 @@ describe('HRHelper API (e2e)', () => {
          JOIN org.position p ON p.id = e.position_id WHERE p.code = 'CEO' AND e.status <> 'TERMINATED'`,
       );
       [{ id: terminatedId }] = await ds.query(`SELECT id FROM employee.employee WHERE status = 'TERMINATED' LIMIT 1`);
+      // Ngày làm việc đầu tiên sau ít nhất 7 ngày: ghi cứng ngày thì test hỏng khi ngày đó đã qua (không hủy được đơn đã bắt đầu).
+      [{ day: leaveDay }] = await ds.query(
+        `SELECT to_char(d, 'YYYY-MM-DD') AS day FROM generate_series(now()::date + 7, now()::date + 60, interval '1 day') d
+          WHERE extract(isodow FROM d) < 6 AND d::date NOT IN (SELECT holiday_date FROM leave.holiday) ORDER BY d LIMIT 1`,
+      );
     });
 
     it('tạo nhân viên không phải CEO mà thiếu quản lý → 400; tạo CEO thứ hai → 400', async () => {
@@ -749,7 +755,7 @@ describe('HRHelper API (e2e)', () => {
         .post('/api/v1/leave-requests')
         .set(CEO)
         .set('Idempotency-Key', `ceo-${Date.now()}`)
-        .send({ leaveType: 'ANNUAL', startDate: '2026-12-28', endDate: '2026-12-28' })
+        .send({ leaveType: 'ANNUAL', startDate: leaveDay, endDate: leaveDay })
         .expect(201);
       const r = created.body;
       try {
@@ -769,8 +775,8 @@ describe('HRHelper API (e2e)', () => {
         await ds.query('DELETE FROM leave.leave_request WHERE id = $1', [r.id]);
         await ds.query(
           `UPDATE leave.leave_balance SET pending = GREATEST(pending - 1, 0)
-           WHERE employee_id = $1 AND leave_type_id = (SELECT id FROM leave.leave_type WHERE code = 'ANNUAL') AND year = 2026`,
-          [ceo.id],
+           WHERE employee_id = $1 AND leave_type_id = (SELECT id FROM leave.leave_type WHERE code = 'ANNUAL') AND year = $2`,
+          [ceo.id, Number(leaveDay.slice(0, 4))],
         );
       }
     });
@@ -781,7 +787,7 @@ describe('HRHelper API (e2e)', () => {
           .post('/api/v1/leave-requests')
           .set(EMPLOYEE)
           .set('Idempotency-Key', `nonceo-${Date.now()}`)
-          .send({ leaveType: 'ANNUAL', startDate: '2026-12-29', endDate: '2026-12-29' })
+          .send({ leaveType: 'ANNUAL', startDate: leaveDay, endDate: leaveDay })
           .expect(201)
       ).body;
       expect((await http.get(`/api/v1/leave-requests/${r.id}`).set(HR).expect(200)).body.canDecide).toBe(false);
