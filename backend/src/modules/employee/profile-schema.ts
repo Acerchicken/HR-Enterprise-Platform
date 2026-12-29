@@ -124,13 +124,21 @@ export const SECTION_SCHEMAS: Record<string, SectionSchema> = {
 };
 
 
+/** Loại hợp đồng theo Bộ luật Lao động 2019: Điều 20 (hợp đồng lao động), 24 (thử việc), 61 (học nghề, tập nghề); spec 8.3.1. */
 const CONTRACT_TYPES = [
-  { value: 'PROBATION', label: 'Thử việc' },
-  { value: 'APPRENTICE', label: 'Học việc' },
-  { value: 'FIXED_TERM', label: 'Xác định thời hạn' },
-  { value: 'INDEFINITE', label: 'Không xác định thời hạn' },
+  { value: 'PROBATION', label: 'Hợp đồng thử việc' },
+  { value: 'APPRENTICE', label: 'Hợp đồng học nghề, tập nghề' },
+  { value: 'FIXED_TERM', label: 'Hợp đồng lao động xác định thời hạn' },
+  { value: 'INDEFINITE', label: 'Hợp đồng lao động không xác định thời hạn' },
 ];
 export const CONTRACT_LABEL = Object.fromEntries(CONTRACT_TYPES.map((o) => [o.value, o.label]));
+const WORKING_TIMES = [
+  { value: 'FULL_TIME', label: 'Toàn thời gian' },
+  { value: 'PART_TIME', label: 'Không trọn thời gian' },
+];
+/** Thời hạn tối đa: Điều 20 khoản 1b (36 tháng), Điều 25 khoản 1 (180 ngày, mức cao nhất). */
+const MAX_FIXED_TERM_MONTHS = 36;
+const MAX_PROBATION_DAYS = 180;
 const ALLOWANCES = ['Ăn trưa', 'Đi lại', 'Điện thoại', 'Trách nhiệm', 'Khác'].map((v) => ({ value: v, label: v }));
 
 /** Mục HR quản lý (FR-1.12): nhân viên chỉ xem theo mức của mục, không gửi yêu cầu được (trừ trường NV của BHYT). */
@@ -140,10 +148,14 @@ export const HR_SCHEMAS: Record<string, SectionSchema> = {
     kind: 'rows',
     maxRows: 50,
     fields: [
-      { key: 'type', label: 'Loại hợp đồng', type: 'select', required: true, options: CONTRACT_TYPES },
+      { key: 'type', label: 'Loại hợp đồng', type: 'select', required: true, options: CONTRACT_TYPES, hint: 'Hợp đồng lao động xác định thời hạn: tối đa 36 tháng, chỉ ký thêm được một lần rồi phải chuyển sang không xác định thời hạn (trừ ngoại lệ ở Điều 20 Bộ luật Lao động)' },
       { key: 'number', label: 'Số hợp đồng', type: 'text', required: true, max: 50 },
-      { key: 'startDate', label: 'Ngày bắt đầu', type: 'date', required: true },
+      { key: 'signedDate', label: 'Ngày ký', type: 'date' },
+      { key: 'startDate', label: 'Ngày hiệu lực', type: 'date', required: true },
       { key: 'endDate', label: 'Ngày kết thúc', type: 'date', requiredUnless: { key: 'type', equals: 'INDEFINITE' }, hint: 'Bỏ trống nếu không xác định thời hạn' },
+      { key: 'jobTitle', label: 'Công việc theo hợp đồng', type: 'text', max: 255 },
+      { key: 'workplace', label: 'Nơi làm việc', type: 'text', max: 255 },
+      { key: 'workingTime', label: 'Hình thức làm việc', type: 'select', options: WORKING_TIMES },
     ],
   },
   salary: {
@@ -278,7 +290,11 @@ export function validateSection(code: string, input: Record<string, unknown>, to
     out.errors.expiryDate = 'Ngày hết hạn phải sau ngày cấp';
   }
   if (out.data.startDate && out.data.endDate && String(out.data.endDate) <= String(out.data.startDate)) {
-    out.errors.endDate = 'Ngày kết thúc phải sau ngày bắt đầu';
+    out.errors.endDate = code === 'contracts' ? 'Ngày kết thúc phải sau ngày hiệu lực' : 'Ngày kết thúc phải sau ngày bắt đầu';
+  }
+  if (code === 'contracts' && !out.errors.endDate) {
+    const err = contractTermError(out.data);
+    if (err) out.errors.endDate = err;
   }
   if (out.data.from && out.data.to && String(out.data.to) < String(out.data.from)) {
     out.errors.to = 'Đến ngày phải sau từ ngày';
@@ -287,6 +303,23 @@ export function validateSection(code: string, input: Record<string, unknown>, to
     out.errors.dependentTo = 'Đến tháng phải sau từ tháng';
   }
   return out;
+}
+
+/** Thời hạn hợp đồng vượt mức luật cho phép (AC-1.12.7). Ngày kết thúc là ngày làm việc cuối, tính cả ngày hiệu lực. */
+function contractTermError(d: Record<string, unknown>): string | null {
+  if (!d.startDate || !d.endDate) return null;
+  const limit = new Date(`${String(d.startDate)}T00:00:00Z`);
+  if (d.type === 'FIXED_TERM') {
+    const day = limit.getUTCDate();
+    limit.setUTCMonth(limit.getUTCMonth() + MAX_FIXED_TERM_MONTHS);
+    // 29/02 + 36 tháng tràn sang 01/03: ngày cuối vẫn là 28/02 sau khi lùi một ngày.
+    limit.setUTCDate(limit.getUTCDate() === day ? limit.getUTCDate() - 1 : 0);
+    if (String(d.endDate) > limit.toISOString().slice(0, 10)) return `Hợp đồng lao động xác định thời hạn tối đa ${MAX_FIXED_TERM_MONTHS} tháng`;
+  } else if (d.type === 'PROBATION') {
+    limit.setUTCDate(limit.getUTCDate() + MAX_PROBATION_DAYS - 1);
+    if (String(d.endDate) > limit.toISOString().slice(0, 10)) return `Thời gian thử việc tối đa ${MAX_PROBATION_DAYS} ngày`;
+  }
+  return null;
 }
 
 function checkValue(f: FieldSpec, raw: unknown, today: string): string | null {

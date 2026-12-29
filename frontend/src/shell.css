@@ -78,7 +78,8 @@ main { padding: 24px; max-width: 1280px; }
 .qv-foot { padding: 12px 18px 18px; }
 button.block { width: 100%; height: 44px; margin: 0; }
 
-.panel-overlay { place-items: stretch end; }
+/* Hàng lưới cao đúng bằng màn hình (không giãn theo nội dung) để .panel-body cuộn được. */
+.panel-overlay { place-items: stretch end; grid-template-rows: minmax(0, 1fr); }
 .panel { width: 720px; max-width: 100vw; height: 100%; background: var(--bg); box-shadow: -12px 0 40px #0f172a40; display: flex; flex-direction: column; animation: slide .18s ease-out; }
 @keyframes slide { from { transform: translateX(40px); opacity: .6; } }
 .panel-bar { display: flex; align-items: center; gap: 6px; height: 56px; padding: 0 12px 0 20px; background: var(--primary-soft); flex: none; }
@@ -105,6 +106,7 @@ button.row:hover { background: var(--primary-soft); }
 .row .ri { color: var(--primary); flex: none; }
 .row .t { min-width: 0; }
 .row .v { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; min-width: 0; flex: none; max-width: 60%; }
+.row .v.wrap { flex: 0 1 auto; text-align: right; }
 .chua, .pend { white-space: nowrap; }
 .row .t { padding: 6px 0; }
 .row .ch { color: #94a3b8; flex: none; }
@@ -118,6 +120,8 @@ button.row:hover { background: var(--primary-soft); }
 .groups .blk { margin-top: 8px; }
 .fld { background: #fff; border-radius: 14px; margin: 12px 16px 0; padding: 4px 14px; box-shadow: 0 1px 4px #0f172a0f; }
 .fld.form { padding: 14px; }
+.ct-status { padding: 8px 0 2px; }
+.ct-status .badge { margin-left: 0; }
 
 @media (max-width: 1023px) {
   .panel { width: 100vw; }

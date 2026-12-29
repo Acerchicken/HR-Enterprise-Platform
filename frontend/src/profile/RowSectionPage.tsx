@@ -1,6 +1,6 @@
 import { Eye, Pencil, Plus, Trash2 } from 'lucide-react';
 import { FormEvent, useState } from 'react';
-import { api, ApiError, ProfileRow, ProfileSummary, RowSection } from '../api/client';
+import { api, ApiError, FieldSpec, ProfileRow, ProfileSummary, RowSection } from '../api/client';
 import { invalidateSummary } from '../api/cache';
 import { useApi } from '../api/useApi';
 import { FileList, FileUpload, FileView } from '../components/files';
@@ -142,10 +142,11 @@ export function RowSectionPage({ s, code, raw = false }: { s: ProfileSummary; co
           </button>
         </div>
       )}
-      {rows.length === 0 && creates.length === 0 && <p className="pad muted">Chưa có thông tin.</p>}
+      {rows.length === 0 && creates.length === 0 && <EmptyFields fields={d.fields} kind={d.canEdit ? 'HR' : d.canPropose ? 'NV' : 'VIEW'} single={single} />}
 
       {rows.map((row, i) => (
         <div className="fld" key={row.id ?? `row-${i}`}>
+          {code === 'contracts' && <div className="ct-status"><ContractStatus data={row.data} /></div>}
           {d.fields.filter((f) => visible(f, row.data) || f.sensitive).map((f) =>
             f.sensitive ? (
               (row.sensitive[f.key]?.hasValue || visible(f, row.data)) && (
@@ -159,7 +160,7 @@ export function RowSectionPage({ s, code, raw = false }: { s: ProfileSummary; co
             ) : (
               <div className="kv" key={f.key}>
                 <span className="k">{f.label}</span>
-                <span>{formatValue(f, row.data[f.key])}</span>
+                <span>{shownValue(code, f, row.data)}</span>
               </div>
             ),
           )}
@@ -238,6 +239,53 @@ export function RowSectionPage({ s, code, raw = false }: { s: ProfileSummary; co
       {!editing && error && <p className="error pad">{errorText(error)}</p>}
     </>
   );
+}
+
+/** Mục đã làm nhưng chưa có dữ liệu: vẫn liệt kê các trường để người xem biết mục gồm những gì và ai điền (AC-1.8.10). */
+function EmptyFields({ fields, kind, single }: { fields: FieldSpec[]; kind: 'HR' | 'NV' | 'VIEW'; single: boolean }) {
+  const action = single ? 'Khai báo' : 'Thêm';
+  return (
+    <>
+      <p className="pad small muted">
+        {kind === 'HR' && `Chưa có thông tin. Bấm "${action}" để nhập cho nhân viên này.`}
+        {kind === 'NV' && `Chưa có thông tin. Bấm "${action}" để điền; HR xác nhận xong thì thông tin vào hồ sơ.`}
+        {kind === 'VIEW' && 'Chưa có thông tin. HR sẽ cập nhật mục này.'}
+      </p>
+      <div className="fld">
+        {fields.filter((f) => !f.showIf).map((f) => (
+          <div className="kv" key={f.key}>
+            <span className="k">{f.label}</span>
+            <span className="muted">Chưa cập nhật</span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function shownValue(code: string, f: FieldSpec, data: Record<string, unknown>) {
+  const v = data[f.key];
+  if (v !== undefined && v !== null && v !== '') return formatValue(f, v);
+  if (code === 'contracts' && f.key === 'endDate' && data.type === 'INDEFINITE') return 'Không có (không xác định thời hạn)';
+  return <span className="muted">Chưa cập nhật</span>;
+}
+
+/** Ngày hôm nay theo giờ Việt Nam, dạng yyyy-mm-dd. */
+const vnToday = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+const EXPIRING_DAYS = 30;
+
+/** Nhãn trạng thái của một hợp đồng theo ngày (AC-1.12.8). */
+function ContractStatus({ data }: { data: Record<string, unknown> }) {
+  const today = vnToday();
+  const start = String(data.startDate ?? '');
+  const end = data.endDate ? String(data.endDate) : null;
+  if (start > today) return <span className="badge upcoming">Sắp hiệu lực</span>;
+  if (end && end < today) return <span className="badge muted">Đã hết hạn</span>;
+  const left = end ? Math.round((Date.parse(end) - Date.parse(today)) / 86_400_000) : null;
+  if (left !== null && left <= EXPIRING_DAYS) {
+    return <span className="badge bad">Sắp hết hạn · {left === 0 ? 'hết hôm nay' : `còn ${left} ngày`}</span>;
+  }
+  return <span className="badge ok">Đang hiệu lực</span>;
 }
 
 /** So tên chủ tài khoản (viết hoa không dấu) với tên nhân viên. */

@@ -475,6 +475,12 @@ thời hạn → không xác định thời hạn), nên mục này là danh sá
 Bốn trường mới (`signedDate`, `jobTitle`, `workplace`, `workingTime`) không bắt buộc để hợp đồng nhập trước đây vẫn sửa được. Dữ liệu nằm
 trong `data` jsonb nên không cần migration.
 
+Ảnh chụp từ ứng dụng với dữ liệu mẫu: có dữ liệu và chưa có dữ liệu.
+
+![mục Diện đối tượng có hợp đồng](mockups/contracts-desktop.png)
+
+![mục Diện đối tượng khi chưa có dữ liệu](mockups/contracts-empty-desktop.png)
+
 **Cố ý không đưa vào mục này:** tiền lương, phụ cấp, bảo hiểm (đã có mục riêng ở 8.4, 8.5, mức xem chặt hơn) và lý do chấm dứt hợp đồng.
 
 **Hệ thống không tự chặn:** mức thử việc 60, 30, 6 ngày (hệ thống không biết trình độ công việc yêu cầu), tập nghề 3 tháng (loại này gộp cả học

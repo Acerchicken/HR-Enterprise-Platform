@@ -1495,11 +1495,20 @@ describe('HRHelper API (e2e)', () => {
       );
     });
 
+    it('hợp đồng: quá thời hạn luật cho phép → 400 ở ô Ngày kết thúc; chưa có hợp đồng thì đầu trang trả null (AC-1.12.6, AC-1.12.7)', async () => {
+      const s = (await http.get(`/api/v1/employees/${employeeId}/summary`).set(EMPLOYEE).expect(200)).body;
+      expect(s.contractType).toBeNull();
+      const long = await post('contracts', { type: 'FIXED_TERM', number: 'HĐ-E2E-0', startDate: '2025-01-01', endDate: '2028-01-01' }).expect(400);
+      expect(long.body.fields).toHaveProperty('endDate');
+      const probation = await post('contracts', { type: 'PROBATION', number: 'HĐ-E2E-0', startDate: '2025-01-01', endDate: '2025-06-30' }).expect(400);
+      expect(probation.body.fields).toHaveProperty('endDate');
+    });
+
     it('hợp đồng: HR thêm, trùng khoảng ngày 409; đầu trang hiện loại đang hiệu lực; sắp hết hạn có trong danh sách (AC-1.12.1, 1.12.2, 1.12.5)', async () => {
-      await post('contracts', { type: 'FIXED_TERM', number: 'HĐ-E2E-1', startDate: '2025-01-01', endDate: plusDays(20) }).expect(204);
+      await post('contracts', { type: 'FIXED_TERM', number: 'HĐ-E2E-1', startDate: plusDays(-700), endDate: plusDays(20) }).expect(204);
       await post('contracts', { type: 'FIXED_TERM', number: 'HĐ-E2E-2', startDate: today, endDate: plusDays(400) }).expect(409);
       const s = (await http.get(`/api/v1/employees/${employeeId}/summary`).set(MANAGER).expect(200)).body;
-      expect(s.contractType).toBe('Xác định thời hạn');
+      expect(s.contractType).toBe('Hợp đồng lao động xác định thời hạn');
       const expiring = (await http.get('/api/v1/contracts/expiring?days=30').set(HR).expect(200)).body;
       expect(expiring.map((c: any) => c.employeeId)).toContain(employeeId);
       await http.get('/api/v1/contracts/expiring').set(EMPLOYEE).expect(403);

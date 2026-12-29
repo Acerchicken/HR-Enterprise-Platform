@@ -271,7 +271,7 @@ export class EmployeeService {
         pendingRequests: pending.get(s.code) ?? 0,
       })),
     };
-    // Hàng "Diện đối tượng" ở đầu trang có mức QL; hợp đồng chưa có dữ liệu (FR-1.12) nên luôn null.
+    // Hàng "Diện đối tượng" ở đầu trang có mức QL; controller điền loại hợp đồng đang hiệu lực (AC-1.12.1).
     if (canSeeLevel(relation, 'QL')) summary.contractType = null;
     return summary;
   }

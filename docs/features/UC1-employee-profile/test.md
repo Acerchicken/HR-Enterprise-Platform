@@ -66,7 +66,8 @@ tiếp. Rủi ro thứ ba là **lạm dụng**: tải file độc hại, spam y�
 ## 4. Dữ liệu và tài khoản
 
 - `employee@hr.local` có quản lý trực tiếp là `manager@hr.local`; `hr@hr.local`, `admin@hr.local`.
-- Seed sinh ~2.000 hồ sơ có trường nhạy cảm đã mã hóa. Test tạo hồ sơ dùng mã `E99xxx` để không trùng với seed.
+- Seed sinh ~2.000 hồ sơ có trường nhạy cảm đã mã hóa và hợp đồng mẫu suy từ ngày vào làm. Database đã seed từ trước thì chạy
+  `npm run seed -- --contracts` để thêm hợp đồng mẫu cho người chưa có, không đổi dữ liệu khác. Test tạo hồ sơ dùng mã `E99xxx` để không trùng với seed.
 
 ## 5. Cách chạy
 
