@@ -103,7 +103,7 @@ Cột "Message" là câu chính xác server trả (phần `<...>` thay bằng gi
 | 400 | `Đơn phải nằm trong cùng một năm, hãy tách thành hai đơn` | Khoảng nghỉ qua năm mới |
 | 400 | `Nghỉ nửa ngày chỉ áp dụng cho một ngày` | `halfDay` với đơn nhiều ngày (BR-04) |
 | 400 | `Khoảng nghỉ không có ngày làm việc nào (cuối tuần hoặc ngày lễ)` | Toàn cuối tuần/lễ (BR-03) |
-| 400 | `Không đủ số dư: cần <n> ngày, còn <m> ngày` | Vượt số dư |
+| 400 | `Không đủ số ngày nghỉ loại "<loại phép>" năm <năm>: cần <n> ngày, còn <m> ngày (đã dùng <x>, đang chờ <y>)` | Vượt số dư; còn 0 ngày thì câu bắt đầu bằng `Đã hết số ngày nghỉ`. Kiểm trước trùng lịch |
 | 403 | `Không có quyền <approve/reject/cancel/complete> đơn này` | Không phải quản lý trực tiếp / chủ đơn / HR theo state machine |
 | 403 | `Không có quyền xem đơn này` | Xem đơn của người khác |
 | 404 | `Không tìm thấy đơn nghỉ phép` | |
