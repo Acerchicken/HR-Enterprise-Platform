@@ -39,7 +39,8 @@
 
 - **AC-3.2.1** Khi nhân viên tạo đơn hợp lệ. Thì API trả 201, đơn ở trạng thái `SUBMITTED`, số ngày được cộng vào `pending`, hệ thống ghi lịch sử và audit `LEAVE_SUBMIT`, và
   quản lý trực tiếp nhận email.
-- **AC-3.2.2** Khi nhân viên không đủ số dư (BR-01). Thì API trả 400, câu báo nêu số ngày cần và số ngày còn.
+- **AC-3.2.2** Khi nhân viên không đủ số dư (BR-01). Thì API trả 400, câu báo nêu số ngày cần và số ngày còn, kể cả khi
+  khoảng ngày cũng trùng một đơn đang chờ.
 - **AC-3.2.3** Khi ngày kết thúc trước ngày bắt đầu, đơn nửa ngày nhưng hai ngày khác nhau, loại phép không tồn tại, lý do quá 500
   ký tự. Thì API trả 400 kèm `fields`.
 - **AC-3.2.4** *(đạt: `leave-rules.ts`, `leave-balance.service.ts`, `app.e2e-spec.ts`)* Khi nhân viên tạo đơn 29/12/2026 – 4/1/2027. Thì một đơn được tạo; ngày phép năm được tách theo năm lịch và giữ chỗ riêng trong số dư 2026, 2027. Nếu một trong hai năm không đủ số dư thì từ chối toàn bộ đơn (400), không lưu đơn và không giữ chỗ một phần. Khi hủy/từ chối, giải phóng đúng số ngày đang giữ ở mỗi năm; khi hoàn tất, chuyển số ngày của từng năm từ `pending` sang `used` trong đúng năm đó.

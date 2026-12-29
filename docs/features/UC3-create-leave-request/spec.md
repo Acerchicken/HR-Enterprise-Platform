@@ -73,8 +73,8 @@ sequenceDiagram
 | 4 | | Nếu key đã dùng cho đơn trước của cùng nhân viên: trả lại đơn đó, không tạo mới (FR-3.5, BR-11) |
 | 5 | | Mở giao dịch, khóa theo nhân viên để hai request song song không cùng vượt qua kiểm tra |
 | 6 | | Tính số ngày: đếm ngày làm việc, bỏ thứ Bảy, Chủ nhật, ngày lễ và ngày nghỉ bù; nửa ngày tính 0,5 (BR-03, BR-04) |
-| 7 | | Kiểm không trùng với đơn `SUBMITTED`, `PENDING_HR` hoặc `APPROVED` khác của chủ đơn; hai nửa ngày khác buổi không trùng (BR-02, BR-04) |
-| 8 | | Kiểm số ngày ≤ số dư còn lại (BR-01) |
+| 7 | | Kiểm số ngày ≤ số dư còn lại (BR-01). Kiểm trước trùng lịch để người hết ngày phép nhận đúng lý do |
+| 8 | | Kiểm không trùng với đơn `SUBMITTED`, `PENDING_HR` hoặc `APPROVED` khác của chủ đơn; hai nửa ngày khác buổi không trùng (BR-02, BR-04) |
 | 9 | | Ghi đơn `SUBMITTED`, cộng `pending`, chụp `requiresHrApproval` theo cấu hình loại phép (BR-16, UC4 A6), ghi lịch sử, audit, event outbox |
 | 10 | Thấy đơn mới trong "Đơn của tôi" | Trả 201 kèm đơn; notification service gửi email cho quản lý trực tiếp |
 
@@ -189,7 +189,7 @@ Ngoại lệ chung của mọi API không lặp lại ở đây ([error-codes.md
 |---|---|---|
 | E1 | Thiếu header `Idempotency-Key` hoặc dài quá 100 ký tự | 400 `BAD_REQUEST` |
 | E2 | Ngày sai định dạng, ngày kết thúc trước ngày bắt đầu, nửa ngày nhưng hai ngày khác nhau, loại phép không tồn tại, lý do quá 500 ký tự | 400 `BAD_REQUEST` kèm `fields` |
-| E3 | Không đủ số dư (BR-01) | 400 `BAD_REQUEST`, câu báo cần bao nhiêu ngày, còn bao nhiêu |
+| E3 | Không đủ số dư (BR-01) | 400 `BAD_REQUEST`, câu báo nêu loại phép, năm, cần bao nhiêu ngày, còn bao nhiêu. Vừa hết ngày phép vừa trùng lịch (E5) thì báo lỗi này |
 | E4 | Khoảng nghỉ có 0 ngày làm việc: chỉ cuối tuần, ngày lễ hoặc ngày nghỉ bù (BR-03) | 400 `BAD_REQUEST` |
 | E5 | Trùng lịch với đơn đang chờ hoặc đã duyệt (BR-02) | 409 `CONFLICT`, nêu khoảng ngày của đơn bị trùng |
 | E6 | Hủy đơn đã duyệt (BR-08) hoặc đã có quyết định khác | 409 `CONFLICT` |

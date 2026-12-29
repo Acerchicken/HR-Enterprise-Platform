@@ -2087,6 +2087,35 @@ describe('HRHelper API (e2e)', () => {
       await post(r.id, 'cancel', EMPLOYEE, { version: r.version }).expect(200);
     });
 
+    it('hết ngày phép: báo hết số ngày nghỉ kể cả khi trùng đơn đang chờ; còn ngày thì vẫn báo trùng lịch (AC-3.2.2, AC-3.3.1)', async () => {
+      const day = wd(33);
+      const year = Number(day.slice(0, 4));
+      const r = (await annual(day).expect(201)).body;
+      const b = await bal(day);
+      // Còn ngày phép: trùng lịch vẫn là 409 và không giữ chỗ thêm.
+      expect((await annual(day).expect(409)).body.message).toContain('Trùng lịch với đơn');
+      expect(await bal(day)).toEqual(b);
+
+      const setUsed = (used: number) =>
+        ds.query(
+          `UPDATE leave.leave_balance SET used = $3 WHERE employee_id = $1 AND year = $2
+              AND leave_type_id = (SELECT id FROM leave.leave_type WHERE code = 'ANNUAL')`,
+          [employeeId, year, used],
+        );
+      try {
+        await setUsed(b.used + b.available);
+        for (const d of [day, wd(34)]) {
+          if (Number(d.slice(0, 4)) !== year) continue;
+          const { message } = (await annual(d).expect(400)).body;
+          expect(message).toContain('Đã hết số ngày nghỉ');
+          expect(message).toContain(`năm ${year}: cần 1 ngày, còn 0 ngày`);
+        }
+      } finally {
+        await setUsed(b.used);
+      }
+      await post(r.id, 'cancel', EMPLOYEE, { version: r.version }).expect(200);
+    });
+
     it('đề nghị hủy đơn đã duyệt: gửi, bác có lý do, gửi lại, xác nhận (AC-3.6.6, AC-3.6.7, AC-4.5.4, AC-4.5.5)', async () => {
       const before = await bal(wd(34));
       const r = (await annual(wd(34)).expect(201)).body;

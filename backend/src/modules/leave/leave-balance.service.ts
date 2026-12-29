@@ -235,8 +235,11 @@ export class LeaveBalanceService {
       });
       const available = b ? availableDays(amounts(b)) : 0;
       if (a.days > available) {
-        const where = allocations.length > 1 ? ` năm ${a.year}` : '';
-        throw new BadRequestException(`Không đủ số dư${where}: cần ${a.days} ngày, còn ${available} ngày`);
+        const head = available > 0 ? 'Không đủ số ngày nghỉ' : 'Đã hết số ngày nghỉ';
+        const held = b ? ` (đã dùng ${b.used}, đang chờ ${b.pending})` : '';
+        throw new BadRequestException(
+          `${head} loại "${type.name}" năm ${a.year}: cần ${a.days} ngày, còn ${Math.max(0, available)} ngày${held}`,
+        );
       }
     }
     await this.apply(m, employeeId, type, allocations, 'reserve', null);

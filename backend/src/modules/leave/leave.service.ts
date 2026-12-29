@@ -142,6 +142,11 @@ export class LeaveService {
           }
         }
 
+        // Kiểm số dư trước trùng lịch: hết ngày phép thì báo hết ngày phép, kể cả khi khoảng nghỉ cũng chồng một đơn đang chờ.
+        // Trùng lịch ném lỗi trong cùng giao dịch nên phần vừa giữ chỗ được hoàn lại.
+        const allocations = type.quotaKind === 'PER_EVENT' ? [] : allocateByYear(period, holidays);
+        if (allocations.length) await this.balances.reserve(m, ownerId, type, allocations);
+
         const active = await m
           .createQueryBuilder(LeaveRequest, 'r')
           .where('r.employee_id = :ownerId AND r.status IN (:...st) AND r.start_date <= :end AND r.end_date >= :start', {
@@ -153,9 +158,6 @@ export class LeaveService {
           .getMany();
         const clash = active.find((r) => overlaps(period, r));
         if (clash) throw new ConflictException(`Trùng lịch với đơn ${clash.startDate} – ${clash.endDate} (BR-02)`);
-
-        const allocations = type.quotaKind === 'PER_EVENT' ? [] : allocateByYear(period, holidays);
-        if (allocations.length) await this.balances.reserve(m, ownerId, type, allocations);
 
         const ownerIsCeo = await this.employees.isCeo(ownerId);
         const saved = await m.save(
